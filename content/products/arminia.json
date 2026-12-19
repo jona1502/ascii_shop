@@ -1,7 +1,7 @@
 {
   "slug": "arminia",
   "name": "Arminia Bielefeld",
-  "description": "Ein Abend in Schwarz, Weiß und Blau.",
+  "description": "An evening in black, white and blue.",
   "category": "football",
   "available": false,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "arminia.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "arminia-1920x1080.mp4",

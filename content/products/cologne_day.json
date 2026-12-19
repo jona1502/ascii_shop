@@ -1,7 +1,7 @@
 {
   "slug": "cologne_day",
-  "name": "Köln bei Tag",
-  "description": "Der Dom und die Stadt am Rhein im Tageslicht.",
+  "name": "Cologne by Day",
+  "description": "The cathedral and the city on the Rhine in daylight.",
   "category": "cities",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "cologne_day.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "cologne_day-1920x1080.mp4",

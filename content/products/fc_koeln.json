@@ -1,7 +1,7 @@
 {
   "slug": "fc_koeln",
   "name": "1. FC Köln",
-  "description": "Stadionatmosphäre in Rot und Weiß.",
+  "description": "Stadium atmosphere in red and white.",
   "category": "football",
   "available": false,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "fc_koeln.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "fc_koeln-1920x1080.mp4",

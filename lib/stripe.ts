@@ -8,9 +8,7 @@ let client: Stripe | undefined;
 export function getStripe() {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key || !/^(?:sk|rk)_test_/.test(key)) {
-    throw new Error(
-      "Für den Checkout ist ein Stripe-Testschlüssel erforderlich.",
-    );
+    throw new Error("A Stripe test key is required for checkout.");
   }
   return (client ??= new Stripe(key, {
     timeout: 15_000,
