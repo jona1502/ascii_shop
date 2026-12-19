@@ -176,29 +176,34 @@ Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formul
 Werden in `.env.local` gesetzt und niemals committet:
 
 ```
-PAYMENT_API_KEY=
-PAYMENT_WEBHOOK_SECRET=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
 R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
-EMAIL_API_KEY=
+RESEND_API_KEY=
+EMAIL_FROM=
 ```
 
 ## Meilensteine
 
-1. Grundgerüst: Next.js-Projekt, Startseite und Produktseiten aus `content/products/`.
-2. Vorschauen: Asset-Sync-Skript, Videos mit Wasserzeichen, Upload nach R2.
-3. Zahlung: Checkout beim Zahlungsanbieter, Webhook, Bestellbestätigung.
-4. Auslieferung: signierte Download-Links, E-Mail-Versand.
-5. Rechtliches: Impressum, Datenschutz, AGB, Widerruf.
-6. Launch: eigene Domain, Testkäufe, erste Szenen live.
+1. Grundgerüst: Next.js-Projekt, Docker mit Postgres, Prisma-Schema, Navbar, Startseite, Kategorie- und Produktseiten aus `content/products/`.
+2. Konto: Registrieren, Anmelden, Passwort-Reset, Kontoeinstellungen mit Better Auth.
+3. Warenkorb und Zahlung: Warenkorb für Gäste und Konten, Stripe Checkout, Webhook, Bestellbestätigung.
+4. Auslieferung: signierte Download-Links, E-Mail-Versand, Downloads im Konto.
+5. Vorschauen: Asset-Sync-Skript, Videos mit Wasserzeichen, Upload nach R2.
+6. Rechtliches: Impressum, Datenschutz, AGB, Widerruf.
+7. Launch: eigene Domain, Testkäufe, erste Szenen live.
 
 ## Offene Entscheidungen
 
-- Zahlungsanbieter: Lemon Squeezy, Paddle oder Stripe
-- Preise pro Szene und für das Bundle
+- Umsatzsteuer: OSS-Registrierung oder Kleinunternehmerregelung
+- Preise pro Paket und für ein späteres Bundle aller Szenen
 - Domain und Shop-Name
 - Ob und wie die Fußball-Szenen verkauft werden dürfen
 - Sprache des Shops: Deutsch, Englisch oder beides
