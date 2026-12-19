@@ -1,0 +1,84 @@
+import { randomUUID } from "node:crypto";
+import { notFound, redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+
+const MIN_PASSWORD_LENGTH = 12;
+
+/**
+ * Creates or updates the admin account from ADMIN_EMAIL and ADMIN_PASSWORD.
+ * Runs once at server start (see instrumentation.ts). Idempotent: the
+ * password hash is only rewritten when the password in the env changed.
+ * Any other account that still has the admin role is demoted, so changing
+ * ADMIN_EMAIL moves the role instead of adding a second admin.
+ */
+export async function ensureAdmin() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD ?? "";
+  if (!email || !password) return;
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    console.error(
+      `[admin] ADMIN_PASSWORD needs at least ${MIN_PASSWORD_LENGTH} characters; admin account not created.`,
+    );
+    return;
+  }
+
+  const { hashPassword, verifyPassword } = await import("better-auth/crypto");
+
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: { role: "admin", emailVerified: true },
+    create: {
+      id: randomUUID(),
+      email,
+      name: "Admin",
+      role: "admin",
+      emailVerified: true,
+    },
+  });
+
+  await prisma.user.updateMany({
+    where: { role: "admin", id: { not: user.id } },
+    data: { role: "user" },
+  });
+
+  const account = await prisma.account.findFirst({
+    where: { userId: user.id, providerId: "credential" },
+  });
+  if (account?.password && (await verifyPassword({ hash: account.password, password }))) {
+    return;
+  }
+
+  const hash = await hashPassword(password);
+  if (account) {
+    await prisma.account.update({
+      where: { id: account.id },
+      data: { password: hash },
+    });
+    // A changed admin password signs out existing admin sessions.
+    await prisma.session.deleteMany({ where: { userId: user.id } });
+  } else {
+    await prisma.account.create({
+      data: {
+        id: randomUUID(),
+        accountId: user.id,
+        providerId: "credential",
+        userId: user.id,
+        password: hash,
+      },
+    });
+  }
+  console.info(`[admin] admin account ready: ${email}`);
+}
+
+export function isAdmin(user: { role?: string | null } | undefined | null) {
+  return user?.role === "admin";
+}
+
+/** For admin pages: guests go to sign-in, signed-in non-admins get a 404. */
+export async function requireAdmin() {
+  const session = await getSession();
+  if (!session) redirect("/sign-in");
+  if (!isAdmin(session.user)) notFound();
+  return session;
+}

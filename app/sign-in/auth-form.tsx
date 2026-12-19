@@ -1,0 +1,194 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { authClient } from "@/lib/auth-client";
+
+import { Toast } from "@/components/toast";
+
+type Mode = "login" | "register" | "request" | "reset";
+
+async function finishLogin() {
+  await fetch("/api/cart/merge", { method: "POST" }).catch(() => undefined);
+  // Reload the shared layout with the new session and merged cart.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/account");
+}
+
+export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
+  const [canResend, setCanResend] = useState(false);
+  const reset = mode === "reset";
+  const request = mode === "request";
+  const login = mode === "login";
+  const register = mode === "register";
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const form = new FormData(event.currentTarget, submitter);
+    if (form.get("intent") === "resend") {
+      const field = event.currentTarget.elements.namedItem("email");
+      if (field instanceof HTMLInputElement && !field.reportValidity()) return;
+    }
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    const callbackURL = "/sign-in?verified=1";
+    setBusy(true);
+    setMessage("");
+    setFailure("");
+    setCanResend(false);
+    try {
+      if (login) {
+        if (form.get("intent") === "resend") {
+          const { error } = await authClient.sendVerificationEmail({
+            email,
+            callbackURL,
+          });
+          if (error?.status === 429) {
+            setFailure("Please wait before trying again.");
+            setCanResend(true);
+            return;
+          }
+          setMessage(
+            "If a confirmation is pending for this address, you'll receive a new link.",
+          );
+        } else {
+          const { error } = await authClient.signIn.email({ email, password });
+          if (!error) {
+            await finishLogin();
+          } else if (error.code === "EMAIL_NOT_VERIFIED") {
+            setFailure("Confirm your email address first.");
+            setCanResend(true);
+          } else {
+            setFailure(
+              "Sign-in failed. Check your email address and password.",
+            );
+          }
+        }
+      } else if (register) {
+        const { error } = await authClient.signUp.email({
+          name: String(form.get("name") ?? "").trim(),
+          email,
+          password,
+          callbackURL,
+        });
+        if (error)
+          setFailure(
+            "Sign-up failed. Check your details.",
+          );
+        else
+          setMessage(
+            "If a confirmation is pending for this address, you'll receive a link by email.",
+          );
+      } else if (request) {
+        const { error } = await authClient.requestPasswordReset({
+          email,
+          redirectTo: "/forgot-password",
+        });
+        if (error)
+          setFailure(
+            "The request failed. Please try again later.",
+          );
+        else
+          setMessage(
+            "If an account exists for this address, you'll receive a link by email.",
+          );
+      } else if (token) {
+        const { error } = await authClient.resetPassword({
+          token,
+          newPassword: password,
+        });
+        if (error)
+          setFailure(
+            "Your password could not be changed. Request a new link if needed.",
+          );
+        else router.replace("/sign-in?password=1");
+      }
+    } catch {
+      setFailure(
+        "The request failed. Please try again later.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="space-y-6" onSubmit={submit}>
+      {register && (
+        <label className="form-label space-y-2">
+          Name
+          <input
+            className="field"
+            name="name"
+            autoComplete="name"
+            required
+            maxLength={100}
+          />
+        </label>
+      )}
+      {!reset && (
+        <label className="form-label space-y-2">
+          Email address
+          <input
+            className="field"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+          />
+        </label>
+      )}
+      {!request && (
+        <label className="form-label space-y-2">
+          {reset ? "New password" : "Password"}
+          <input
+            className="field"
+            name="password"
+            type="password"
+            autoComplete={login ? "current-password" : "new-password"}
+            minLength={login ? undefined : 8}
+            maxLength={128}
+            required
+          />
+        </label>
+      )}
+      {failure && (
+        <p role="alert" className="text-sm text-danger">
+          {failure}
+        </p>
+      )}
+      <button className="btn w-full" disabled={busy}>
+        {login
+          ? "Sign in"
+          : register
+            ? "Sign up"
+            : request
+              ? "Request link"
+              : "Save password"}
+      </button>
+      {canResend && (
+        <button
+          className="block text-sm disabled:text-ink-faint hover:underline"
+          name="intent"
+          value="resend"
+          formNoValidate
+          disabled={busy}
+        >
+          Resend confirmation link
+        </button>
+      )}
+      <Toast message={message} />
+      {login && (
+        <Link className="block text-sm" href="/forgot-password">
+          Forgot password?
+        </Link>
+      )}
+    </form>
+  );
+}

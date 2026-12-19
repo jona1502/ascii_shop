@@ -8,7 +8,7 @@ import { categories } from "@/lib/types";
 
 export function Brand() {
   return (
-    <Link href="/" className="shop-brand" aria-label="ASCII Shop, Startseite">
+    <Link href="/" className="shop-brand" aria-label="ASCII Shop, home">
       ascii_shop
     </Link>
   );
@@ -17,9 +17,11 @@ export function Brand() {
 export function Navbar({
   count,
   signedIn,
+  admin = false,
 }: {
   count: number;
   signedIn: boolean;
+  admin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -49,7 +51,7 @@ export function Navbar({
   }
 
   const categoryLinks = Object.entries(categories).map(([slug, name]) => {
-    const href = `/kategorie/${slug}`;
+    const href = `/category/${slug}`;
     return (
       <Link
         key={slug}
@@ -64,29 +66,34 @@ export function Navbar({
 
   const accountLinks = (
     <>
-      <Link href="/konto" onClick={closeMenus}>
-        Bestellungen
+      {admin && (
+        <Link href="/admin" onClick={closeMenus}>
+          Admin
+        </Link>
+      )}
+      <Link href="/account" onClick={closeMenus}>
+        Orders
       </Link>
-      <Link href="/konto/einstellungen" onClick={closeMenus}>
-        Kontoeinstellungen
+      <Link href="/account/settings" onClick={closeMenus}>
+        Settings
       </Link>
       <button type="button" onClick={signOut}>
-        Abmelden
+        Sign out
       </button>
-      {logoutError && <p role="status">Abmelden fehlgeschlagen.</p>}
+      {logoutError && <p role="status">Sign out failed.</p>}
     </>
   );
 
   return (
     <header className="shop-header">
-      <nav className="wrap shop-nav" aria-label="Hauptnavigation">
+      <nav className="wrap shop-nav" aria-label="Main navigation">
         <Brand />
         <div className="shop-nav-categories">{categoryLinks}</div>
         <div className="shop-nav-actions">
           <Link
             className="shop-cart"
-            href="/warenkorb"
-            aria-label={`Warenkorb mit ${count} Positionen`}
+            href="/cart"
+            aria-label={`Cart with ${count} ${count === 1 ? "item" : "items"}`}
           >
             <svg
               className="shop-cart-icon"
@@ -110,21 +117,21 @@ export function Navbar({
             {signedIn ? (
               <details ref={account} className="shop-dropdown">
                 <summary>
-                  Konto <span aria-hidden="true">⌄</span>
+                  Account <span aria-hidden="true">⌄</span>
                 </summary>
                 <div className="shop-menu">{accountLinks}</div>
               </details>
             ) : (
               <>
-                <Link href="/anmelden">Anmelden</Link>
-                <Link className="btn-secondary" href="/registrieren">
-                  Registrieren
+                <Link href="/sign-in">Sign in</Link>
+                <Link className="btn-secondary" href="/sign-up">
+                  Sign up
                 </Link>
               </>
             )}
           </div>
           <details className="shop-dropdown shop-mobile-menu" ref={mobile}>
-            <summary aria-label="Menü öffnen">
+            <summary aria-label="Open menu">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -145,11 +152,11 @@ export function Navbar({
                 accountLinks
               ) : (
                 <>
-                  <Link href="/anmelden" onClick={closeMenus}>
-                    Anmelden
+                  <Link href="/sign-in" onClick={closeMenus}>
+                    Sign in
                   </Link>
-                  <Link href="/registrieren" onClick={closeMenus}>
-                    Registrieren
+                  <Link href="/sign-up" onClick={closeMenus}>
+                    Sign up
                   </Link>
                 </>
               )}

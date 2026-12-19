@@ -8,16 +8,16 @@ import { priceText } from "./price-text";
 export function ProductCard({ product }: { product: Product }) {
   const minPrice = Math.min(...product.packages.map((option) => option.price));
   return (
-    <Link className="shop-card" href={`/produkt/${product.slug}`}>
+    <Link className="shop-card" href={`/product/${product.slug}`}>
       <Preview
         slug={product.slug}
         src={getPreviewSources(product.slug).desktop}
         hover
       />
       <div className="shop-card-meta">
-        <h3>{product.name}</h3>
+        <h3>{product.groupName ?? product.name}</h3>
         <span>
-          {product.available ? `ab ${priceText(minPrice)}` : "Bald verfügbar"}
+          {product.available ? `from ${priceText(minPrice)}` : "Coming soon"}
         </span>
       </div>
     </Link>

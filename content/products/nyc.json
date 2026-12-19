@@ -1,7 +1,7 @@
 {
   "slug": "nyc",
   "name": "New York",
-  "description": "Manhattans Hochhäuser als dichtes Raster aus Zeichen.",
+  "description": "Manhattan's skyscrapers as a dense grid of characters.",
   "category": "cities",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "nyc.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "nyc-1920x1080.mp4",

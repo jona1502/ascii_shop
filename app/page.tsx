@@ -14,17 +14,11 @@ const categoryScenes = {
 
 const steps = [
   [
-    "Szene wählen",
-    "Entdecke die Wallpaper in den Vorschauen und finde dein Motiv.",
+    "Pick a scene",
+    "Browse the wallpapers in the previews and find your favorite.",
   ],
-  [
-    "Paket kaufen",
-    "Wähle die Formate für deinen Desktop, dein Handy oder beide Geräte.",
-  ],
-  [
-    "Sofort herunterladen",
-    "Nach der Zahlung bekommst du die Download-Links per E-Mail.",
-  ],
+  ["Buy a package", "Choose the formats for your desktop, your phone or both."],
+  ["Download instantly", "After payment, you get the download links by email."],
 ] as const;
 
 function ProductSection({
@@ -36,8 +30,12 @@ function ProductSection({
   title: string;
   slugs: string[];
 }) {
+  // Scenes folded into a variant group are shown as their primary product.
   const products = slugs
-    .map(getProduct)
+    .map((slug) => {
+      const product = getProduct(slug);
+      return product?.variantOf ? getProduct(product.variantOf) : product;
+    })
     .filter((product) => product !== undefined);
   return (
     <section id={id} className="shop-section" aria-labelledby={id + "-title"}>
@@ -58,18 +56,18 @@ export default function Home() {
       <div className="wrap shop-home">
         <ProductSection
           id="neu"
-          title="Neu"
+          title="New"
           slugs={["aurora", "cologne_day", "underwater", "nyc", "bielefeld"]}
         />
         <section className="shop-section" aria-labelledby="kategorien">
-          <h2 id="kategorien">Kategorien</h2>
+          <h2 id="kategorien">Categories</h2>
           <div className="shop-category-grid">
             {(Object.keys(categories) as Category[]).map((category) => {
               const scene = categoryScenes[category];
               return (
                 <Link
                   key={category}
-                  href={`/kategorie/${category}`}
+                  href={`/category/${category}`}
                   className="shop-category-card"
                 >
                   <Preview
@@ -83,7 +81,7 @@ export default function Home() {
           </div>
         </section>
         <section className="shop-section" aria-labelledby="ablauf">
-          <h2 id="ablauf">So funktioniert’s</h2>
+          <h2 id="ablauf">How it works</h2>
           <ol className="shop-steps">
             {steps.map(([title, detail], index) => (
               <li key={title}>
@@ -96,7 +94,7 @@ export default function Home() {
         </section>
         <ProductSection
           id="beliebt"
-          title="Beliebt"
+          title="Popular"
           slugs={["campfire", "nyc", "cologne", "aurora", "underwater"]}
         />
       </div>

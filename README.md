@@ -53,7 +53,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 
 ## Rechtlicher Hinweis zu den Fußball-Szenen
 
-`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Bald verfügbar“.
+`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Coming soon“.
 
 ## Empfohlener Stack
 
@@ -78,26 +78,28 @@ Die Datenbank braucht regelmäßige Backups außerhalb des Servers, zum Beispiel
 
 ## Seiten und Navigation
 
+Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten. Die Rechtsseiten müssen trotzdem deutschem Recht genügen (Impressum, Widerrufsbelehrung).
+
 ### Navbar (auf allen Seiten)
 
 - Links: Logo, führt zur Startseite.
 - Mitte: Kategorien (Natur, Städte, Fußball, weitere).
-- Rechts: Warenkorb-Symbol mit Anzahl der Positionen, daneben „Anmelden“ und „Registrieren“. Eingeloggt ersetzt ein Konto-Menü die beiden Links (Bestellungen, Kontoeinstellungen, Abmelden).
+- Rechts: Warenkorb-Symbol mit Anzahl der Positionen, daneben „Sign in“ und „Sign up“. Eingeloggt ersetzt ein Konto-Menü die beiden Links (Bestellungen, Kontoeinstellungen, Abmelden).
 - Mobil: Kategorien im Menü hinter einem Burger-Symbol, Warenkorb bleibt sichtbar.
 
 ### Routen
 
 | Route | Inhalt |
 |---|---|
-| `/` | Showcase: große animierte Szene als Hero, Bereiche „Neu“ und „Beliebt“, eine Kachel pro Kategorie |
-| `/kategorie/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/produkt/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop, Handy und Quadrat). Rechts Titel, Beschreibung, Paketauswahl mit Preisen, Button „In den Warenkorb“, Liste der enthaltenen Dateien |
-| `/warenkorb` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
-| `/anmelden`, `/registrieren`, `/passwort-vergessen` | Login über Better Auth |
-| `/konto` | Bestellungen mit Download-Links, neue Links anfordern |
-| `/konto/einstellungen` | Name, E-Mail, Passwort ändern, Konto löschen |
-| `/checkout/erfolg` | Bestätigung mit Download-Links |
-| `/impressum`, `/datenschutz`, `/agb`, `/widerruf` | Rechtliche Seiten |
+| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie |
+| `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop, Handy und Quadrat). Rechts Titel, Beschreibung, Paketauswahl mit Preisen, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
+| `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
+| `/account` | Bestellungen mit Download-Links, neue Links anfordern |
+| `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
+| `/checkout/success` | Bestätigung mit Download-Links |
+| `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
 
 ### Warenkorb und Konto
 
@@ -118,7 +120,7 @@ Produkte, Pakete und Preise liegen nicht in der Datenbank, sondern in `content/p
 ## Ablauf eines Kaufs
 
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), wählt ein Paket und legt es in den Warenkorb.
-2. Im Warenkorb klickt der Kunde auf „Zur Kasse“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus `content/products/` gelesen, nie aus dem Browser übernommen.
+2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus `content/products/` gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
 5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
@@ -188,7 +190,11 @@ R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
 RESEND_API_KEY=
 EMAIL_FROM=
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
 ```
+
+`ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
 ## Meilensteine
 
@@ -206,5 +212,4 @@ EMAIL_FROM=
 - Preise pro Paket und für ein späteres Bundle aller Szenen
 - Domain und Shop-Name
 - Ob und wie die Fußball-Szenen verkauft werden dürfen
-- Sprache des Shops: Deutsch, Englisch oder beides
 - Analytics: keine, Plausible oder ähnlich datenschutzfreundlich

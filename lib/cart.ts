@@ -130,7 +130,7 @@ export async function mergeGuestCart() {
 
 export async function addToCart(entry: CartEntry) {
   if (!resolveCartEntry(entry))
-    throw new CartError("Dieses Paket ist nicht verfügbar.");
+    throw new CartError("This package is not available.");
   const session = await getSession();
   if (session) {
     await mergeGuestCart();
@@ -144,7 +144,7 @@ export async function addToCart(entry: CartEntry) {
     return;
   }
   const entries = unique([...(await readGuestCart()), entry]);
-  if (entries.length > maxItems) throw new CartError("Der Warenkorb ist voll.");
+  if (entries.length > maxItems) throw new CartError("The cart is full.");
   await writeGuestCart(entries);
 }
 

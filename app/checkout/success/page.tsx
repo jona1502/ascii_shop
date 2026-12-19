@@ -1,0 +1,116 @@
+import Link from "next/link";
+import { getSession } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { getActiveSignedLinks } from "@/lib/r2";
+import { ClearGuestCart } from "@/components/ClearGuestCart";
+import { ResendForm } from "./resend-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function CheckoutSuccessPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ session_id?: string | string[] }>;
+}) {
+  const { session_id: sessionId } = await searchParams;
+  const validSessionId =
+    typeof sessionId === "string" &&
+    /^cs_test_[a-z0-9_]{1,200}$/i.test(sessionId);
+  const order = validSessionId
+    ? await prisma.order.findUnique({
+        where: { stripeSessionId: sessionId },
+        select: { status: true, id: true, userId: true, mailedAt: true },
+      })
+    : null;
+  const session = order?.userId ? await getSession() : null;
+  const ownsOrder = Boolean(
+    session?.user.emailVerified && session.user.id === order?.userId,
+  );
+  const paid = order?.status === "PAID";
+  const links =
+    paid && ownsOrder
+      ? await getActiveSignedLinks(order.id).catch(() => null)
+      : [];
+  const date = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Europe/Berlin",
+  });
+
+  return (
+    <main className="wrap py-12 lg:py-16">
+      {validSessionId && paid && <ClearGuestCart sessionId={sessionId} />}
+      {validSessionId && (
+        <section className="mx-auto max-w-[640px] space-y-4">
+          <h1>
+            {paid ? "Thank you for your order" : "Payment status"}
+          </h1>
+          {paid ? (
+            <p>
+              {order.mailedAt
+                ? "The download links have been sent by email."
+                : "The download links are being sent by email."}
+            </p>
+          ) : order?.status === "REFUNDED" ? (
+            <p>This order has been refunded.</p>
+          ) : (
+            <>
+              <p>
+                Your payment has not been confirmed yet. Reload this page in a
+                moment.
+              </p>
+              <Link
+                className="btn-secondary"
+                href={`/checkout/success?session_id=${encodeURIComponent(sessionId)}`}
+              >
+                Refresh status
+              </Link>
+            </>
+          )}
+          {ownsOrder && paid && (
+            <>
+              <p className="break-words text-sm text-ink-mute">
+                Order number {order.id}
+              </p>
+              {links === null && (
+                <p className="text-sm text-danger">
+                  Downloads are currently unavailable.
+                </p>
+              )}
+              {links && links.length > 0 && (
+                <ul className="divide-y divide-line rounded-md bg-surface px-4">
+                  {links.map(({ file, url, expiresAt }) => (
+                    <li key={file} className="py-3 text-sm">
+                      <a
+                        className="block break-all font-mono text-[13px] underline underline-offset-4"
+                        href={url}
+                      >
+                        {file.split("/").at(-1)}
+                      </a>
+                      <span className="mt-1 block text-ink-mute">
+                        Valid until {date.format(expiresAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      <section
+        className={`mx-auto max-w-[400px] space-y-4 ${validSessionId ? "mt-16 border-t border-line pt-8" : ""}`}
+      >
+        {validSessionId ? (
+          <h2>Request new download links</h2>
+        ) : (
+          <h1>Request new download links</h1>
+        )}
+        <p className="text-sm text-ink-mute">
+          You can find the order number in your order confirmation.
+        </p>
+        <ResendForm />
+      </section>
+    </main>
+  );
+}

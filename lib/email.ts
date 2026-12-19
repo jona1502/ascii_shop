@@ -13,7 +13,7 @@ async function send(
 ) {
   const { RESEND_API_KEY, EMAIL_FROM } = process.env;
   if (!RESEND_API_KEY || !EMAIL_FROM)
-    throw new Error("Resend ist nicht konfiguriert.");
+    throw new Error("Resend is not configured.");
   const [html, text] = await Promise.all([
     render(template),
     render(template, { plainText: true }),
@@ -23,16 +23,14 @@ async function send(
     idempotencyKey ? { idempotencyKey } : undefined,
   );
   if (result.error)
-    throw new Error(
-      `Resend konnte die E-Mail nicht annehmen (${result.error.name}).`,
-    );
+    throw new Error(`Resend did not accept the email (${result.error.name}).`);
 }
 
 const authTitles = {
-  verify: "E-Mail-Adresse bestätigen",
-  reset: "Passwort zurücksetzen",
-  delete: "Kontolöschung bestätigen",
-  change: "E-Mail-Änderung bestätigen",
+  verify: "Confirm your email address",
+  reset: "Reset your password",
+  delete: "Confirm account deletion",
+  change: "Confirm your email change",
 } as const;
 
 export async function sendAuthMail(
@@ -50,12 +48,12 @@ export async function sendOrderMail(orderId: string, renewed = false) {
     select: { email: true },
   });
   const origin = process.env.BETTER_AUTH_URL;
-  if (!origin) throw new Error("BETTER_AUTH_URL fehlt.");
-  const renewUrl = new URL("/checkout/erfolg", origin).toString();
+  if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
+  const renewUrl = new URL("/checkout/success", origin).toString();
   const links = await createSignedLinks(orderId, !renewed);
   const subject = renewed
-    ? "Neue Download-Links für deine Bestellung"
-    : "Bestellbestätigung und Downloads";
+    ? "New download links for your order"
+    : "Order confirmation and downloads";
   await send(
     order.email,
     subject,

@@ -14,11 +14,11 @@ export async function GET() {
 
 async function update(request: Request, mutate: typeof addToCart) {
   if (!isShopOrigin(request))
-    return Response.json({ error: "Ungültige Herkunft." }, { status: 403 });
+    return Response.json({ error: "Invalid origin." }, { status: 403 });
   const body: unknown = await request.json().catch(() => null);
   const entry = parseCartEntry(body);
   if (!entry)
-    return Response.json({ error: "Ungültiges Paket." }, { status: 400 });
+    return Response.json({ error: "Invalid package." }, { status: 400 });
   try {
     await mutate(entry);
     return GET();

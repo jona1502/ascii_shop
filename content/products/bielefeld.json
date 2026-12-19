@@ -1,7 +1,7 @@
 {
   "slug": "bielefeld",
   "name": "Bielefeld",
-  "description": "Ein Stadtpanorama aus Ostwestfalen.",
+  "description": "A city panorama from East Westphalia.",
   "category": "cities",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "bielefeld.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "bielefeld-1920x1080.mp4",

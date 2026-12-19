@@ -1,7 +1,7 @@
 {
   "slug": "underwater",
-  "name": "Unter Wasser",
-  "description": "Ein Blick in die ruhige blaue Tiefe.",
+  "name": "Underwater",
+  "description": "A look into the calm blue depths.",
   "category": "nature",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "underwater.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "underwater-1920x1080.mp4",

@@ -1,7 +1,7 @@
 {
   "slug": "campfire",
-  "name": "Lagerfeuer",
-  "description": "Funken steigen aus dem flackernden Feuer auf.",
+  "name": "Campfire",
+  "description": "Sparks rise from the flickering fire.",
   "category": "nature",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "campfire.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "campfire-1920x1080.mp4",

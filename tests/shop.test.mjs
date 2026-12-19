@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 const directory = new URL("../content/products/", import.meta.url);
 const scenes = (await readdir(directory)).filter((f) => f.endsWith(".json"));
-test("Jede Szene enthält alle Formate in den passenden Paketen", async () => {
+test("Every scene contains all formats in the matching packages", async () => {
   for (const filename of scenes) {
     const product = JSON.parse(
       await readFile(new URL(filename, directory), "utf8"),
@@ -34,7 +34,7 @@ test("Jede Szene enthält alle Formate in den passenden Paketen", async () => {
 
 const origin = process.env.SHOP_TEST_URL;
 test(
-  "Lokaler Shop lehnt gesperrte Produkte und ungültige Webhooks ab",
+  "Local shop rejects blocked products and invalid webhooks",
   { skip: !origin },
   async () => {
     assert.ok(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
@@ -60,7 +60,7 @@ test(
 );
 
 test(
-  "Gastwarenkorb dedupliziert, ignoriert Clientpreise und verlangt Zustimmung",
+  "Guest cart deduplicates, ignores client prices and requires consent",
   { skip: !origin },
   async () => {
     assert.ok(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
