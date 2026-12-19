@@ -10,7 +10,6 @@ import { priceText } from "./price-text";
 import type { VariantEntry } from "@/lib/variants";
 
 const packageFormats: Record<Package["id"], string> = {
-  desktop: "FHD, 2K and 4K · Still image",
   komplett: "All formats · Videos and still images",
 };
 

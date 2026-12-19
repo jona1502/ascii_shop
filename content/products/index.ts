@@ -22,9 +22,11 @@ const catalog = [
 ].map((product): Product => {
   const category = product.category;
   if (!isCategory(category)) throw new Error("Unknown category: " + category);
+  if (product.packages.length !== 1)
+    throw new Error("Exactly one package required: " + product.slug);
   const packages = product.packages.map((option): Package => {
     const id = option.id;
-    if (id !== "desktop" && id !== "komplett")
+    if (id !== "komplett")
       throw new Error("Unknown package: " + id);
     if (!Number.isSafeInteger(option.price) || option.price <= 0)
       throw new Error("Invalid price: " + product.slug);

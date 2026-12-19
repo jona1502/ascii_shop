@@ -6,20 +6,9 @@
   "available": false,
   "packages": [
     {
-      "id": "desktop",
-      "name": "Desktop",
-      "price": 499,
-      "files": [
-        "arminia-1920x1080.mp4",
-        "arminia-2560x1440.mp4",
-        "arminia-3840x2160.mp4",
-        "arminia-1920x1080.png"
-      ]
-    },
-    {
       "id": "komplett",
-      "name": "Complete",
-      "price": 699,
+      "name": "Wallpaper pack",
+      "price": 300,
       "files": [
         "arminia-1920x1080.mp4",
         "arminia-2560x1440.mp4",

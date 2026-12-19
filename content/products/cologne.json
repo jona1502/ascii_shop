@@ -3,28 +3,23 @@
   "name": "Cologne by Night",
   "groupName": "Cologne",
   "variants": [
-    { "slug": "cologne", "label": "Night" },
-    { "slug": "cologne_day", "label": "Day" }
+    {
+      "slug": "cologne",
+      "label": "Night"
+    },
+    {
+      "slug": "cologne_day",
+      "label": "Day"
+    }
   ],
   "description": "The Cologne skyline in the night light.",
   "category": "cities",
   "available": true,
   "packages": [
     {
-      "id": "desktop",
-      "name": "Desktop",
-      "price": 499,
-      "files": [
-        "cologne-1920x1080.mp4",
-        "cologne-2560x1440.mp4",
-        "cologne-3840x2160.mp4",
-        "cologne-1920x1080.png"
-      ]
-    },
-    {
       "id": "komplett",
-      "name": "Complete",
-      "price": 699,
+      "name": "Wallpaper pack",
+      "price": 300,
       "files": [
         "cologne-1920x1080.mp4",
         "cologne-2560x1440.mp4",

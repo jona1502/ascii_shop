@@ -6,20 +6,9 @@
   "available": true,
   "packages": [
     {
-      "id": "desktop",
-      "name": "Desktop",
-      "price": 499,
-      "files": [
-        "underwater-1920x1080.mp4",
-        "underwater-2560x1440.mp4",
-        "underwater-3840x2160.mp4",
-        "underwater-1920x1080.png"
-      ]
-    },
-    {
       "id": "komplett",
-      "name": "Complete",
-      "price": 699,
+      "name": "Wallpaper pack",
+      "price": 300,
       "files": [
         "underwater-1920x1080.mp4",
         "underwater-2560x1440.mp4",

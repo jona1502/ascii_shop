@@ -6,20 +6,9 @@
   "available": true,
   "packages": [
     {
-      "id": "desktop",
-      "name": "Desktop",
-      "price": 499,
-      "files": [
-        "nyc-1920x1080.mp4",
-        "nyc-2560x1440.mp4",
-        "nyc-3840x2160.mp4",
-        "nyc-1920x1080.png"
-      ]
-    },
-    {
       "id": "komplett",
-      "name": "Complete",
-      "price": 699,
+      "name": "Wallpaper pack",
+      "price": 300,
       "files": [
         "nyc-1920x1080.mp4",
         "nyc-2560x1440.mp4",
