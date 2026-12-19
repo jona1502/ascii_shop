@@ -17,9 +17,11 @@ export function Brand() {
 export function Navbar({
   count,
   signedIn,
+  admin = false,
 }: {
   count: number;
   signedIn: boolean;
+  admin?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -64,6 +66,11 @@ export function Navbar({
 
   const accountLinks = (
     <>
+      {admin && (
+        <Link href="/admin" onClick={closeMenus}>
+          Admin
+        </Link>
+      )}
       <Link href="/konto" onClick={closeMenus}>
         Bestellungen
       </Link>

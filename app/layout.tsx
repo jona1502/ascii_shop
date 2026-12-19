@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand, Navbar } from "@/components/navbar";
+import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
 import "./globals.css";
@@ -33,7 +34,11 @@ export default async function RootLayout({
   return (
     <html lang="de" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
-        <Navbar signedIn={Boolean(session)} count={count} />
+        <Navbar
+          signedIn={Boolean(session)}
+          admin={isAdmin(session?.user)}
+          count={count}
+        />
         <div className="shop-page">{children}</div>
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">
