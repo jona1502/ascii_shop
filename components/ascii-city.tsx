@@ -22,6 +22,23 @@ interface Win {
   y: number;
   len: number;
   on: boolean;
+  // Time (ms) of the next on/off switch, and the glyph level on screen.
+  next: number;
+  shown: number;
+}
+// Blinking rooftop light, twinkling star.
+interface Blink {
+  x: number;
+  y: number;
+  phase: number;
+  rate: number;
+}
+interface Lane {
+  y: number;
+  dir: number;
+  speed: number;
+  span: number;
+  cars: { p: number; text: string }[];
 }
 interface Scene {
   cols: number;
@@ -30,6 +47,9 @@ interface Scene {
   ch: string[];
   tone: Uint8Array;
   wins: Win[];
+  lights: Blink[];
+  stars: Blink[];
+  lanes: Lane[];
 }
 interface Layer {
   tone: number;
@@ -65,6 +85,15 @@ function mulberry32(seed: number): Rand {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+const carStyles = ["=o>", "=oo>", "[=o>", "[===]>"];
+const mirrorMap: Record<string, string> = { ">": "<", "[": "]", "]": "[" };
+function mirror(text: string) {
+  return [...text]
+    .reverse()
+    .map((c) => mirrorMap[c] ?? c)
+    .join("");
 }
 
 function put(s: Scene, x: number, y: number, c: string, tone: number) {
@@ -122,7 +151,14 @@ function addBody(
   for (let y = top + 2; y <= bottom - 3; y += 2) {
     for (let x = x0 + 2; x + len <= x0 + w - 2; x += len + 1) {
       if (layer.live) {
-        s.wins.push({ x, y, len, on: rand() < 0.45 });
+        s.wins.push({
+          x,
+          y,
+          len,
+          on: rand() < 0.45,
+          next: rand() * 9000,
+          shown: 0,
+        });
       } else if (rand() < layer.dots) {
         for (let i = 0; i < len; i++)
           put(s, x + i, y, rand() < 0.5 ? ":" : ".", tone);
@@ -151,7 +187,16 @@ function addRoof(
   const pole = (from: number) => {
     const k = 3 + Math.floor(rand() * (kmax - 2));
     for (let i = from; i < k; i++) put(s, cx, top - i, "|", tone);
-    put(s, cx, top - k, layer.live ? "*" : "+", tone);
+    if (layer.live) {
+      s.lights.push({
+        x: cx,
+        y: top - k,
+        phase: rand() * 6.28,
+        rate: 2 + rand() * 2,
+      });
+    } else {
+      put(s, cx, top - k, "+", tone);
+    }
     if (k >= 5) {
       put(s, cx - 1, top - 2, "-", tone);
       put(s, cx, top - 2, "+", tone);
@@ -192,6 +237,9 @@ function buildScene(cols: number, rows: number): Scene {
     ch: new Array<string>(cols * rows).fill(" "),
     tone: new Uint8Array(cols * rows),
     wins: [],
+    lights: [],
+    stars: [],
+    lanes: [],
   };
   addMoon(s);
   const ground = s.street - 1;
@@ -230,6 +278,35 @@ function buildScene(cols: number, rows: number): Scene {
     put(s, x, s.street - 2, "|", 2);
     put(s, x, s.street - 3, "o", 2);
   }
+  // Stars only where the sky is empty.
+  const count = Math.round((cols * rows) / 90);
+  for (let i = 0; i < count; i++) {
+    const x = Math.floor(rand() * cols);
+    const y = Math.floor(rand() * rows * 0.6);
+    if (s.ch[y * cols + x] === " ") {
+      s.stars.push({ x, y, phase: rand() * 6.28, rate: 0.6 + rand() * 1.6 });
+    }
+  }
+  // Two traffic lanes, one per direction, evenly spaced so cars never overlap.
+  const n = Math.max(1, Math.floor(cols / 20));
+  const spacing = Math.ceil((cols + 20) / n);
+  [1, -1].forEach((dir, i) => {
+    const cars = [];
+    for (let k = 0; k < n; k++) {
+      const text = carStyles[Math.floor(rand() * carStyles.length)];
+      cars.push({
+        p: k * spacing + rand() * (spacing - 11),
+        text: dir > 0 ? text : mirror(text),
+      });
+    }
+    s.lanes.push({
+      y: s.street + 1 + i,
+      dir,
+      speed: i ? 4.5 : 6.5,
+      span: n * spacing,
+      cars,
+    });
+  });
   return s;
 }
 
@@ -242,24 +319,31 @@ function drawCity(canvas: HTMLCanvasElement) {
     name ? style.getPropertyValue(name).trim() : "",
   );
   const family = mono.style.fontFamily;
+  const rand = mulberry32(SEED ^ 0x9e3779b9);
   let scene: Scene | null = null;
   let cols = 0,
     rows = 0,
     dx = 0,
     dy = 0;
+  let visible = false,
+    raf = 0,
+    elapsed = 0,
+    last = 0;
 
   function drawWindow(w: Win) {
+    w.shown = w.on ? 1 : 0;
     const x = w.x * dx;
     const y = w.y * dy;
     lctx.clearRect(x - 0.5, y, w.len * dx + 1, dy);
-    lctx.fillStyle = w.on ? colors[3] : colors[1];
+    lctx.fillStyle = colors[w.shown ? 3 : 1];
     lctx.fillText(
-      (w.on ? "#" : ".").repeat(w.len),
+      ".#"[w.shown].repeat(w.len),
       x + (w.len * dx) / 2,
       y + dy / 2,
     );
   }
-  // Static layer: skyline, moon, street and windows, redrawn on resize only.
+  // Static layer: skyline, moon, street and windows. Redrawn on resize;
+  // a window is redrawn alone when it switches.
   function paintStatic() {
     if (!scene) return;
     lctx.clearRect(0, 0, cols * dx, rows * dy);
@@ -276,12 +360,70 @@ function drawCity(canvas: HTMLCanvasElement) {
     }
     scene.wins.forEach(drawWindow);
   }
+  function glyphs(str: string, x: number, y: number, tone: number) {
+    ctx.fillStyle = colors[tone];
+    ctx.fillText(str, (x + str.length / 2) * dx, (y + 0.5) * dy);
+  }
+  function update(dt: number) {
+    if (!scene) return;
+    for (const w of scene.wins) {
+      if (elapsed >= w.next) {
+        w.on = rand() < 0.45;
+        w.next = elapsed + 3000 + rand() * 14000;
+      }
+      if (w.shown !== (w.on ? 1 : 0)) drawWindow(w);
+    }
+    for (const lane of scene.lanes) {
+      for (const car of lane.cars) {
+        car.p = (car.p + (lane.speed * dt) / 1000) % lane.span;
+      }
+    }
+  }
   function paint() {
+    if (!scene) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
+    const t = elapsed / 1000;
+    for (const light of scene.lights) {
+      const on = Math.sin(t * light.rate + light.phase) > 0.2;
+      glyphs(on ? "*" : ".", light.x, light.y, on ? 3 : 1);
+    }
+    for (const star of scene.stars) {
+      const v = Math.sin(t * star.rate + star.phase);
+      const level = v > 0.8 ? 3 : v > 0.2 ? 2 : v > -0.4 ? 1 : 0;
+      if (level) glyphs(".+*"[level - 1], star.x, star.y, level > 2 ? 2 : 1);
+    }
+    // A plane crossing the sky now and then.
+    const px = ((t * 4) % (cols + 60)) - 30;
+    const py = Math.round(rows * 0.08) + 1;
+    glyphs("--", px, py, 2);
+    glyphs(Math.sin(t * 5) > 0 ? "*" : "+", px + 2, py, 3);
+    glyphs("--", px + 3, py, 2);
+    scene.lanes.forEach((lane, i) => {
+      for (const car of lane.cars) {
+        const x =
+          lane.dir > 0 ? car.p - 10 : cols + 10 - car.p - car.text.length;
+        glyphs(car.text, Math.round(x), lane.y, i ? 2 : 3);
+      }
+    });
+  }
+  function tick(now: number) {
+    if (now - last >= 1000 / 30) {
+      const dt = Math.min(now - last, 80);
+      elapsed += dt;
+      last = now;
+      update(dt);
+      paint();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(raf);
+    if (!visible || document.hidden) return;
+    raf = requestAnimationFrame(tick);
   }
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
@@ -304,17 +446,29 @@ function drawCity(canvas: HTMLCanvasElement) {
       rows = nextRows;
       scene = buildScene(cols, rows);
     }
-    lctx.font = "500 " + dx * 1.6 + "px " + family;
-    lctx.textAlign = "center";
-    lctx.textBaseline = "middle";
+    const font = "500 " + dx * 1.6 + "px " + family;
+    for (const c of [ctx, lctx]) {
+      c.font = font;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+    }
     paintStatic();
     paint();
   }
   const sizeObserver = new ResizeObserver(resize);
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  });
   resize();
   sizeObserver.observe(canvas);
+  observer.observe(canvas);
+  document.addEventListener("visibilitychange", sync);
   return () => {
+    cancelAnimationFrame(raf);
+    observer.disconnect();
     sizeObserver.disconnect();
+    document.removeEventListener("visibilitychange", sync);
   };
 }
 
