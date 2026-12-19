@@ -138,19 +138,33 @@ Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorh
 
 ```
 ascii_shop/
-├── app/                 # Next.js-Seiten: Start, Produkt, Checkout-Erfolg, Rechtliches
-├── components/          # UI-Bausteine, z. B. Video-Vorschau und Produktkarte
-├── content/products/    # Eine Datei pro Szene mit Name, Preis und Dateien
-├── lib/                 # Zahlung, Webhook-Prüfung, signierte Links
+├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
+│   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
+├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte, Paketauswahl
+├── content/products/    # Eine Datei pro Szene mit Name, Kategorie, Paketen, Preisen und Dateien
+├── emails/              # Mailvorlagen (React Email)
+├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
+├── prisma/              # Schema und Migrationen
 ├── scripts/             # Asset-Sync und Erzeugung der Vorschauen
 ├── public/              # Logo, Favicon, statische Bilder
+├── DESIGN.md            # Design-System: Farben, Schrift, Komponenten, Hero
 └── README.md
 ```
+
+## Lokale Entwicklung
+
+Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (PostgreSQL) und `app`.
+
+- Nur die Datenbank starten und die App mit Hot Reload: `docker compose up -d db`, dann `npx prisma migrate dev` und `npm run dev`.
+- Alles in Docker wie in Produktion: `docker compose up --build`.
+- Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
+
+Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
 
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
-- Datenschutzerklärung (Zahlungsanbieter, Hosting, E-Mail-Versand, Analytics)
+- Datenschutzerklärung (Stripe, Hetzner, Cloudflare, Resend, Analytics)
 - AGB
 - Widerrufsbelehrung mit dem Hinweis auf das Erlöschen des Widerrufsrechts bei digitalen Inhalten
 - Preisangaben inklusive Umsatzsteuer
