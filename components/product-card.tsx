@@ -15,7 +15,7 @@ export function ProductCard({ product }: { product: Product }) {
         hover
       />
       <div className="shop-card-meta">
-        <h3>{product.name}</h3>
+        <h3>{product.groupName ?? product.name}</h3>
         <span>
           {product.available ? `from ${priceText(minPrice)}` : "Coming soon"}
         </span>

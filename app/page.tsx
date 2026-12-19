@@ -30,8 +30,12 @@ function ProductSection({
   title: string;
   slugs: string[];
 }) {
+  // Scenes folded into a variant group are shown as their primary product.
   const products = slugs
-    .map(getProduct)
+    .map((slug) => {
+      const product = getProduct(slug);
+      return product?.variantOf ? getProduct(product.variantOf) : product;
+    })
     .filter((product) => product !== undefined);
   return (
     <section id={id} className="shop-section" aria-labelledby={id + "-title"}>
