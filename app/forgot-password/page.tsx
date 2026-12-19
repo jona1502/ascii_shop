@@ -9,16 +9,16 @@ export default async function ResetPasswordPage({
   const { token, error } = await searchParams;
   return (
     <AuthShell
-      title={token ? "Neues Passwort wählen" : "Passwort vergessen"}
+      title={token ? "Reset password" : "Forgot password"}
       subtitle={
         token
-          ? "Gib dein neues Passwort ein."
-          : "Wir senden dir einen Link zum Zurücksetzen."
+          ? "Enter your new password."
+          : "We'll email you a link to reset it."
       }
     >
       {error && (
         <p role="alert" className="text-sm text-danger">
-          Der Link ist ungültig oder abgelaufen. Fordere einen neuen Link an.
+          The link is invalid or has expired. Request a new link.
         </p>
       )}
       <AuthForm mode={token && !error ? "reset" : "request"} token={token} />

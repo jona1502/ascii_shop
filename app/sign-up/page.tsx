@@ -4,8 +4,8 @@ import { AuthForm } from "@/app/sign-in/auth-form";
 export default function RegisterPage() {
   return (
     <AuthShell
-      title="Registrieren"
-      subtitle="Konto anlegen und Downloads jederzeit wiederfinden."
+      title="Sign up"
+      subtitle="Create an account and find your downloads anytime."
     >
       <AuthForm mode="register" />
     </AuthShell>

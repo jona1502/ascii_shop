@@ -48,7 +48,7 @@ export function AuthShell({
           {children}
         </div>
         <nav
-          aria-label="Rechtliche Informationen"
+          aria-label="Legal information"
           className="mx-auto mt-8 flex w-full max-w-[400px] gap-4 text-xs text-ink-faint"
         >
           {legalLinks.map(([slug, label]) => (

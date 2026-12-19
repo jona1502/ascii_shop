@@ -50,23 +50,23 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             callbackURL,
           });
           if (error?.status === 429) {
-            setFailure("Bitte warte, bevor du es erneut versuchst.");
+            setFailure("Please wait before trying again.");
             setCanResend(true);
             return;
           }
           setMessage(
-            "Wenn für diese Adresse eine Bestätigung aussteht, erhältst du einen neuen Link.",
+            "If a confirmation is pending for this address, you'll receive a new link.",
           );
         } else {
           const { error } = await authClient.signIn.email({ email, password });
           if (!error) {
             await finishLogin();
           } else if (error.code === "EMAIL_NOT_VERIFIED") {
-            setFailure("Bestätige zuerst deine E-Mail-Adresse.");
+            setFailure("Confirm your email address first.");
             setCanResend(true);
           } else {
             setFailure(
-              "Die Anmeldung ist fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort.",
+              "Sign-in failed. Check your email address and password.",
             );
           }
         }
@@ -79,11 +79,11 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "Die Registrierung ist fehlgeschlagen. Prüfe deine Eingaben.",
+            "Sign-up failed. Check your details.",
           );
         else
           setMessage(
-            "Falls für diese Adresse eine Bestätigung aussteht, erhältst du einen Link per E-Mail.",
+            "If a confirmation is pending for this address, you'll receive a link by email.",
           );
       } else if (request) {
         const { error } = await authClient.requestPasswordReset({
@@ -92,11 +92,11 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "Die Anfrage ist gerade fehlgeschlagen. Versuche es später erneut.",
+            "The request failed. Please try again later.",
           );
         else
           setMessage(
-            "Wenn es ein Konto für diese Adresse gibt, erhältst du einen Link per E-Mail.",
+            "If an account exists for this address, you'll receive a link by email.",
           );
       } else if (token) {
         const { error } = await authClient.resetPassword({
@@ -105,13 +105,13 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "Das Passwort konnte nicht geändert werden. Fordere gegebenenfalls einen neuen Link an.",
+            "Your password could not be changed. Request a new link if needed.",
           );
         else router.replace("/sign-in?password=1");
       }
     } catch {
       setFailure(
-        "Die Anfrage ist gerade fehlgeschlagen. Versuche es später erneut.",
+        "The request failed. Please try again later.",
       );
     } finally {
       setBusy(false);
@@ -134,7 +134,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       )}
       {!reset && (
         <label className="form-label space-y-2">
-          E-Mail-Adresse
+          Email address
           <input
             className="field"
             name="email"
@@ -146,7 +146,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       )}
       {!request && (
         <label className="form-label space-y-2">
-          {reset ? "Neues Passwort" : "Passwort"}
+          {reset ? "New password" : "Password"}
           <input
             className="field"
             name="password"
@@ -165,12 +165,12 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       )}
       <button className="btn w-full" disabled={busy}>
         {login
-          ? "Anmelden"
+          ? "Sign in"
           : register
-            ? "Registrieren"
+            ? "Sign up"
             : request
-              ? "Link anfordern"
-              : "Passwort speichern"}
+              ? "Request link"
+              : "Save password"}
       </button>
       {canResend && (
         <button
@@ -180,13 +180,13 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           formNoValidate
           disabled={busy}
         >
-          Bestätigungslink erneut senden
+          Resend confirmation link
         </button>
       )}
       <Toast message={message} />
       {login && (
         <Link className="block text-sm" href="/forgot-password">
-          Passwort vergessen?
+          Forgot password?
         </Link>
       )}
     </form>

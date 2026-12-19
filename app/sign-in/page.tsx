@@ -19,18 +19,18 @@ export default async function SignInPage({
   const verified = verifiedParam === "1" && !error;
 
   return (
-    <AuthShell title="Anmelden" subtitle="Willkommen zurück.">
+    <AuthShell title="Sign in" subtitle="Welcome back.">
       {error && (
         <p role="alert" className="text-sm text-danger">
-          Der Bestätigungslink ist ungültig oder abgelaufen.
+          The confirmation link is invalid or has expired.
         </p>
       )}
       <Toast
         message={
           verified
-            ? "Deine E-Mail-Adresse wurde bestätigt."
+            ? "Your email address has been confirmed."
             : password === "1"
-              ? "Dein neues Passwort wurde gespeichert."
+              ? "Your new password has been saved."
               : ""
         }
       />
