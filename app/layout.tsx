@@ -1,3 +1,4 @@
+import {inter,mono} from "./fonts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -30,7 +31,7 @@ export default async function RootLayout({
 }) {
   const [session, count] = await Promise.all([getSession(), getCartCount()]);
   return (
-    <html lang="de">
+    <html lang="de" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
         <Navbar signedIn={Boolean(session)} count={count} />
         <div className="shop-page">{children}</div>

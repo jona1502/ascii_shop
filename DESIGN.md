@@ -1,0 +1,181 @@
+---
+version: 2
+name: ascii_shop
+description: "Ein schlichter, weißer Shop. Viel Weißraum, schwarze Schrift, feine graue Linien, schwarze Buttons. Die Wallpaper sind die einzige Farbe auf der Seite. ASCII gibt es nur in der Hero und in Details wie der Dateiliste."
+
+colors:
+  canvas: "#ffffff"
+  surface: "#f7f7f7"
+  line: "#e5e5e5"
+  line-strong: "#d4d4d4"
+  ink: "#111111"
+  ink-mute: "#6b6b6b"
+  ink-faint: "#a3a3a3"
+  action: "#111111"
+  action-hover: "#333333"
+  on-action: "#ffffff"
+  success: "#15803d"
+  danger: "#dc2626"
+
+typography:
+  sans: "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+  mono: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+  base-size: 16px
+  line-height: 1.5
+  scale:
+    sm: 14px
+    md: 16px
+    lg: 20px
+    xl: 28px
+    2xl: 40px
+
+spacing:
+  base: 4px
+  steps: [4, 8, 12, 16, 24, 32, 48, 64, 96]
+
+radius:
+  sm: 6px
+  md: 10px
+  pill: 999px
+
+shadow: none
+
+layout:
+  width: 90vw
+  max-width: 2400px
+  gutter: 24px
+---
+
+# ascii_shop Design
+
+## Idee
+
+Ein ruhiger, weißer Shop, der sich zurücknimmt. Die animierten Wallpaper sind bunt und laut genug, die Oberfläche drumherum bleibt schwarz-weiß. ASCII kommt als Akzent vor: groß in der Hero, klein in der Dateiliste auf der Produktseite. Sonst sieht der Shop aus wie ein normaler, aufgeräumter Online-Shop.
+
+## Farben
+
+| Token | Wert | Verwendung |
+|---|---|---|
+| `canvas` | `#ffffff` | Seitenhintergrund |
+| `surface` | `#f7f7f7` | Hinterlegte Bereiche, Hover von Karten, Footer |
+| `line` | `#e5e5e5` | Rahmen und Trennlinien |
+| `line-strong` | `#d4d4d4` | Rahmen beim Hover, Eingabefelder |
+| `ink` | `#111111` | Text, Überschriften, Preise |
+| `ink-mute` | `#6b6b6b` | Nebentext, inaktive Navigation |
+| `ink-faint` | `#a3a3a3` | Platzhalter, Hintergrundzeichen in der Hero |
+| `action` | `#111111` | Primärbutton, aktiver Zustand, Warenkorb-Zähler |
+| `success` / `danger` | `#15803d` / `#dc2626` | Nur Meldungen und Formularfehler |
+
+Keine weitere Farbe in der Oberfläche.
+
+## Typografie
+
+- Inter für die gesamte Oberfläche.
+- JetBrains Mono nur für ASCII-Art, die Dateiliste und Dateinamen.
+- Überschriften: 28px (Seiten), 40px (nur Hero-Zeile), Gewicht 600, Laufweite -0.02em.
+- Preise: 20px, Gewicht 600, `tabular-nums`, Format `12,00 €`.
+- Nebentext: 14px in `ink-mute`.
+
+## Layout
+
+- Inhalt nutzt 90 % der Bildschirmbreite (`width: 90vw`), zentriert. Obergrenze 2400px, damit es auf sehr breiten Monitoren nicht zerfließt. Unter 640px volle Breite mit 16px Seitenabstand.
+- Fließtext (Beschreibungen, Rechtstexte) bleibt trotzdem maximal 70 Zeichen breit, damit er lesbar bleibt.
+- Abstände in 4px-Schritten. Zwischen Seitenbereichen 96px.
+- Produktraster: 5 Spalten ab 1920px, 4 ab 1440px, 3 ab 1024px, 2 ab 640px, darunter 1.
+
+## Komponenten
+
+### Navbar
+
+Über die volle Inhaltsbreite (90 %), weiß, Höhe 64px, Unterkante 1px `line`, bleibt beim Scrollen oben.
+
+- Links: Logo `ascii_shop` in JetBrains Mono, 16px, fett.
+- Mitte: Kategorien (Natur, Städte, Fußball) in 14px `ink-mute`. Aktive Kategorie in `ink` mit 2px Unterstrich.
+- Rechts: Warenkorb-Symbol mit Zähler als kleiner schwarzer Kreis, daneben „Anmelden“ als Text-Link und „Registrieren“ als Sekundärbutton. Eingeloggt ersetzt ein Konto-Menü beide.
+- Mobil: Kategorien hinter einem Menü-Symbol, Warenkorb bleibt sichtbar.
+
+### Buttons
+
+- **Primär:** Hintergrund `action`, Text weiß, Höhe 44px, Radius `sm`, Gewicht 500. Hover `action-hover`. Pro Ansicht ein Primärbutton.
+- **Sekundär:** weiß, Rahmen `line-strong`, Text `ink`. Hover: Hintergrund `surface`.
+- **Text-Link:** `ink`, unterstrichen beim Hover.
+- Deaktiviert: Hintergrund `surface`, Text `ink-faint`. „Bald verfügbar“ bei Fußball-Szenen ist ein deaktivierter Button.
+
+### Produktkarte
+
+- Keine Rahmen. Vorschau im Format 16:9 mit Radius `md`, darunter Name (16px, 500) und „ab 9,00 €“ (14px, `ink-mute`).
+- Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video.
+- Hover: Name unterstrichen. Kein Schatten, keine Vergrößerung.
+
+### Produktseite
+
+Zwei Spalten ab 1024px, darunter gestapelt.
+
+- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Handy / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift. Handy-Format hochkant und zentriert.
+- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketauswahl, Preis, Primärbutton „In den Warenkorb“, darunter die Dateiliste.
+- **Paketauswahl:** drei Optionen untereinander als Karten mit Rahmen `line`, Radius `sm`. Jede Karte zeigt Paketname, Inhalt in `ink-mute` und Preis rechts. Gewählt: Rahmen 2px `ink`. Technisch eine Radio-Gruppe, per Tastatur bedienbar.
+- **Dateiliste:** in JetBrains Mono, 13px, als Baum:
+
+```
+komplett/
+├── aurora-1920x1080.mp4
+├── aurora-2560x1440.mp4
+└── …
+```
+
+### Warenkorb
+
+- Liste der Positionen: kleines Vorschaubild, Szene, Paket, Preis rechts, „Entfernen“ als Text-Link.
+- Rechts daneben (mobil darunter) eine Zusammenfassung auf `surface` mit Radius `md`: Summe, „inkl. USt.“, Primärbutton „Zur Kasse“.
+- Leerer Warenkorb: kurzer Text und Sekundärbutton „Weiter einkaufen“.
+
+### Formulare (Login, Registrieren, Konto)
+
+- Formular zentriert, maximal 400px breit.
+- Label über dem Feld, 14px, Gewicht 500.
+- Eingabefeld: Höhe 44px, Rahmen `line-strong`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
+- Fehler unter dem Feld in `danger`, 14px.
+- Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Konto löschen“ als Text-Button in `danger`.
+
+### Meldungen
+
+Unten rechts, weiße Box mit Rahmen `line`, Radius `md`, eine Zeile Text. Verschwindet nach 4 Sekunden.
+
+### Footer
+
+Hintergrund `surface`, oben Linie `line`. Links Logo, rechts die Rechtslinks in 14px `ink-mute`.
+
+## Hero (Startseite)
+
+Die einzige Stelle, an der ASCII groß auftritt.
+
+- Höhe etwa 70 % des Bildschirms, weißer Hintergrund.
+- Ein `<canvas>` zeichnet ein Raster aus Zeichen der Rampe ` .:-=+*#%@` als langsames, fließendes Rauschfeld in `ink-faint` auf Weiß.
+- In der Mitte der Shop-Name als großer ASCII-Schriftzug in `ink`, aus denselben Zeichen aufgebaut. Beim Laden rasten zufällige Zeichen innerhalb von 1 Sekunde in den Schriftzug ein.
+- Maus: Im Umkreis von etwa 8 Zeichen um den Zeiger werden die Zeichen dichter und dunkler.
+- Darunter eine Zeile in Inter, 20px, `ink-mute`: „Animierte ASCII-Wallpaper für Desktop und Handy.“ Dann Primärbutton „Shop ansehen“ und Sekundärbutton „Neu: Aurora“.
+- Technik: höchstens 30 Bilder pro Sekunde, pausiert außerhalb des Sichtbereichs, berücksichtigt `devicePixelRatio`. Bei `prefers-reduced-motion` ein statischer Frame. Der Shop-Name steht zusätzlich als echtes `h1` im HTML (visuell verborgen), die Canvas hat `aria-hidden="true"`.
+
+## Startseite unterhalb der Hero
+
+1. **Neu:** Raster mit Produktkarten.
+2. **Kategorien:** eine Kachel pro Kategorie mit laufender Szene als Hintergrund, Radius `md`, Name in Weiß unten links auf einem dunklen Verlauf von unten.
+3. **So funktioniert's:** drei Spalten mit Nummer, Titel und einem Satz: Szene wählen, Paket kaufen, sofort herunterladen.
+
+## Bewegung
+
+- Übergänge 150ms, ease-out, nur Farbe und Deckkraft.
+- Keine Parallaxe, kein Skalieren.
+- Bei `prefers-reduced-motion` keine Animationen, Videos zeigen nur das Standbild.
+
+## Barrierefreiheit
+
+- `ink` und `ink-mute` auf Weiß liegen über WCAG AA. `ink-faint` nie für lesbaren Text.
+- Fokus immer sichtbar.
+- Videos immer `muted`, `playsinline`, mit `poster`.
+
+## Nicht tun
+
+- Keine Farbe in der Oberfläche außer Schwarz, Grautönen und den Meldungsfarben.
+- Keine Schatten, keine Verläufe außer dem Lesbarkeitsverlauf auf den Kategorie-Kacheln.
+- Keine Stockfotos. Bilder sind ausschließlich die Szenen selbst.
