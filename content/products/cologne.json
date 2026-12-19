@@ -1,6 +1,11 @@
 {
   "slug": "cologne",
   "name": "Cologne by Night",
+  "groupName": "Cologne",
+  "variants": [
+    { "slug": "cologne", "label": "Night" },
+    { "slug": "cologne_day", "label": "Day" }
+  ],
   "description": "The Cologne skyline in the night light.",
   "category": "cities",
   "available": true,

@@ -1,6 +1,7 @@
 {
   "slug": "cologne_day",
   "name": "Cologne by Day",
+  "variantOf": "cologne",
   "description": "The cathedral and the city on the Rhine in daylight.",
   "category": "cities",
   "available": true,

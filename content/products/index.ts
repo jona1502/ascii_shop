@@ -10,7 +10,7 @@ import bielefeld from "./bielefeld.json";
 import nyc from "./nyc.json";
 import fc_koeln from "./fc_koeln.json";
 import arminia from "./arminia.json";
-export default [
+const catalog = [
   aurora,
   campfire,
   underwater,
@@ -34,6 +34,14 @@ export default [
   });
   return { ...product, category, packages };
 });
+for (const product of catalog) {
+  for (const { slug } of product.variants ?? [])
+    if (!catalog.some((other) => other.slug === slug))
+      throw new Error("Unknown variant: " + slug);
+  if (product.variantOf && !catalog.some((p) => p.slug === product.variantOf))
+    throw new Error("Unknown variant group: " + product.variantOf);
+}
+export default catalog;
 function isCategory(value: string): value is Category {
   return Object.hasOwn(categories, value);
 }
