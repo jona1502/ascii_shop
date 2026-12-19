@@ -118,7 +118,7 @@ function addMoon(s: Scene) {
       const d = Math.hypot(nx, ny);
       if (d <= 1) {
         // A crescent: the disc minus a shifted shadow disc.
-        const v = Math.hypot(nx + 0.45, ny) - 0.92;
+        const v = Math.hypot(nx + 0.55, ny) - 0.88;
         if (v > 0) put(s, x, y, v > 0.35 ? "@" : v > 0.18 ? "%" : "#", 3);
         else if ((x + y) % 2 === 0) put(s, x, y, ".", 1);
       } else if (d < 1.6 && (x * 7 + y * 13) % 5 === 0) {
@@ -319,7 +319,9 @@ function drawCity(canvas: HTMLCanvasElement) {
     name ? style.getPropertyValue(name).trim() : "",
   );
   const family = mono.style.fontFamily;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const rand = mulberry32(SEED ^ 0x9e3779b9);
+  const pointer = { x: -1000, y: -1000 };
   let scene: Scene | null = null;
   let cols = 0,
     rows = 0,
@@ -330,14 +332,22 @@ function drawCity(canvas: HTMLCanvasElement) {
     elapsed = 0,
     last = 0;
 
+  // Glyph level of a window: 0 off, 1 on, 2 lit by the pointer.
+  function level(w: Win) {
+    const dist = Math.hypot(
+      (w.x + w.len / 2) * dx - pointer.x,
+      (w.y + 0.5) * dy - pointer.y,
+    );
+    return dist < dx * 9 ? 2 : w.on ? 1 : 0;
+  }
   function drawWindow(w: Win) {
-    w.shown = w.on ? 1 : 0;
+    w.shown = level(w);
     const x = w.x * dx;
     const y = w.y * dy;
     lctx.clearRect(x - 0.5, y, w.len * dx + 1, dy);
     lctx.fillStyle = colors[w.shown ? 3 : 1];
     lctx.fillText(
-      ".#"[w.shown].repeat(w.len),
+      ".#@"[w.shown].repeat(w.len),
       x + (w.len * dx) / 2,
       y + dy / 2,
     );
@@ -371,7 +381,7 @@ function drawCity(canvas: HTMLCanvasElement) {
         w.on = rand() < 0.45;
         w.next = elapsed + 3000 + rand() * 14000;
       }
-      if (w.shown !== (w.on ? 1 : 0)) drawWindow(w);
+      if (w.shown !== level(w)) drawWindow(w);
     }
     for (const lane of scene.lanes) {
       for (const car of lane.cars) {
@@ -386,18 +396,24 @@ function drawCity(canvas: HTMLCanvasElement) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
-    const t = elapsed / 1000;
+    const t = motion.matches ? 0 : elapsed / 1000;
     for (const light of scene.lights) {
       const on = Math.sin(t * light.rate + light.phase) > 0.2;
       glyphs(on ? "*" : ".", light.x, light.y, on ? 3 : 1);
     }
     for (const star of scene.stars) {
       const v = Math.sin(t * star.rate + star.phase);
-      const level = v > 0.8 ? 3 : v > 0.2 ? 2 : v > -0.4 ? 1 : 0;
+      // Stars near the pointer brighten.
+      const near = Math.hypot(
+        (star.x + 0.5) * dx - pointer.x,
+        (star.y + 0.5) * dy - pointer.y,
+      );
+      const base = v > 0.8 ? 3 : v > 0.2 ? 2 : v > -0.4 ? 1 : 0;
+      const level = Math.min(3, base + (near < dx * 12 ? 2 : 0));
       if (level) glyphs(".+*"[level - 1], star.x, star.y, level > 2 ? 2 : 1);
     }
     // A plane crossing the sky now and then.
-    const px = ((t * 4) % (cols + 60)) - 30;
+    const px = motion.matches ? cols * 0.3 : ((t * 4) % (cols + 60)) - 30;
     const py = Math.round(rows * 0.08) + 1;
     glyphs("--", px, py, 2);
     glyphs(Math.sin(t * 5) > 0 ? "*" : "+", px + 2, py, 3);
@@ -423,7 +439,26 @@ function drawCity(canvas: HTMLCanvasElement) {
   function sync() {
     cancelAnimationFrame(raf);
     if (!visible || document.hidden) return;
-    raf = requestAnimationFrame(tick);
+    // Reduced motion: one static frame, no loop.
+    if (motion.matches) {
+      pointer.x = pointer.y = -1000;
+      update(0);
+      paint();
+    } else raf = requestAnimationFrame(tick);
+  }
+  function move(e: PointerEvent) {
+    if (motion.matches) return;
+    const rect = canvas.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+    pointer.x = inside ? e.clientX - rect.left : -1000;
+    pointer.y = inside ? e.clientY - rect.top : -1000;
+  }
+  function leave() {
+    pointer.x = pointer.y = -1000;
   }
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
@@ -463,12 +498,19 @@ function drawCity(canvas: HTMLCanvasElement) {
   resize();
   sizeObserver.observe(canvas);
   observer.observe(canvas);
+  motion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
+  // On window, so the effect works even when other content overlays the art.
+  window.addEventListener("pointermove", move);
+  document.documentElement.addEventListener("pointerleave", leave);
   return () => {
     cancelAnimationFrame(raf);
     observer.disconnect();
     sizeObserver.disconnect();
+    motion.removeEventListener("change", sync);
     document.removeEventListener("visibilitychange", sync);
+    window.removeEventListener("pointermove", move);
+    document.documentElement.removeEventListener("pointerleave", leave);
   };
 }
 
