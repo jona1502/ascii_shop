@@ -118,18 +118,19 @@ async function main() {
   const plans = products.map(({ slug, packages }) => {
     const previewFiles = {
       desktop: `${slug}-1920x1080.mp4`,
-      handy: `${slug}.mp4`,
       quadrat: `${slug}-art.mp4`,
     };
     const files = values.local ? [] : [...new Set(packages.flatMap((pack) => pack.files))];
     for (const file of files) {
       if (!findSource(file)) missing.push(file);
     }
+    // Portrait renders are never sold or previewed; only a local crop source.
+    const portraitSource = `${slug}.mp4`;
     const previews = Object.entries(previewFiles).flatMap(([format, file]) => {
       const source = findSource(file);
       if (source) return [{ format, source }];
       if (values.local) {
-        const portrait = fallbackCrop[format] && findSource(previewFiles.handy);
+        const portrait = fallbackCrop[format] && findSource(portraitSource);
         if (portrait) {
           // Older portrait renders show source code below a square artwork.
           const artwork = ["aurora", "campfire", "underwater"].includes(slug)
