@@ -5,7 +5,7 @@ export const categories = {
 } as const;
 export type Category = keyof typeof categories;
 export type Package = {
-  id: "desktop" | "handy" | "komplett";
+  id: "desktop" | "komplett";
   name: string;
   price: number;
   files: string[];

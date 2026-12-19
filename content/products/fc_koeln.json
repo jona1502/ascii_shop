@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "fc_koeln.mp4",
-        "fc_koeln.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "fc_koeln-2560x1440.mp4",
         "fc_koeln-3840x2160.mp4",
         "fc_koeln-1920x1080.png",
-        "fc_koeln.mp4",
-        "fc_koeln.png",
         "fc_koeln-art.mp4",
         "fc_koeln-art.png"
       ]

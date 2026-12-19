@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "underwater.mp4",
-        "underwater.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "underwater-2560x1440.mp4",
         "underwater-3840x2160.mp4",
         "underwater-1920x1080.png",
-        "underwater.mp4",
-        "underwater.png",
         "underwater-art.mp4",
         "underwater-art.png"
       ]

@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "aurora.mp4",
-        "aurora.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "aurora-2560x1440.mp4",
         "aurora-3840x2160.mp4",
         "aurora-1920x1080.png",
-        "aurora.mp4",
-        "aurora.png",
         "aurora-art.mp4",
         "aurora-art.png"
       ]

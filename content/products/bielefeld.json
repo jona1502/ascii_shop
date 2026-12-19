@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "bielefeld.mp4",
-        "bielefeld.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "bielefeld-2560x1440.mp4",
         "bielefeld-3840x2160.mp4",
         "bielefeld-1920x1080.png",
-        "bielefeld.mp4",
-        "bielefeld.png",
         "bielefeld-art.mp4",
         "bielefeld-art.png"
       ]

@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "arminia.mp4",
-        "arminia.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "arminia-2560x1440.mp4",
         "arminia-3840x2160.mp4",
         "arminia-1920x1080.png",
-        "arminia.mp4",
-        "arminia.png",
         "arminia-art.mp4",
         "arminia-art.png"
       ]
