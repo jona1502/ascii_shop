@@ -188,7 +188,11 @@ R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
 RESEND_API_KEY=
 EMAIL_FROM=
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
 ```
+
+`ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
 ## Meilensteine
 
