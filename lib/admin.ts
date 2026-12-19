@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -29,7 +28,7 @@ export async function ensureAdmin() {
     where: { email },
     update: { role: "admin", emailVerified: true },
     create: {
-      id: randomUUID(),
+      id: crypto.randomUUID(),
       email,
       name: "Admin",
       role: "admin",
@@ -60,7 +59,7 @@ export async function ensureAdmin() {
   } else {
     await prisma.account.create({
       data: {
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         accountId: user.id,
         providerId: "credential",
         userId: user.id,
