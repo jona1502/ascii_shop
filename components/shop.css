@@ -342,8 +342,7 @@
   border-color: var(--color-action);
 }
 
-.shop-formats :focus-visible + span,
-.shop-packages :focus-visible + span {
+.shop-formats :focus-visible + span {
   outline: 2px solid var(--color-ink);
   outline-offset: 4px;
 }
@@ -358,46 +357,18 @@
   justify-self: start;
 }
 
-.shop-packages {
+.shop-pack {
   display: grid;
-  gap: 8px;
+  gap: 2px;
   margin-block: 12px;
-}
-
-.shop-packages legend {
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.shop-package-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
   padding: 12px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
-.shop-package-row small {
-  display: block;
+.shop-pack small {
   color: var(--color-ink-mute);
   font-size: 14px;
-}
-
-.shop-package-row .price {
-  white-space: nowrap;
-}
-
-.shop-packages label:hover .shop-package-row {
-  border-color: var(--color-line-strong);
-}
-
-.shop-packages input:checked + .shop-package-row {
-  padding: 11px;
-  border: 2px solid var(--color-ink);
 }
 
 .shop-purchase {
