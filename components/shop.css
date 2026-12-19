@@ -488,3 +488,68 @@ a .shop-preview {
 .shop-body:has(.auth-shell) .shop-footer {
   display: none;
 }
+
+/* Not-found page */
+.shop-page:has(> .notfound) {
+  display: flex;
+  flex-direction: column;
+}
+
+.notfound {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-block: 48px;
+  text-align: center;
+}
+
+.notfound-art {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: var(--color-ink);
+  margin-bottom: 8px;
+}
+
+.notfound-art pre {
+  display: inline-block;
+  margin: 0;
+  font-size: clamp(11px, 4.6vw, 52px);
+  line-height: 1.1;
+  font-weight: 700;
+  text-align: left;
+  overflow: hidden;
+}
+
+.notfound-prompt {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--color-ink-mute);
+}
+
+.notfound-cursor {
+  margin-left: 2px;
+  animation: notfound-blink 1.1s steps(1) infinite;
+}
+
+@keyframes notfound-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notfound-cursor {
+    animation: none;
+  }
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
