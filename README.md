@@ -10,7 +10,7 @@ Kunden kaufen fertige, nahtlos loopende ASCII-Wallpaper als digitalen Download, 
 
 ## Produkte
 
-Jede Szene aus `ascii_art` ist ein Produkt. Ein Kauf enthält alle Formate der Szene:
+Jede Szene aus `ascii_art` ist ein Produkt. Jede Szene liegt in diesen Formaten vor:
 
 | Format | Datei | Auflösung |
 |---|---|---|
@@ -23,7 +23,27 @@ Jede Szene aus `ascii_art` ist ein Produkt. Ein Kauf enthält alle Formate der S
 
 Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
 
-Vorhandene Szenen: `aurora`, `campfire`, `underwater`, `waves`, `cologne`, `cologne_day`, `bielefeld`, `nyc`, `fc_koeln`, `arminia`.
+### Pakete
+
+Auf der Produktseite wählt der Kunde ein Paket. Jedes Paket hat einen eigenen Preis; Komplett ist pro Format am günstigsten.
+
+| Paket | Enthält |
+|---|---|
+| Desktop | FHD, 2K und 4K als Video, Standbild 1920x1080 |
+| Handy | Hochformat 1080x1920 als Video und Standbild |
+| Komplett | alle Formate inklusive Quadrat und aller Standbilder |
+
+### Kategorien
+
+Jede Szene gehört zu einer Kategorie. Die Kategorien erscheinen in der Navbar.
+
+| Kategorie | Slug | Szenen |
+|---|---|---|
+| Natur | `nature` | `aurora`, `campfire`, `underwater`, `waves` |
+| Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
+| Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
+
+Weitere Kategorien kommen mit neuen Szenen dazu.
 
 Mögliche Erweiterungen, später zu entscheiden:
 
