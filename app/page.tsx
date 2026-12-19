@@ -17,7 +17,7 @@ const steps = [
     "Pick a scene",
     "Browse the wallpapers in the previews and find your favorite.",
   ],
-  ["Buy a package", "Choose desktop resolutions, or the complete pack with square art."],
+  ["Buy a package", "One wallpaper pack per scene: desktop and square videos plus stills."],
   ["Download instantly", "After payment, you get the download links by email."],
 ] as const;
 

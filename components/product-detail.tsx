@@ -3,16 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { categories, type Package, type Product } from "@/lib/types";
+import { categories, type Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import type { VariantEntry } from "@/lib/variants";
 
-const packageFormats: Record<Package["id"], string> = {
-  desktop: "FHD, 2K and 4K · Still image",
-  komplett: "All formats · Videos and still images",
-};
+const packContents =
+  "Desktop video in FHD, 2K and 4K · Square video · Still images";
 
 export function ProductDetail({
   product: primary,
@@ -32,12 +30,10 @@ export function ProductDetail({
   const product = variant?.product ?? primary;
   const activeParam = (variant ?? variants[0])?.param;
   const [format, setFormat] = useState<PreviewFormat>("desktop");
-  const [packageId, setPackageId] = useState(product.packages[0].id);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean }>();
   const router = useRouter();
-  const selected =
-    product.packages.find(({ id }) => id === packageId) ?? product.packages[0];
+  const selected = product.packages[0];
 
   useEffect(() => {
     if (!notice) return;
@@ -124,29 +120,10 @@ export function ProductDetail({
           </fieldset>
         )}
         <p className="text-ink-mute">{product.description}</p>
-        <fieldset className="shop-packages" disabled={busy}>
-          <legend>Choose a package</legend>
-          {product.packages.map((option) => (
-            <label key={option.id}>
-              <input
-                className="sr-only"
-                type="radio"
-                name="package"
-                checked={option.id === packageId}
-                onChange={() => setPackageId(option.id)}
-              />
-              <span className="shop-package-row">
-                <span>
-                  <span className="font-medium">{option.name}</span>
-                  <small>{packageFormats[option.id]}</small>
-                </span>
-                {product.available && (
-                  <span className="price">{priceText(option.price)}</span>
-                )}
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="shop-pack">
+          <span className="font-medium">{selected.name}</span>
+          <small>{packContents}</small>
+        </div>
         {product.available ? (
           <div className="shop-purchase">
             <p>

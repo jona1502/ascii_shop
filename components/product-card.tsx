@@ -6,7 +6,6 @@ import { getPreviewSources } from "./preview-source";
 import { priceText } from "./price-text";
 
 export function ProductCard({ product }: { product: Product }) {
-  const minPrice = Math.min(...product.packages.map((option) => option.price));
   return (
     <Link className="shop-card" href={`/product/${product.slug}`}>
       <Preview
@@ -17,7 +16,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="shop-card-meta">
         <h3>{product.groupName ?? product.name}</h3>
         <span>
-          {product.available ? `from ${priceText(minPrice)}` : "Coming soon"}
+          {product.available ? priceText(product.packages[0].price) : "Coming soon"}
         </span>
       </div>
     </Link>

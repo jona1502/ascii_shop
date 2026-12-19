@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 const directory = new URL("../content/products/", import.meta.url);
 const scenes = (await readdir(directory)).filter((f) => f.endsWith(".json"));
-test("Every scene sells only the desktop and complete packages", async () => {
+test("Every scene sells one wallpaper pack for 3 euros", async () => {
   for (const filename of scenes) {
     const product = JSON.parse(
       await readFile(new URL(filename, directory), "utf8"),
@@ -13,28 +13,24 @@ test("Every scene sells only the desktop and complete packages", async () => {
     assert.equal(filename, s + ".json");
     if (["fc_koeln", "arminia"].includes(s))
       assert.equal(product.available, false);
-    const desktop = [
+    const suffixes = [
       "-1920x1080.mp4",
       "-2560x1440.mp4",
       "-3840x2160.mp4",
       "-1920x1080.png",
+      "-art.mp4",
+      "-art.png",
     ];
-    const komplett = [...desktop, "-art.mp4", "-art.png"];
-    assert.deepEqual(product.packages.map((p) => p.id).sort(), [
-      "desktop",
-      "komplett",
-    ]);
-    for (const { files } of product.packages)
-      for (const portrait of [s + ".mp4", s + ".png"])
-        assert.ok(!files.includes(portrait), s + " contains " + portrait);
-    for (const [id, suffixes] of Object.entries({ desktop, komplett })) {
-      const matches = product.packages.filter((p) => p.id === id);
-      assert.equal(matches.length, 1, s + " / " + id);
-      assert.deepEqual(
-        matches[0].files.sort(),
-        suffixes.map((end) => s + end).sort(),
-      );
-    }
+    assert.equal(product.packages.length, 1, s);
+    const [pack] = product.packages;
+    assert.equal(pack.id, "komplett", s);
+    assert.equal(pack.price, 300, s);
+    assert.deepEqual(
+      [...pack.files].sort(),
+      suffixes.map((end) => s + end).sort(),
+    );
+    for (const portrait of [s + ".mp4", s + ".png"])
+      assert.ok(!pack.files.includes(portrait), s + " contains " + portrait);
   }
 });
 
@@ -52,7 +48,7 @@ test(
       });
     }
     for (const scene of ["fc_koeln", "arminia", "unknown"]) {
-      const response = await post("/api/cart", { scene, package: "desktop" });
+      const response = await post("/api/cart", { scene, package: "komplett" });
       assert.ok(
         response.status >= 400 && response.status < 500,
         scene + " " + response.status,
@@ -70,7 +66,7 @@ test(
   { skip: !origin },
   async () => {
     assert.ok(["localhost", "127.0.0.1"].includes(new URL(origin).hostname));
-    const entry = { scene: "aurora", package: "desktop" };
+    const entry = { scene: "aurora", package: "komplett" };
     const post = (path, data, cookie = "") =>
       fetch(new URL(path, origin), {
         method: "POST",
