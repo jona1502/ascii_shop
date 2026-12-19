@@ -26,17 +26,17 @@ export function ResendLinks({
       });
       if (result.ok) {
         setMessage(
-          "Neue Links wurden angefordert. Prüfe dein E-Mail-Postfach.",
+          "New links have been requested. Check your inbox.",
         );
       } else {
         setFailure(
           result.status === 429
-            ? "Bitte warte, bevor du erneut Links anforderst."
-            : "Die Links konnten gerade nicht angefordert werden.",
+            ? "Please wait before requesting links again."
+            : "The links could not be requested right now.",
         );
       }
     } catch {
-      setFailure("Die Links konnten gerade nicht angefordert werden.");
+      setFailure("The links could not be requested right now.");
     } finally {
       setPending(false);
     }
@@ -50,7 +50,7 @@ export function ResendLinks({
         onClick={resend}
         disabled={pending}
       >
-        Neue Download-Links anfordern
+        Request new links
       </button>
       {failure && (
         <p role="alert" className="text-sm text-danger">
