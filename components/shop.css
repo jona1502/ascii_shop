@@ -475,3 +475,17 @@
 a .shop-preview {
   pointer-events: none;
 }
+
+/* Auth pages fill the viewport below the navbar without scrolling. */
+.shop-page:has(> .auth-shell) {
+  display: flex;
+  flex-direction: column;
+}
+
+.shop-body:has(.auth-shell) {
+  height: 100dvh;
+}
+
+.shop-body:has(.auth-shell) .shop-footer {
+  display: none;
+}
