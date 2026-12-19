@@ -10,7 +10,7 @@ import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 
 export async function POST(request: Request) {
   if (!isShopOrigin(request))
-    return Response.json({ error: "Ungültige Herkunft." }, { status: 403 });
+    return Response.json({ error: "Invalid origin." }, { status: 403 });
   const body: unknown = await request.json().catch(() => null);
   if (
     !body ||
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error:
-          "Bitte bestätige die sofortige Lieferung und das Erlöschen des Widerrufsrechts.",
+          "Please confirm that delivery starts immediately and that you thereby lose your right of withdrawal.",
       },
       { status: 400 },
     );
@@ -30,14 +30,14 @@ export async function POST(request: Request) {
   const [entries, account] = await Promise.all([getCart(), getSession()]);
   if (!entries.length || entries.length > 40) {
     return Response.json(
-      { error: "Der Warenkorb enthält keine gültige Anzahl an Positionen." },
+      { error: "The cart does not contain a valid number of items." },
       { status: 400 },
     );
   }
   const items = entries.map(resolveCartEntry).filter((item) => item !== null);
   if (items.length !== entries.length) {
     return Response.json(
-      { error: "Bitte entferne nicht verfügbare Pakete aus dem Warenkorb." },
+      { error: "Please remove unavailable packages from your cart." },
       { status: 400 },
     );
   }
@@ -77,16 +77,16 @@ export async function POST(request: Request) {
         },
       })),
     });
-    if (!checkout.url) throw new Error("Stripe lieferte keine Checkout-URL.");
+    if (!checkout.url) throw new Error("Stripe returned no checkout URL.");
     if (!account) await rememberGuestCheckout(checkout.id);
     return Response.json({ url: checkout.url });
   } catch (error) {
     console.error(
-      "Stripe Checkout fehlgeschlagen",
+      "Stripe checkout failed",
       error instanceof Error ? error.message : error,
     );
     return Response.json(
-      { error: "Die Kasse ist vorübergehend nicht verfügbar." },
+      { error: "Checkout is temporarily unavailable." },
       { status: 503 },
     );
   }
