@@ -1,1 +1,8 @@
-export default { output: "standalone" };
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  output: "standalone",
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+};
+export default config;

@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+const { execFileSync } = require("node:child_process");
+const { createReadStream } = require("node:fs");
+const { mkdtemp, readdir, readFile, rm, stat } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { basename, join, resolve } = require("node:path");
+const { parseArgs } = require("node:util");
+const { loadEnvConfig } = require("@next/env");
+const { PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
+
+const projectRoot = resolve(__dirname, "..");
+
+async function upload(client, bucket, key, path, isPublic) {
+  const size = (await stat(path)).size;
+  if (!size) throw new Error(`Leere Datei: ${path}`);
+
+  await client.send(new PutObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    Body: createReadStream(path),
+    ContentLength: size,
+    ContentType: path.endsWith(".mp4") ? "video/mp4" : "image/png",
+    ...(isPublic ? { CacheControl: "public, max-age=3600" } : {}),
+  }));
+  console.log(`Hochgeladen: ${bucket}/${key}`);
+}
+
+function renderPreview(source, output) {
+  const filters = [
+    "scale=w=960:h=960:force_original_aspect_ratio=decrease:force_divisible_by=2",
+    "setsar=1",
+    "fps=30",
+    "drawtext=text=ASCII SHOP / VORSCHAU:x=w-tw-14:y=h-th-14:fontsize=h/24:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6",
+  ];
+  execFileSync("ffmpeg", [
+    "-nostdin", "-hide_banner", "-loglevel", "error", "-i", source,
+    "-map", "0:v:0", "-an", "-vf", filters.join(","),
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium",
+    "-crf", "28", "-movflags", "+faststart", output,
+  ], { stdio: "inherit" });
+}
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    options: { help: { type: "boolean" }, "dry-run": { type: "boolean" } },
+    allowPositionals: true,
+  });
+  if (values.help) {
+    console.log("Aufruf: scripts/sync-assets [--dry-run] [Quellverzeichnis [Szene]]");
+    console.log("Standardquelle: ../ascii_art. Benötigt ffmpeg mit libx264 und drawtext.");
+    return;
+  }
+  if (positionals.length > 2) throw new Error("Höchstens Quellverzeichnis und Szenen-Slug angeben.");
+
+  const [sourceDir = resolve(projectRoot, "../ascii_art"), selectedScene] = positionals;
+  const catalogDir = join(projectRoot, "content", "products");
+  const catalogFiles = (await readdir(catalogDir)).filter((file) => file.endsWith(".json"));
+  const catalog = await Promise.all(catalogFiles.map(async (file) =>
+    JSON.parse(await readFile(join(catalogDir, file), "utf8")),
+  ));
+  const products = catalog.filter((product) => !selectedScene || product.slug === selectedScene);
+  if (!products.length) throw new Error(`Szene nicht im Produktkatalog: ${selectedScene}`);
+
+  // A day's variants can share the original scene directory, as cologne_day does.
+  const sceneDirs = [sourceDir, ...(await readdir(sourceDir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .map((entry) => join(sourceDir, entry.name))];
+  const sources = new Map();
+  for (const dir of sceneDirs) {
+    for (const file of await readdir(dir, { withFileTypes: true })) {
+      if (!file.isFile() || !/\.(mp4|png)$/.test(file.name)) continue;
+      const paths = sources.get(file.name) ?? [];
+      paths.push(resolve(dir, file.name));
+      sources.set(file.name, paths);
+    }
+  }
+
+  const missing = [];
+  const plans = products.map(({ slug, packages }) => {
+    const previews = {
+      desktop: `${slug}-1920x1080.mp4`,
+      handy: `${slug}.mp4`,
+      quadrat: `${slug}-art.mp4`,
+    };
+    const files = [...new Set(packages.flatMap((pack) => pack.files))];
+    for (const file of new Set([...files, ...Object.values(previews)])) {
+      const paths = sources.get(file) ?? [];
+      if (paths.length === 0) missing.push(file);
+      if (paths.length > 1) throw new Error(`Mehrdeutige Quelldatei: ${file} (${paths.join(", ")})`);
+    }
+    return { slug, files, previews };
+  });
+  if (missing.length) throw new Error(`Fehlende Renderdateien:\n${missing.join("\n")}`);
+  if (values["dry-run"]) {
+    for (const { slug, files, previews } of plans) {
+      console.log(`${slug}: ${files.length} Vollversionen, ${Object.keys(previews).length} Vorschauen`);
+    }
+    return;
+  }
+
+  loadEnvConfig(projectRoot);
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE, R2_BUCKET_PUBLIC } = process.env;
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_PRIVATE || !R2_BUCKET_PUBLIC) {
+    throw new Error("R2-Konto, Zugangsdaten und beide Buckets müssen gesetzt sein.");
+  }
+  if (R2_BUCKET_PRIVATE === R2_BUCKET_PUBLIC) throw new Error("Vollversionen und Vorschauen benötigen getrennte Buckets.");
+  const client = new S3Client({
+    region: "auto",
+    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+  });
+  const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-previews-"));
+  try {
+    for (const { slug, files, previews } of plans) {
+      for (const [format, source] of Object.entries(previews)) {
+        const path = join(tempDir, `${slug}-${format}.mp4`);
+        renderPreview(sources.get(source)[0], path);
+        await upload(client, R2_BUCKET_PUBLIC, `${slug}/${format}.mp4`, path, true);
+        await rm(path);
+      }
+      for (const file of files) {
+        await upload(client, R2_BUCKET_PRIVATE, `${slug}/${basename(file)}`, sources.get(file)[0], false);
+      }
+    }
+  } finally {
+    client.destroy();
+    await rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

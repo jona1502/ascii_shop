@@ -1,3 +1,10 @@
 @import "tailwindcss";
-body { background:#090c10; color:#eef4f7; font-family:ui-monospace,monospace; }
-button:not(:disabled), select {cursor:pointer}
+body {
+  background: #090c10;
+  color: #eef4f7;
+  font-family: ui-monospace, monospace;
+}
+button:not(:disabled),
+select {
+  cursor: pointer;
+}

@@ -1,6 +1,22 @@
-export const categories = {nature:"Natur",cities:"Städte",football:"Fußball"} as const;
+export const categories = {
+  nature: "Natur",
+  cities: "Städte",
+  football: "Fußball",
+} as const;
 export type Category = keyof typeof categories;
-export type Package = {id:"desktop"|"handy"|"komplett"; name:string; price:number; files:string[]};
-export type Product = {slug:string; name:string; description:string; category:Category; available:boolean; packages: Package[]};
-export type CartEntry = {scene:string; package:string};
-export type SignedLink = {file:string; url:string; expiresAt:Date};
+export type Package = {
+  id: "desktop" | "handy" | "komplett";
+  name: string;
+  price: number;
+  files: string[];
+};
+export type Product = {
+  slug: string;
+  name: string;
+  description: string;
+  category: Category;
+  available: boolean;
+  packages: Package[];
+};
+export type CartEntry = { scene: string; package: string };
+export type SignedLink = { file: string; url: string; expiresAt: Date };

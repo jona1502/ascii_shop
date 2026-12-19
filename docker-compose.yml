@@ -14,5 +14,18 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  app:
+    build: .
+    init: true
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      DATABASE_URL: postgresql://shop:shop@db:5432/shop
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
 volumes:
   shop-data:

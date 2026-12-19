@@ -9,3 +9,9 @@ next-env.d.ts
 *.jpg
 *.webp
 coverage/
+*.jpeg
+*.gif
+*.mov
+*.webm
+*.avif
+*.dump
