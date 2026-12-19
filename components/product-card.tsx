@@ -17,7 +17,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="shop-card-meta">
         <h3>{product.name}</h3>
         <span>
-          {product.available ? `ab ${priceText(minPrice)}` : "Bald verfügbar"}
+          {product.available ? `from ${priceText(minPrice)}` : "Coming soon"}
         </span>
       </div>
     </Link>

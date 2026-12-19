@@ -1,4 +1,4 @@
-const currency = new Intl.NumberFormat("de-DE", {
+const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "EUR",
 });

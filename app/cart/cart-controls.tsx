@@ -19,8 +19,7 @@ async function request(path: string, method: string, payload: object) {
     body: JSON.stringify(payload),
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok)
-    throw new Error(data?.error ?? "Die Anfrage ist fehlgeschlagen.");
+  if (!response.ok) throw new Error(data?.error ?? "The request failed.");
   return data;
 }
 
@@ -46,9 +45,7 @@ export function CartControls({
       router.refresh();
     } catch (failure) {
       setRemoveError(
-        failure instanceof Error
-          ? failure.message
-          : "Entfernen fehlgeschlagen.",
+        failure instanceof Error ? failure.message : "Could not remove item.",
       );
     } finally {
       setBusy(false);
@@ -65,7 +62,7 @@ export function CartControls({
       window.location.assign(result.url);
     } catch (failure) {
       setCheckoutError(
-        failure instanceof Error ? failure.message : "Checkout fehlgeschlagen.",
+        failure instanceof Error ? failure.message : "Checkout failed.",
       );
       setBusy(false);
     }
@@ -109,7 +106,7 @@ export function CartControls({
                   onClick={() => remove(item)}
                   className="mt-2 text-sm text-ink hover:underline disabled:text-ink-faint"
                 >
-                  Entfernen
+                  Remove
                   <span className="sr-only">
                     {" "}
                     {item.title}, {item.label}
@@ -120,7 +117,7 @@ export function CartControls({
                 {item.price ? (
                   <span className="price whitespace-nowrap">{item.price}</span>
                 ) : (
-                  <span className="text-sm text-ink-mute">Nicht verfügbar</span>
+                  <span className="text-sm text-ink-mute">Unavailable</span>
                 )}
               </div>
             </li>
@@ -138,8 +135,8 @@ export function CartControls({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <span className="font-medium">Summe</span>
-            <p className="text-sm text-ink-mute">inkl. USt.</p>
+            <span className="font-medium">Total</span>
+            <p className="text-sm text-ink-mute">incl. VAT</p>
           </div>
           <strong className="price whitespace-nowrap">{total}</strong>
         </div>
@@ -152,16 +149,16 @@ export function CartControls({
             className="mt-1 size-4 shrink-0 accent-action"
           />
           <span>
-            Ich stimme ausdrücklich zu, dass die Lieferung der digitalen Inhalte
-            vor Ablauf der Widerrufsfrist beginnt. Mir ist bekannt, dass ich mit
-            Beginn der Lieferung mein Widerrufsrecht verliere.
+            I expressly agree that delivery of the digital content begins before
+            the withdrawal period expires. I acknowledge that I lose my right of
+            withdrawal once delivery begins.
           </span>
         </label>
         <Link
           href="/withdrawal"
           className="w-fit text-sm text-ink underline underline-offset-4"
         >
-          Widerrufsbelehrung
+          Right of withdrawal
         </Link>
         {checkoutError && (
           <p role="alert" className="text-sm text-danger">
@@ -173,7 +170,7 @@ export function CartControls({
           disabled={!consent || busy || items.some((item) => !item.price)}
           className="btn w-full"
         >
-          Zur Kasse
+          Checkout
         </button>
       </form>
     </div>

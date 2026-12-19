@@ -20,16 +20,18 @@ export default async function CategoryPage({ params }: Props) {
   const products = getProducts(category);
   return (
     <main className="wrap shop-subpage">
-      <nav className="shop-breadcrumb" aria-label="Brotkrumennavigation">
-        <Link href="/">Startseite</Link>
+      <nav className="shop-breadcrumb" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
         <span>{categories[category]}</span>
       </nav>
       <header className="shop-catalog-header">
         <h1 className="shop-title">{categories[category]}</h1>
-        <p className="shop-muted">{products.length} Szenen</p>
+        <p className="shop-muted">
+          {products.length} {products.length === 1 ? "scene" : "scenes"}
+        </p>
       </header>
-      <section className="shop-card-grid" aria-label="Szenen">
+      <section className="shop-card-grid" aria-label="Scenes">
         {products.map((product) => (
           <ProductCard key={product.slug} product={product} />
         ))}

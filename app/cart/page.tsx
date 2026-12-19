@@ -3,7 +3,7 @@ import { getPreviewSources } from "@/components/preview-source";
 import { getCart, resolveCartEntry } from "@/lib/cart";
 import { CartControls } from "./cart-controls";
 
-const formatPrice = new Intl.NumberFormat("de-DE", {
+const formatPrice = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "EUR",
 });
@@ -24,7 +24,7 @@ export default async function CartPage() {
 
   return (
     <main className="wrap py-12 md:py-16">
-      <h1 className="mb-8">Warenkorb</h1>
+      <h1 className="mb-8">Cart</h1>
       {items.length ? (
         <CartControls
           items={items}
@@ -34,9 +34,9 @@ export default async function CartPage() {
         />
       ) : (
         <div className="grid gap-4">
-          <p className="text-ink-mute">Dein Warenkorb ist leer.</p>
+          <p className="text-ink-mute">Your cart is empty.</p>
           <Link href="/" className="btn-secondary w-fit">
-            Weiter einkaufen
+            Continue shopping
           </Link>
         </div>
       )}

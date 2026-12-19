@@ -55,7 +55,7 @@ export function Preview({
   }, []);
   const poster = src?.replace(/\.mp4$/, ".jpg");
   const play = allowed && visible && (!hover || touch || engaged);
-  const label = "Vorschau " + slug + " · " + previewFormats[format];
+  const label = "Preview " + slug + " · " + previewFormats[format];
   return (
     <div ref={ref} className={`shop-preview shop-preview-${format} bg-surface`}>
       {src && play && failed !== src ? (
@@ -83,7 +83,7 @@ export function Preview({
         />
       ) : (
         <span className="grid h-full place-items-center text-sm text-ink-mute">
-          Vorschau folgt
+          Preview coming soon
         </span>
       )}
     </div>

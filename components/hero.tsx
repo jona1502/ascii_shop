@@ -171,14 +171,14 @@ export function Hero() {
         className="block h-[clamp(192px,40svh,640px)] w-full max-w-[2400px]"
       />
       <p className="text-lg text-ink-mute">
-        Animierte ASCII-Wallpaper für Desktop und Handy.
+        Animated ASCII wallpapers for desktop and mobile.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link href="#neu" className="btn max-sm:px-4">
-          Shop ansehen
+          Browse the shop
         </Link>
         <Link href="/product/aurora" className="btn-secondary max-sm:px-4">
-          Neu: Aurora
+          New: Aurora
         </Link>
       </div>
     </section>

@@ -1,7 +1,7 @@
 {
   "slug": "waves",
-  "name": "Wellen",
-  "description": "Wellen rollen in gleichmäßigen Mustern ans Ufer.",
+  "name": "Waves",
+  "description": "Waves roll onto the shore in even patterns.",
   "category": "nature",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "waves.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "waves-1920x1080.mp4",

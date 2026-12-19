@@ -1,7 +1,7 @@
 {
   "slug": "cologne",
-  "name": "Köln bei Nacht",
-  "description": "Die Kölner Skyline im Licht der Nacht.",
+  "name": "Cologne by Night",
+  "description": "The Cologne skyline in the night light.",
   "category": "cities",
   "available": true,
   "packages": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "handy",
-      "name": "Handy",
+      "name": "Mobile",
       "price": 299,
       "files": [
         "cologne.mp4",
@@ -27,7 +27,7 @@
     },
     {
       "id": "komplett",
-      "name": "Komplett",
+      "name": "Complete",
       "price": 699,
       "files": [
         "cologne-1920x1080.mp4",

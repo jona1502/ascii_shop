@@ -23,14 +23,13 @@ export default [
   arminia,
 ].map((product): Product => {
   const category = product.category;
-  if (!isCategory(category))
-    throw new Error("Unbekannte Kategorie: " + category);
+  if (!isCategory(category)) throw new Error("Unknown category: " + category);
   const packages = product.packages.map((option): Package => {
     const id = option.id;
     if (id !== "desktop" && id !== "handy" && id !== "komplett")
-      throw new Error("Unbekanntes Paket: " + id);
+      throw new Error("Unknown package: " + id);
     if (!Number.isSafeInteger(option.price) || option.price <= 0)
-      throw new Error("Ungültiger Preis: " + product.slug);
+      throw new Error("Invalid price: " + product.slug);
     return { ...option, id };
   });
   return { ...product, category, packages };

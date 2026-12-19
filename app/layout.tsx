@@ -11,11 +11,11 @@ import "@/components/shop.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "ASCII Shop · Animierte Wallpaper",
+    default: "ASCII Shop · Animated Wallpapers",
     template: "%s · ASCII Shop",
   },
   description:
-    "Animierte ASCII-Wallpaper für Desktop und Handy. Als nahtlose Video-Loops und Standbilder.",
+    "Animated ASCII wallpapers for desktop and mobile. As seamless video loops and still images.",
 };
 
 const legalPages = {
@@ -32,7 +32,7 @@ export default async function RootLayout({
 }) {
   const [session, count] = await Promise.all([getSession(), getCartCount()]);
   return (
-    <html lang="de" className={`${inter.variable} ${mono.variable}`}>
+    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
         <Navbar
           signedIn={Boolean(session)}
@@ -43,7 +43,7 @@ export default async function RootLayout({
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">
             <Brand />
-            <nav aria-label="Rechtliche Informationen">
+            <nav aria-label="Legal information">
               {Object.entries(legalPages).map(([slug, label]) => (
                 <Link key={slug} href={`/${slug}`}>
                   {label}
