@@ -17,9 +17,8 @@ Jede Szene aus `ascii_art` ist ein Produkt. Jede Szene liegt in diesen Formaten 
 | Desktop FHD | `<szene>-1920x1080.mp4` | 1920x1080 |
 | Desktop 2K | `<szene>-2560x1440.mp4` | 2560x1440 |
 | Desktop 4K | `<szene>-3840x2160.mp4` | 3840x2160 |
-| Hochformat (Handy) | `<szene>.mp4` | 1080x1920 |
 | Quadrat | `<szene>-art.mp4` | 1080x1080 |
-| Standbilder | `<szene>.png`, `<szene>-art.png`, `<szene>-1920x1080.png` | wie oben |
+| Standbilder | `<szene>-art.png`, `<szene>-1920x1080.png` | wie oben |
 
 Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
 
@@ -27,11 +26,12 @@ Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
 
 Auf der Produktseite wählt der Kunde ein Paket. Jedes Paket hat einen eigenen Preis; Komplett ist pro Format am günstigsten.
 
+Hochformat (1080x1920) wird nicht verkauft. Die Hochformat-Videos entstehen nur für eigene Social-Media-Beiträge.
+
 | Paket | Enthält |
 |---|---|
 | Desktop | FHD, 2K und 4K als Video, Standbild 1920x1080 |
-| Handy | Hochformat 1080x1920 als Video und Standbild |
-| Komplett | alle Formate inklusive Quadrat und aller Standbilder |
+| Komplett | alle Desktop-Formate plus Quadrat (`<szene>-art.mp4` und `-art.png`) |
 
 ### Kategorien
 
@@ -93,7 +93,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 |---|---|
 | `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop, Handy und Quadrat). Rechts Titel, Beschreibung, Paketauswahl mit Preisen, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketauswahl mit Preisen, Button „Add to cart“, Liste der enthaltenen Dateien |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |

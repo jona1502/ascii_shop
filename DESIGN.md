@@ -111,7 +111,7 @@ Keine weitere Farbe in der Oberfläche.
 
 Zwei Spalten ab 1024px, darunter gestapelt.
 
-- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Handy / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift. Handy-Format hochkant und zentriert.
+- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift.
 - **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketauswahl, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
 - **Paketauswahl:** drei Optionen untereinander als Karten mit Rahmen `line`, Radius `sm`. Jede Karte zeigt Paketname, Inhalt in `ink-mute` und Preis rechts. Gewählt: Rahmen 2px `ink`. Technisch eine Radio-Gruppe, per Tastatur bedienbar.
 - **Dateiliste:** in JetBrains Mono, 13px, als Baum:
@@ -153,7 +153,7 @@ Die einzige Stelle, an der ASCII groß auftritt.
 - Ein `<canvas>` zeichnet ein Raster aus Zeichen der Rampe ` .:-=+*#%@` als langsames, fließendes Rauschfeld in `ink-faint` auf Weiß.
 - In der Mitte der Shop-Name als großer ASCII-Schriftzug in `ink`, aus denselben Zeichen aufgebaut. Beim Laden rasten zufällige Zeichen innerhalb von 1 Sekunde in den Schriftzug ein.
 - Maus: Im Umkreis von etwa 8 Zeichen um den Zeiger werden die Zeichen dichter und dunkler.
-- Darunter eine Zeile in Inter, 20px, `ink-mute`: „Animated ASCII wallpapers for desktop and mobile.“ Dann Primärbutton „Browse the shop“ und Sekundärbutton „New: Aurora“.
+- Darunter eine Zeile in Inter, 20px, `ink-mute`: „Animated ASCII wallpapers for your desktop.“ Dann Primärbutton „Browse the shop“ und Sekundärbutton „New: Aurora“.
 - Technik: höchstens 30 Bilder pro Sekunde, pausiert außerhalb des Sichtbereichs, berücksichtigt `devicePixelRatio`. Bei `prefers-reduced-motion` ein statischer Frame. Der Shop-Name steht zusätzlich als echtes `h1` im HTML (visuell verborgen), die Canvas hat `aria-hidden="true"`.
 
 ## Startseite unterhalb der Hero
