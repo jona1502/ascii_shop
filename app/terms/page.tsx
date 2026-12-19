@@ -1,15 +1,14 @@
-export const metadata = { title: "Allgemeine Geschäftsbedingungen" };
+export const metadata = { title: "Terms and Conditions" };
 
 export default function LegalPage() {
   return (
     <main className="wrap space-y-6 py-16">
-      <h1>
-        Allgemeine Geschäftsbedingungen
-      </h1>
-      <p className="text-sm text-ink-mute">Platzhalter</p>
+      <h1>Terms and Conditions</h1>
+      <p className="text-sm text-ink-mute">Placeholder</p>
       <p>
-        Hier werden vor dem Shop-Start die Allgemeinen Geschäftsbedingungen für
-        den Kauf digitaler Inhalte veröffentlicht.
+        The terms and conditions for purchasing digital content will be
+        published here before the shop launches. Replace with lawyer-approved or
+        generated text.
       </p>
     </main>
   );
