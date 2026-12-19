@@ -1,13 +1,15 @@
-export const metadata = { title: "Widerrufsbelehrung" };
+export const metadata = { title: "Right of Withdrawal" };
 
 export default function LegalPage() {
   return (
     <main className="wrap space-y-6 py-16">
-      <h1>Widerrufsbelehrung</h1>
-      <p className="text-sm text-ink-mute">Platzhalter</p>
+      <h1>Right of Withdrawal</h1>
+      <p className="text-sm text-ink-mute">Placeholder</p>
       <p>
-        Hier erscheint vor dem Shop-Start die Widerrufsbelehrung mit den
-        Informationen zum Erlöschen des Widerrufsrechts bei digitalen Inhalten.
+        The withdrawal policy will appear here before the shop launches. Note:
+        for digital content, the right of withdrawal expires once delivery
+        begins with the customer’s consent. Replace with lawyer-approved or
+        generated text.
       </p>
     </main>
   );

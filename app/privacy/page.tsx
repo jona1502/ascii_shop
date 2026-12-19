@@ -1,13 +1,14 @@
-export const metadata = { title: "Datenschutzerklärung" };
+export const metadata = { title: "Privacy Policy" };
 
 export default function LegalPage() {
   return (
     <main className="wrap space-y-6 py-16">
-      <h1>Datenschutzerklärung</h1>
-      <p className="text-sm text-ink-mute">Platzhalter</p>
+      <h1>Privacy Policy</h1>
+      <p className="text-sm text-ink-mute">Placeholder</p>
       <p>
-        Hier erscheint die vollständige Datenschutzerklärung einschließlich der
-        Informationen zu Hosting, Cloudflare, Stripe und Resend.
+        The full privacy policy, including information on hosting, Cloudflare,
+        Stripe and Resend, will appear here. Replace with lawyer-approved or
+        generated text.
       </p>
     </main>
   );

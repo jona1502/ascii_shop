@@ -1,13 +1,14 @@
-export const metadata = { title: "Impressum" };
+export const metadata = { title: "Imprint" };
 
 export default function LegalPage() {
   return (
     <main className="wrap space-y-6 py-16">
-      <h1>Impressum</h1>
-      <p className="text-sm text-ink-mute">Platzhalter</p>
+      <h1>Imprint</h1>
+      <p className="text-sm text-ink-mute">Placeholder</p>
       <p>
-        Hier werden vor dem Shop-Start die Anbieterkennzeichnung und die
-        Kontaktangaben veröffentlicht.
+        Provider identification and contact details will be published here
+        before the shop launches. Replace with lawyer-approved or generated
+        text.
       </p>
     </main>
   );
