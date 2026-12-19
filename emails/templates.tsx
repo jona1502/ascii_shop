@@ -18,7 +18,7 @@ const mono = "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace";
 
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Html lang="de">
+    <Html lang="en">
       <Head />
       <Preview>{title}</Preview>
       <Body
@@ -78,8 +78,7 @@ export function AuthEmail({ title, url }: { title: string; url: string }) {
         {title}
       </Button>
       <Text style={{ color: "#6b6b6b", fontSize: "14px" }}>
-        Falls du diese Aktion nicht angefordert hast, kannst du diese E-Mail
-        ignorieren.
+        If you did not request this, you can ignore this email.
       </Text>
     </Frame>
   );
@@ -96,27 +95,23 @@ export function OrderEmail({
   renewed: boolean;
   renewUrl: string;
 }) {
-  const date = new Intl.DateTimeFormat("de-DE", {
+  const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Berlin",
   });
   return (
-    <Frame
-      title={
-        renewed ? "Deine neuen Download-Links" : "Deine Bestellung ist bezahlt"
-      }
-    >
-      <Text>Bestellnummer {orderId}</Text>
+    <Frame title={renewed ? "Your new download links" : "Your order is paid"}>
+      <Text>Order number {orderId}</Text>
       {!renewed && (
         <Text>
-          Du hast der sofortigen Lieferung zugestimmt und bestätigt, dass dein
-          Widerrufsrecht mit Beginn der Lieferung erlischt.
+          You agreed to immediate delivery and confirmed that your right of
+          withdrawal expires once delivery begins.
         </Text>
       )}
       <Text>
-        Deine Dateien stehen bis {date.format(links[0].expiresAt)} Uhr (Berlin)
-        zum Download bereit.
+        Your files are available to download until{" "}
+        {date.format(links[0].expiresAt)} (Berlin time).
       </Text>
       <ul
         style={{
@@ -144,12 +139,12 @@ export function OrderEmail({
         ))}
       </ul>
       <Text>
-        Mit Bestellnummer und Kauf-E-Mail kannst du{" "}
+        With your order number and purchase email you can{" "}
         <Link
           href={renewUrl}
           style={{ color: "#111111", textDecoration: "underline" }}
         >
-          neue Links anfordern
+          request new links
         </Link>
         .
       </Text>
