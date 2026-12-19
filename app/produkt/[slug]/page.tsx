@@ -21,7 +21,7 @@ export async function generateMetadata(props: Props) {
 export default async function ProductPage(props: Props) {
   const product = await resolveProduct(props);
   return (
-    <main className="shop-wrap shop-subpage">
+    <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Brotkrumennavigation">
         <Link href="/">Startseite</Link>
         <span aria-hidden="true">/</span>

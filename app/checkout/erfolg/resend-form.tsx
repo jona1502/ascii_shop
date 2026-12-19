@@ -1,9 +1,11 @@
 "use client";
 
+import { Toast } from "@/components/toast";
 import { useState, type FormEvent } from "react";
 
 export function ResendForm() {
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -11,6 +13,7 @@ export function ResendForm() {
     const data = new FormData(event.currentTarget);
     setPending(true);
     setMessage("");
+    setError("");
     try {
       const response = await fetch("/api/orders/resend-links", {
         method: "POST",
@@ -25,38 +28,35 @@ export function ResendForm() {
           "Wenn die Angaben zu einer bezahlten Bestellung passen, erhältst du neue Links per E-Mail.",
         );
       else if (response.status === 429)
-        setMessage("Bitte warte, bevor du es erneut versuchst.");
+        setError("Bitte warte, bevor du es erneut versuchst.");
       else if (response.status === 400)
-        setMessage("Bitte prüfe Bestellnummer und E-Mail-Adresse.");
+        setError("Bitte prüfe Bestellnummer und E-Mail-Adresse.");
       else
-        setMessage(
-          "Deine Anfrage konnte gerade nicht entgegengenommen werden.",
-        );
+        setError("Deine Anfrage konnte gerade nicht entgegengenommen werden.");
     } catch {
-      setMessage("Deine Anfrage konnte gerade nicht entgegengenommen werden.");
+      setError("Deine Anfrage konnte gerade nicht entgegengenommen werden.");
     } finally {
       setPending(false);
     }
   }
 
-  const inputClass =
-    "block w-full border border-slate-600 bg-slate-950 px-3 py-2";
   return (
     <form onSubmit={submit} className="space-y-4">
-      <label className="block space-y-1">
+      <label className="form-label space-y-1">
         <span>Bestellnummer</span>
         <input
-          className={inputClass}
+          className="field"
           name="orderId"
           required
+          pattern="[a-zA-Z0-9]{20,40}"
           minLength={20}
           maxLength={40}
         />
       </label>
-      <label className="block space-y-1">
+      <label className="form-label space-y-1">
         <span>E-Mail-Adresse beim Kauf</span>
         <input
-          className={inputClass}
+          className="field"
           name="email"
           autoComplete="email"
           type="email"
@@ -64,13 +64,15 @@ export function ResendForm() {
           maxLength={254}
         />
       </label>
-      <button
-        className="border border-cyan-300 px-4 py-2 text-cyan-300 hover:bg-cyan-300 hover:text-slate-950 disabled:opacity-50"
-        disabled={pending}
-      >
+      <button className="btn w-full" disabled={pending}>
         {pending ? "Wird angefordert …" : "Neue Links anfordern"}
       </button>
-      {message && <p role="status">{message}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error}
+        </p>
+      )}
+      {message && <Toast message={message} />}
     </form>
   );
 }

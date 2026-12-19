@@ -7,12 +7,10 @@ export default async function ResetPasswordPage({
 }) {
   const { token, error } = await searchParams;
   return (
-    <main className="mx-auto max-w-md space-y-5 px-5 py-14">
-      <h1 className="text-3xl font-semibold">
-        {token ? "Neues Passwort wählen" : "Passwort vergessen"}
-      </h1>
+    <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
+      <h1>{token ? "Neues Passwort wählen" : "Passwort vergessen"}</h1>
       {error && (
-        <p role="status">
+        <p role="alert" className="text-sm text-danger">
           Der Link ist ungültig oder abgelaufen. Fordere einen neuen Link an.
         </p>
       )}

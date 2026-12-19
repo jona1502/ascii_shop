@@ -19,7 +19,6 @@ export function ProductCard({ product }: { product: Product }) {
         <span>
           {product.available ? `ab ${priceText(minPrice)}` : "Bald verfügbar"}
         </span>
-        <span aria-hidden="true">↗</span>
       </div>
     </Link>
   );

@@ -3,6 +3,7 @@ import {
   Button,
   Container,
   Head,
+  Hr,
   Heading,
   Html,
   Link,
@@ -12,6 +13,9 @@ import {
 import type { ReactNode } from "react";
 import type { SignedLink } from "@/lib/types";
 
+const sans = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
+const mono = "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace";
+
 function Frame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Html lang="de">
@@ -19,15 +23,36 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
       <Preview>{title}</Preview>
       <Body
         style={{
-          backgroundColor: "#0f172a",
-          color: "#f8fafc",
-          fontFamily: "monospace",
+          backgroundColor: "#ffffff",
+          color: "#111111",
+          fontFamily: sans,
+          fontSize: "16px",
+          lineHeight: "1.5",
           padding: "24px",
         }}
       >
-        <Container>
-          <Text style={{ color: "#67e8f9" }}>ASCII SHOP</Text>
-          <Heading>{title}</Heading>
+        <Container style={{ maxWidth: "640px" }}>
+          <Text
+            style={{
+              color: "#111111",
+              fontSize: "16px",
+              fontWeight: 700,
+              fontFamily: mono,
+            }}
+          >
+            ascii_shop
+          </Text>
+          <Hr style={{ borderColor: "#e5e5e5" }} />
+          <Heading
+            style={{
+              fontSize: "28px",
+              fontWeight: 600,
+              letterSpacing: "-0.02em",
+              lineHeight: "1.25",
+            }}
+          >
+            {title}
+          </Heading>
           {children}
         </Container>
       </Body>
@@ -41,14 +66,18 @@ export function AuthEmail({ title, url }: { title: string; url: string }) {
       <Button
         href={url}
         style={{
-          backgroundColor: "#67e8f9",
-          color: "#0f172a",
-          padding: "12px 20px",
+          backgroundColor: "#111111",
+          color: "#ffffff",
+          padding: "12px 24px",
+          borderRadius: "6px",
+          fontSize: "16px",
+          fontWeight: 500,
+          lineHeight: "20px",
         }}
       >
         {title}
       </Button>
-      <Text>
+      <Text style={{ color: "#6b6b6b", fontSize: "14px" }}>
         Falls du diese Aktion nicht angefordert hast, kannst du diese E-Mail
         ignorieren.
       </Text>
@@ -89,10 +118,26 @@ export function OrderEmail({
         Deine Dateien stehen bis {date.format(links[0].expiresAt)} Uhr (Berlin)
         zum Download bereit.
       </Text>
-      <ul>
+      <ul
+        style={{
+          margin: "16px 0",
+          padding: "16px 16px 16px 32px",
+          borderRadius: "10px",
+          backgroundColor: "#f7f7f7",
+        }}
+      >
         {links.map(({ file, url }) => (
           <li key={file}>
-            <Link href={url} style={{ color: "#67e8f9" }}>
+            <Link
+              href={url}
+              style={{
+                color: "#111111",
+                fontFamily: mono,
+                fontSize: "13px",
+                textDecoration: "underline",
+                overflowWrap: "anywhere",
+              }}
+            >
               {file.split("/").at(-1)}
             </Link>
           </li>
@@ -100,7 +145,10 @@ export function OrderEmail({
       </ul>
       <Text>
         Mit Bestellnummer und Kauf-E-Mail kannst du{" "}
-        <Link href={renewUrl} style={{ color: "#67e8f9" }}>
+        <Link
+          href={renewUrl}
+          style={{ color: "#111111", textDecoration: "underline" }}
+        >
           neue Links anfordern
         </Link>
         .

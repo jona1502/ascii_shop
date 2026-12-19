@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 
-const inputClass =
-  "w-full rounded border border-slate-600 bg-slate-950 px-3 py-2 text-white";
+import { Toast } from "@/components/toast";
 
 type Mode = "login" | "register" | "request" | "reset";
 
@@ -21,6 +20,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [failure, setFailure] = useState("");
   const [canResend, setCanResend] = useState(false);
   const reset = mode === "reset";
   const request = mode === "request";
@@ -29,21 +29,31 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const form = new FormData(event.currentTarget, submitter);
+    if (form.get("intent") === "resend") {
+      const field = event.currentTarget.elements.namedItem("email");
+      if (field instanceof HTMLInputElement && !field.reportValidity()) return;
+    }
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
     const callbackURL = "/anmelden?bestaetigt=1";
     setBusy(true);
     setMessage("");
+    setFailure("");
     setCanResend(false);
     try {
       if (login) {
-        if (
-          (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
-            "value",
-          ) === "resend"
-        ) {
-          await authClient.sendVerificationEmail({ email, callbackURL });
+        if (form.get("intent") === "resend") {
+          const { error } = await authClient.sendVerificationEmail({
+            email,
+            callbackURL,
+          });
+          if (error?.status === 429) {
+            setFailure("Bitte warte, bevor du es erneut versuchst.");
+            setCanResend(true);
+            return;
+          }
           setMessage(
             "Wenn für diese Adresse eine Bestätigung aussteht, erhältst du einen neuen Link.",
           );
@@ -52,10 +62,10 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           if (!error) {
             await finishLogin();
           } else if (error.code === "EMAIL_NOT_VERIFIED") {
-            setMessage("Bestätige zuerst deine E-Mail-Adresse.");
+            setFailure("Bestätige zuerst deine E-Mail-Adresse.");
             setCanResend(true);
           } else {
-            setMessage(
+            setFailure(
               "Die Anmeldung ist fehlgeschlagen. Prüfe deine E-Mail-Adresse und dein Passwort.",
             );
           }
@@ -67,34 +77,40 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           password,
           callbackURL,
         });
-        setMessage(
-          error
-            ? "Die Registrierung ist fehlgeschlagen. Prüfe deine Eingaben."
-            : "Falls für diese Adresse eine Bestätigung aussteht, erhältst du einen Link per E-Mail.",
-        );
+        if (error)
+          setFailure(
+            "Die Registrierung ist fehlgeschlagen. Prüfe deine Eingaben.",
+          );
+        else
+          setMessage(
+            "Falls für diese Adresse eine Bestätigung aussteht, erhältst du einen Link per E-Mail.",
+          );
       } else if (request) {
         const { error } = await authClient.requestPasswordReset({
           email,
           redirectTo: "/passwort-vergessen",
         });
-        setMessage(
-          error
-            ? "Die Anfrage ist gerade fehlgeschlagen. Versuche es später erneut."
-            : "Wenn es ein Konto für diese Adresse gibt, erhältst du einen Link per E-Mail.",
-        );
+        if (error)
+          setFailure(
+            "Die Anfrage ist gerade fehlgeschlagen. Versuche es später erneut.",
+          );
+        else
+          setMessage(
+            "Wenn es ein Konto für diese Adresse gibt, erhältst du einen Link per E-Mail.",
+          );
       } else if (token) {
         const { error } = await authClient.resetPassword({
           token,
           newPassword: password,
         });
         if (error)
-          setMessage(
+          setFailure(
             "Das Passwort konnte nicht geändert werden. Fordere gegebenenfalls einen neuen Link an.",
           );
         else router.replace("/anmelden?passwort=1");
       }
     } catch {
-      setMessage(
+      setFailure(
         "Die Anfrage ist gerade fehlgeschlagen. Versuche es später erneut.",
       );
     } finally {
@@ -103,12 +119,12 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
   }
 
   return (
-    <form className="space-y-5" onSubmit={submit}>
+    <form className="space-y-6" onSubmit={submit}>
       {register && (
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           Name
           <input
-            className={inputClass}
+            className="field"
             name="name"
             autoComplete="name"
             required
@@ -117,10 +133,10 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         </label>
       )}
       {!reset && (
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           E-Mail-Adresse
           <input
-            className={inputClass}
+            className="field"
             name="email"
             type="email"
             autoComplete="email"
@@ -129,10 +145,10 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         </label>
       )}
       {!request && (
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           {reset ? "Neues Passwort" : "Passwort"}
           <input
-            className={inputClass}
+            className="field"
             name="password"
             type="password"
             autoComplete={login ? "current-password" : "new-password"}
@@ -142,10 +158,12 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           />
         </label>
       )}
-      <button
-        className="rounded bg-cyan-300 px-4 py-2 font-semibold text-slate-950 disabled:opacity-50"
-        disabled={busy}
-      >
+      {failure && (
+        <p role="alert" className="text-sm text-danger">
+          {failure}
+        </p>
+      )}
+      <button className="btn w-full" disabled={busy}>
         {login
           ? "Anmelden"
           : register
@@ -156,7 +174,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       </button>
       {canResend && (
         <button
-          className="block underline"
+          className="block text-sm disabled:text-ink-faint hover:underline"
           name="intent"
           value="resend"
           formNoValidate
@@ -165,9 +183,9 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           Bestätigungslink erneut senden
         </button>
       )}
-      {message && <p role="status">{message}</p>}
+      <Toast message={message} />
       {login && (
-        <Link className="block underline" href="/passwort-vergessen">
+        <Link className="block text-sm" href="/passwort-vergessen">
           Passwort vergessen?
         </Link>
       )}

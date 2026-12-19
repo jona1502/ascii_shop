@@ -13,13 +13,15 @@ export default async function SettingsPage({
   const { error } = await searchParams;
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 px-5 py-14">
+    <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
       <Link href="/konto" className="underline">
         Zu den Bestellungen
       </Link>
-      <h1 className="text-3xl font-semibold">Kontoeinstellungen</h1>
+      <h1>Kontoeinstellungen</h1>
       {error && (
-        <p role="status">Der Bestätigungslink ist ungültig oder abgelaufen.</p>
+        <p role="alert" className="text-sm text-danger">
+          Der Bestätigungslink ist ungültig oder abgelaufen.
+        </p>
       )}
       <AccountForms name={session.user.name} email={session.user.email} />
     </main>

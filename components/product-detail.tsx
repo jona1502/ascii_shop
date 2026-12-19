@@ -1,12 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import type { Product } from "@/lib/types";
+import { categories, type Package, type Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
+
+const packageFormats: Record<Package["id"], string> = {
+  desktop: "FHD, 2K und 4K · Standbild",
+  handy: "Hochformat · Video und Standbild",
+  komplett: "Alle Formate · Videos und Standbilder",
+};
 
 export function ProductDetail({
   product,
@@ -18,24 +24,30 @@ export function ProductDetail({
   const [format, setFormat] = useState<PreviewFormat>("desktop");
   const [packageId, setPackageId] = useState(product.packages[0].id);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<"added" | "error">();
+  const [notice, setNotice] = useState<{ success: boolean }>();
   const router = useRouter();
   const selected =
     product.packages.find(({ id }) => id === packageId) ?? product.packages[0];
 
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = window.setTimeout(() => setNotice(undefined), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [notice]);
+
   async function add() {
     setBusy(true);
-    setStatus(undefined);
+    setNotice(undefined);
     try {
       const response = await fetch("/api/cart", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ scene: product.slug, package: selected.id }),
       });
-      setStatus(response.ok ? "added" : "error");
+      setNotice({ success: response.ok });
       if (response.ok) router.refresh();
     } catch {
-      setStatus("error");
+      setNotice({ success: false });
     } finally {
       setBusy(false);
     }
@@ -64,63 +76,76 @@ export function ProductDetail({
         </fieldset>
       </section>
       <section className="shop-product-info">
-        <h1 className="shop-title">{product.name}</h1>
-        <p className="shop-muted">{product.description}</p>
+        <Link
+          className="shop-muted shop-product-category"
+          href={`/kategorie/${product.category}`}
+        >
+          {categories[product.category]}
+        </Link>
+        <h1>{product.name}</h1>
+        <p className="text-ink-mute">{product.description}</p>
         <fieldset className="shop-packages" disabled={busy}>
           <legend>Paket auswählen</legend>
           {product.packages.map((option) => (
             <label key={option.id}>
               <input
+                className="sr-only"
                 type="radio"
                 name="package"
                 checked={option.id === packageId}
-                onChange={() => {
-                  setPackageId(option.id);
-                  setStatus(undefined);
-                }}
+                onChange={() => setPackageId(option.id)}
               />
-              <span>
-                {option.name}
-                <small>{option.files.length} Dateien</small>
+              <span className="shop-package-row">
+                <span>
+                  <span className="font-medium">{option.name}</span>
+                  <small>{packageFormats[option.id]}</small>
+                </span>
+                {product.available && (
+                  <span className="price">{priceText(option.price)}</span>
+                )}
               </span>
-              {product.available && <strong>{priceText(option.price)}</strong>}
             </label>
           ))}
         </fieldset>
         {product.available ? (
-          <>
-            <p className="shop-tax">Inkl. Umsatzsteuer</p>
-            <button
-              type="button"
-              className="shop-button"
-              disabled={busy}
-              onClick={add}
-            >
+          <div className="shop-purchase">
+            <p>
+              <span className="price">{priceText(selected.price)}</span>{" "}
+              <span className="shop-muted">inkl. USt.</span>
+            </p>
+            <button type="button" className="btn" disabled={busy} onClick={add}>
               {busy ? "Wird hinzugefügt …" : "In den Warenkorb"}
             </button>
-            <div role="status">
-              {status === "added" && (
-                <>
-                  Im Warenkorb.{" "}
-                  <Link className="shop-accent underline" href="/warenkorb">
-                    Warenkorb ansehen
-                  </Link>
-                </>
-              )}
-              {status === "error" &&
-                "Das Paket konnte nicht hinzugefügt werden. Versuche es erneut."}
-            </div>
-          </>
+          </div>
         ) : (
-          <p className="shop-unavailable">Bald verfügbar</p>
+          <button type="button" className="btn" disabled>
+            Bald verfügbar
+          </button>
         )}
+        <div role="status" aria-live="polite">
+          {notice && (
+            <p
+              className={`toast ${notice.success ? "text-success" : "text-danger"}`}
+            >
+              {notice.success ? "Im Warenkorb." : "Hinzufügen fehlgeschlagen."}
+            </p>
+          )}
+        </div>
         <div className="shop-files">
           <h2>Enthaltene Dateien</h2>
-          <ul>
-            {selected.files.map((file) => (
-              <li key={file}>{file}</li>
-            ))}
-          </ul>
+          <div className="shop-file-tree">
+            <p>{selected.id}/</p>
+            <ul>
+              {selected.files.map((file, index) => (
+                <li key={file}>
+                  <span aria-hidden="true">
+                    {index === selected.files.length - 1 ? "└── " : "├── "}
+                  </span>
+                  {file}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
     </div>

@@ -9,12 +9,7 @@ import { categories } from "@/lib/types";
 export function Brand() {
   return (
     <Link href="/" className="shop-brand" aria-label="ASCII Shop, Startseite">
-      <span className="shop-mark" aria-hidden="true">
-        &gt;_
-      </span>
-      <span>
-        ASCII<span className="shop-accent">.</span>SHOP
-      </span>
+      ascii_shop
     </Link>
   );
 }
@@ -84,7 +79,7 @@ export function Navbar({
 
   return (
     <header className="shop-header">
-      <nav className="shop-wrap shop-nav" aria-label="Hauptnavigation">
+      <nav className="wrap shop-nav" aria-label="Hauptnavigation">
         <Brand />
         <div className="shop-nav-categories">{categoryLinks}</div>
         <div className="shop-nav-actions">
@@ -93,7 +88,20 @@ export function Navbar({
             href="/warenkorb"
             aria-label={`Warenkorb mit ${count} Positionen`}
           >
-            <span className="shop-cart-icon" aria-hidden="true" />
+            <svg
+              className="shop-cart-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 3h3l3 13h11l3-9H6" />
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="18" cy="21" r="1" />
+            </svg>
             <span className="shop-cart-count" aria-hidden="true">
               {count}
             </span>
@@ -109,7 +117,7 @@ export function Navbar({
             ) : (
               <>
                 <Link href="/anmelden">Anmelden</Link>
-                <Link className="shop-outline" href="/registrieren">
+                <Link className="btn-secondary" href="/registrieren">
                   Registrieren
                 </Link>
               </>
@@ -117,9 +125,18 @@ export function Navbar({
           </div>
           <details className="shop-dropdown shop-mobile-menu" ref={mobile}>
             <summary aria-label="Menü öffnen">
-              <span className="shop-burger" aria-hidden="true">
-                ☰
-              </span>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                width="22"
+                height="22"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
             </summary>
             <div className="shop-menu">
               {categoryLinks}

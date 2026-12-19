@@ -1,4 +1,4 @@
-import {inter,mono} from "./fonts";
+import { inter, mono } from "./fonts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -36,7 +36,7 @@ export default async function RootLayout({
         <Navbar signedIn={Boolean(session)} count={count} />
         <div className="shop-page">{children}</div>
         <footer className="shop-footer">
-          <div className="shop-wrap shop-footer-inner">
+          <div className="wrap shop-footer-inner">
             <Brand />
             <nav aria-label="Rechtliche Informationen">
               {Object.entries(legalPages).map(([slug, label]) => (

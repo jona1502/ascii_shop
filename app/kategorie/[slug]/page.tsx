@@ -19,7 +19,7 @@ export default async function CategoryPage({ params }: Props) {
   const category = getCategory((await params).slug);
   const products = getProducts(category);
   return (
-    <main className="shop-wrap shop-subpage">
+    <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Brotkrumennavigation">
         <Link href="/">Startseite</Link>
         <span aria-hidden="true">/</span>

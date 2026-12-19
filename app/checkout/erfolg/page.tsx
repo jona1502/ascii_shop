@@ -38,11 +38,11 @@ export default async function CheckoutSuccessPage({
   });
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-8 px-6 py-12 md:py-20">
+    <main className="wrap py-12 lg:py-16">
       {validSessionId && paid && <ClearGuestCart sessionId={sessionId} />}
       {validSessionId && (
-        <section className="space-y-4">
-          <h1 className="text-3xl font-semibold">
+        <section className="mx-auto max-w-[640px] space-y-4">
+          <h1>
             {paid ? "Vielen Dank für deine Bestellung" : "Zahlungsstatus"}
           </h1>
           {paid ? (
@@ -60,7 +60,7 @@ export default async function CheckoutSuccessPage({
                 Moment erneut.
               </p>
               <Link
-                className="underline"
+                className="btn-secondary"
                 href={`/checkout/erfolg?session_id=${encodeURIComponent(sessionId)}`}
               >
                 Status aktualisieren
@@ -69,19 +69,27 @@ export default async function CheckoutSuccessPage({
           )}
           {ownsOrder && paid && (
             <>
-              <p className="break-all">Bestellnummer {order.id}</p>
+              <p className="break-words text-sm text-ink-mute">
+                Bestellnummer {order.id}
+              </p>
               {links === null && (
-                <p>Die Downloads sind gerade nicht verfügbar.</p>
+                <p className="text-sm text-danger">
+                  Die Downloads sind gerade nicht verfügbar.
+                </p>
               )}
               {links && links.length > 0 && (
-                <ul className="space-y-2">
+                <ul className="divide-y divide-line rounded-md bg-surface px-4">
                   {links.map(({ file, url, expiresAt }) => (
-                    <li key={file} className="break-all text-sm">
-                      <a className="text-cyan-300 underline" href={url}>
+                    <li key={file} className="py-3 text-sm">
+                      <a
+                        className="block break-all font-mono text-[13px] underline underline-offset-4"
+                        href={url}
+                      >
                         {file.split("/").at(-1)}
                       </a>
-                      {" · Gültig bis "}
-                      {date.format(expiresAt)} Uhr
+                      <span className="mt-1 block text-ink-mute">
+                        Gültig bis {date.format(expiresAt)} Uhr
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -90,13 +98,17 @@ export default async function CheckoutSuccessPage({
           )}
         </section>
       )}
-      <section className="space-y-4 border border-slate-700 p-5">
+      <section
+        className={`mx-auto max-w-[400px] space-y-4 ${validSessionId ? "mt-16 border-t border-line pt-8" : ""}`}
+      >
         {validSessionId ? (
-          <h2 className="text-xl font-semibold">Neue Download-Links</h2>
+          <h2>Neue Download-Links</h2>
         ) : (
-          <h1 className="text-3xl font-semibold">Neue Download-Links</h1>
+          <h1>Neue Download-Links</h1>
         )}
-        <p>Die Bestellnummer findest du in deiner Bestellbestätigung.</p>
+        <p className="text-sm text-ink-mute">
+          Die Bestellnummer findest du in deiner Bestellbestätigung.
+        </p>
         <ResendForm />
       </section>
     </main>

@@ -10,10 +10,10 @@ export function getPreviewSources(
   slug: string,
 ): Partial<Record<PreviewFormat, string>> {
   const base = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
-  if (!base) return {};
+  const root = base || "/previews";
   return {
-    desktop: `${base}/${slug}/desktop.mp4`,
-    handy: `${base}/${slug}/handy.mp4`,
-    quadrat: `${base}/${slug}/quadrat.mp4`,
+    desktop: `${root}/${slug}/desktop.mp4`,
+    handy: `${root}/${slug}/handy.mp4`,
+    quadrat: `${root}/${slug}/quadrat.mp4`,
   };
 }

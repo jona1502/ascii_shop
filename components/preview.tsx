@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { AsciiScene } from "./ascii-scene";
+import { useEffect, useRef, useState } from "react";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 
 export function Preview({
@@ -15,33 +14,77 @@ export function Preview({
   format?: PreviewFormat;
   hover?: boolean;
 }) {
-  const [failedSource, setFailedSource] = useState<string>();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
   const [engaged, setEngaged] = useState(false);
-  const showVideo = src && failedSource !== src && (!hover || engaged);
-
+  const [allowed, setAllowed] = useState(false);
+  const [touch, setTouch] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const [missing, setMissing] = useState<string>();
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const mobile = matchMedia("(hover: none), (pointer: coarse)");
+    function update() {
+      setAllowed(!motion.matches);
+      setTouch(mobile.matches);
+    }
+    update();
+    motion.addEventListener("change", update);
+    mobile.addEventListener("change", update);
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(entry.isIntersecting),
+    );
+    const media = ref.current!;
+    observer.observe(media);
+    const card = media.closest("a") ?? media;
+    const enter = () => setEngaged(true);
+    const leave = () => setEngaged(false);
+    card.addEventListener("pointerenter", enter);
+    card.addEventListener("pointerleave", leave);
+    card.addEventListener("focus", enter);
+    card.addEventListener("blur", leave);
+    return () => {
+      observer.disconnect();
+      card.removeEventListener("pointerenter", enter);
+      card.removeEventListener("pointerleave", leave);
+      card.removeEventListener("focus", enter);
+      card.removeEventListener("blur", leave);
+      motion.removeEventListener("change", update);
+      mobile.removeEventListener("change", update);
+    };
+  }, []);
+  const poster = src?.replace(/\.mp4$/, ".jpg");
+  const play = allowed && visible && (!hover || touch || engaged);
+  const label = "Vorschau " + slug + " · " + previewFormats[format];
   return (
-    <div
-      className={`shop-preview shop-preview-${format}`}
-      onPointerEnter={hover ? () => setEngaged(true) : undefined}
-      onPointerLeave={hover ? () => setEngaged(false) : undefined}
-    >
-      <AsciiScene slug={slug} />
-      {showVideo && (
+    <div ref={ref} className={`shop-preview shop-preview-${format} bg-surface`}>
+      {src && play && failed !== src ? (
         <video
+          className="w-full h-full object-cover"
           key={src}
-          src={src}
-          className="shop-video"
           autoPlay
           muted
           loop
           playsInline
-          preload="metadata"
-          aria-label={`Animierte Vorschau, ${previewFormats[format]}`}
-          onError={() => setFailedSource(src)}
+          poster={poster}
+          src={src}
+          aria-label={label}
+          onError={() => setFailed(src)}
         />
-      )}
-      {(!src || failedSource === src) && (
-        <span className="shop-preview-note">Illustration</span>
+      ) : poster && missing !== poster ? (
+        // The remote preview bucket is configured at runtime, and serves pre-sized posters.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="w-full h-full object-cover"
+          src={poster}
+          alt={label}
+          loading="lazy"
+          onError={() => setMissing(poster)}
+        />
+      ) : (
+        <span className="grid h-full place-items-center text-sm text-ink-mute">
+          Vorschau folgt
+        </span>
       )}
     </div>
   );

@@ -3,33 +3,45 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 
-const inputClass =
-  "w-full rounded border border-slate-600 bg-slate-950 px-3 py-2 text-white";
+import { Toast } from "@/components/toast";
+
+type Feedback = { message: string; error: boolean };
+
+function feedback(error: unknown, failure: string, success: string): Feedback {
+  return error
+    ? { message: failure, error: true }
+    : { message: success, error: false };
+}
 
 function SettingsForm({
   title,
   button,
   onSave,
+  destructive = false,
   children,
 }: {
   title: string;
   button: string;
-  onSave: (data: FormData) => Promise<string>;
+  onSave: (data: FormData) => Promise<Feedback>;
+  destructive?: boolean;
   children: ReactNode;
 }) {
-  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<Feedback>();
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    setMessage("");
+    setResult(undefined);
     setPending(true);
     try {
-      setMessage(await onSave(data));
+      setResult(await onSave(data));
     } catch {
-      setMessage("Die Anfrage ist gerade fehlgeschlagen.");
+      setResult({
+        message: "Die Anfrage ist gerade fehlgeschlagen.",
+        error: true,
+      });
     } finally {
       for (const field of form.querySelectorAll<HTMLInputElement>(
         'input[type="password"]',
@@ -40,42 +52,50 @@ function SettingsForm({
   }
 
   return (
-    <form
-      className="space-y-4 rounded border border-slate-700 p-5"
-      onSubmit={submit}
-    >
-      <h2 className="text-xl font-semibold">{title}</h2>
+    <form className="space-y-4 border-t border-line py-6" onSubmit={submit}>
+      <h2 className="text-lg font-semibold">{title}</h2>
       {children}
+      {result?.error && (
+        <p role="alert" className="text-sm text-danger">
+          {result.message}
+        </p>
+      )}
       <button
-        className="rounded border border-slate-500 px-4 py-2 disabled:opacity-50"
+        className={
+          destructive
+            ? "min-h-11 font-medium text-danger hover:underline disabled:text-ink-faint"
+            : "btn-secondary"
+        }
         disabled={pending}
       >
         {button}
       </button>
-      {message && <p role="status">{message}</p>}
+      <Toast message={result && !result.error ? result.message : ""} />
     </form>
   );
 }
 
 export function AccountForms({ name, email }: { name: string; email: string }) {
   return (
-    <div className="space-y-5">
+    <div>
       <SettingsForm
-        title="Name"
+        title="Profil"
         button="Name speichern"
         onSave={async (form) => {
           const { error } = await authClient.updateUser({
             name: String(form.get("name")).trim(),
           });
-          return error
-            ? "Der Name konnte nicht gespeichert werden."
-            : "Der Name wurde gespeichert.";
+          return feedback(
+            error,
+            "Der Name konnte nicht gespeichert werden.",
+            "Der Name wurde gespeichert.",
+          );
         }}
       >
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           Anzeigename
           <input
-            className={inputClass}
+            className="field"
             name="name"
             autoComplete="name"
             defaultValue={name}
@@ -92,16 +112,20 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
             newEmail: String(form.get("email")).trim(),
             callbackURL: "/konto/einstellungen",
           });
-          return error
-            ? "Die Änderung konnte nicht angefordert werden."
-            : "Prüfe zuerst dein bisheriges Postfach und bestätige anschließend deine neue Adresse.";
+          return feedback(
+            error,
+            "Die Änderung konnte nicht angefordert werden.",
+            "Prüfe zuerst dein bisheriges Postfach und bestätige anschließend deine neue Adresse.",
+          );
         }}
       >
-        <p>Aktuelle Adresse – {email}</p>
-        <label className="block space-y-2">
+        <p className="break-all text-sm text-ink-mute">
+          Aktuelle Adresse {email}
+        </p>
+        <label className="form-label space-y-2">
           Neue E-Mail-Adresse
           <input
-            className={inputClass}
+            className="field"
             name="email"
             type="email"
             autoComplete="email"
@@ -118,15 +142,17 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
             newPassword: String(form.get("next")),
             revokeOtherSessions: true,
           });
-          return error
-            ? "Das Passwort konnte nicht geändert werden."
-            : "Das Passwort wurde gespeichert.";
+          return feedback(
+            error,
+            "Das Passwort konnte nicht geändert werden.",
+            "Das Passwort wurde gespeichert.",
+          );
         }}
       >
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           Aktuelles Passwort
           <input
-            className={inputClass}
+            className="field"
             name="current"
             type="password"
             autoComplete="current-password"
@@ -134,10 +160,10 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
             required
           />
         </label>
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           Neues Passwort
           <input
-            className={inputClass}
+            className="field"
             name="next"
             type="password"
             autoComplete="new-password"
@@ -149,25 +175,28 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
       </SettingsForm>
       <SettingsForm
         title="Konto löschen"
-        button="Löschung anfordern"
+        button="Konto löschen"
+        destructive
         onSave={async (form) => {
           const { error } = await authClient.deleteUser({
             password: String(form.get("password")),
             callbackURL: "/",
           });
-          return error
-            ? "Die Löschung konnte nicht angefordert werden."
-            : "Bestätige die Löschung über den Link in deinem Postfach.";
+          return feedback(
+            error,
+            "Die Löschung konnte nicht angefordert werden.",
+            "Bestätige die Löschung über den Link in deinem Postfach.",
+          );
         }}
       >
-        <p>
+        <p className="text-sm text-ink-mute">
           Mit der Kontolöschung verlierst du den Zugriff auf deine
           Bestellübersicht.
         </p>
-        <label className="block space-y-2">
+        <label className="form-label space-y-2">
           Aktuelles Passwort
           <input
-            className={inputClass}
+            className="field"
             name="password"
             type="password"
             autoComplete="current-password"

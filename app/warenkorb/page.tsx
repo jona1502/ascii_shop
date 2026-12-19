@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPreviewSources } from "@/components/preview-source";
 import { getCart, resolveCartEntry } from "@/lib/cart";
 import { CartControls } from "./cart-controls";
 
@@ -15,16 +16,15 @@ export default async function CartPage() {
       ...entry,
       title: resolved?.product.name ?? entry.scene,
       label: resolved?.plan.name ?? entry.package,
+      poster: getPreviewSources(entry.scene).desktop?.replace(/\.mp4$/, ".jpg"),
       price: resolved ? formatPrice.format(resolved.plan.price / 100) : null,
       subtotal: resolved?.plan.price ?? 0,
     };
   });
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-12 md:py-20">
-      <h1 className="mb-8 text-3xl font-semibold tracking-tight md:text-5xl">
-        Warenkorb
-      </h1>
+    <main className="wrap py-12 md:py-16">
+      <h1 className="mb-8">Warenkorb</h1>
       {items.length ? (
         <CartControls
           items={items}
@@ -33,13 +33,10 @@ export default async function CartPage() {
           )}
         />
       ) : (
-        <div className="grid gap-4 border border-slate-700 p-6">
-          <p>Dein Warenkorb ist leer.</p>
-          <Link
-            href="/"
-            className="w-fit text-emerald-300 underline underline-offset-4"
-          >
-            Szenen entdecken
+        <div className="grid gap-4">
+          <p className="text-ink-mute">Dein Warenkorb ist leer.</p>
+          <Link href="/" className="btn-secondary w-fit">
+            Weiter einkaufen
           </Link>
         </div>
       )}

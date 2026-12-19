@@ -2,13 +2,13 @@ export const metadata = { title: "Widerrufsbelehrung" };
 
 export default function LegalPage() {
   return (
-    <section className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="mb-6 text-3xl font-semibold">Widerrufsbelehrung</h1>
-      <p className="mb-3 text-sm text-amber-300">Platzhalter</p>
-      <p className="text-slate-300">
+    <main className="wrap space-y-6 py-16">
+      <h1>Widerrufsbelehrung</h1>
+      <p className="text-sm text-ink-mute">Platzhalter</p>
+      <p>
         Hier erscheint vor dem Shop-Start die Widerrufsbelehrung mit den
         Informationen zum Erlöschen des Widerrufsrechts bei digitalen Inhalten.
       </p>
-    </section>
+    </main>
   );
 }

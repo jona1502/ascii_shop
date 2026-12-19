@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { CartEntry } from "@/lib/types";
 
-type Item = CartEntry & { title: string; label: string; price: string | null };
+type Item = CartEntry & {
+  title: string;
+  label: string;
+  price: string | null;
+  poster?: string;
+};
 
 async function request(path: string, method: string, payload: object) {
   const response = await fetch(path, {
@@ -27,18 +32,20 @@ export function CartControls({
   total: string;
 }) {
   const router = useRouter();
-  const [error, setError] = useState("");
+  const [removeError, setRemoveError] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState(false);
 
   async function remove({ scene, package: packageId }: CartEntry) {
     setBusy(true);
-    setError("");
+    setRemoveError("");
+    setCheckoutError("");
     try {
       await request("/api/cart", "DELETE", { scene, package: packageId });
       router.refresh();
     } catch (failure) {
-      setError(
+      setRemoveError(
         failure instanceof Error
           ? failure.message
           : "Entfernen fehlgeschlagen.",
@@ -52,12 +59,12 @@ export function CartControls({
     event.preventDefault();
     if (!consent || busy) return;
     setBusy(true);
-    setError("");
+    setCheckoutError("");
     try {
       const result = await request("/api/checkout", "POST", { consent });
       window.location.assign(result.url);
     } catch (failure) {
-      setError(
+      setCheckoutError(
         failure instanceof Error ? failure.message : "Checkout fehlgeschlagen.",
       );
       setBusy(false);
@@ -65,50 +72,84 @@ export function CartControls({
   }
 
   return (
-    <>
-      <ul className="divide-y divide-slate-700 border-y border-slate-700">
-        {items.map((item) => (
-          <li
-            key={`${item.scene}:${item.package}`}
-            className="grid gap-3 py-5 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-6"
-          >
-            <div>
-              <Link
-                href={`/produkt/${item.scene}`}
-                className="font-semibold hover:text-emerald-300"
-              >
-                {item.title}
-              </Link>
-              <p className="text-sm text-slate-400">{item.label}</p>
-            </div>
-            <span>{item.price ?? "Nicht verfügbar"}</span>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => remove(item)}
-              className="w-fit border border-slate-600 px-3 py-2 text-sm hover:border-emerald-300 disabled:opacity-50"
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div>
+        <ul className="divide-y divide-line border-y border-line">
+          {items.map((item) => (
+            <li
+              key={`${item.scene}:${item.package}`}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 py-4 sm:items-center sm:gap-6 sm:py-6"
             >
-              Entfernen
-              <span className="sr-only">
-                {" "}
-                {item.title}, {item.label}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form className="ml-auto mt-8 grid max-w-xl gap-5" onSubmit={checkout}>
-        <p className="flex items-center justify-between gap-4">
-          <span>Summe inkl. Umsatzsteuer</span>
-          <strong>{total}</strong>
-        </p>
-        <label className="flex items-start gap-3 border border-slate-700 p-4 text-sm leading-6">
+              <div className="aspect-video w-16 overflow-hidden rounded-sm bg-surface sm:w-24">
+                {item.poster && (
+                  // The public bucket serves compact, pre-rendered posters.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.poster}
+                    alt=""
+                    loading="lazy"
+                    className="size-full object-cover"
+                    onError={(event) => {
+                      event.currentTarget.hidden = true;
+                    }}
+                  />
+                )}
+              </div>
+              <div className="min-w-0">
+                <Link
+                  href={`/produkt/${item.scene}`}
+                  className="break-words font-medium"
+                >
+                  {item.title}
+                </Link>
+                <p className="text-sm text-ink-mute">{item.label}</p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => remove(item)}
+                  className="mt-2 text-sm text-ink hover:underline disabled:text-ink-faint"
+                >
+                  Entfernen
+                  <span className="sr-only">
+                    {" "}
+                    {item.title}, {item.label}
+                  </span>
+                </button>
+              </div>
+              <div className="text-right">
+                {item.price ? (
+                  <span className="price whitespace-nowrap">{item.price}</span>
+                ) : (
+                  <span className="text-sm text-ink-mute">Nicht verfügbar</span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {removeError && (
+          <p role="alert" className="mt-4 text-sm text-danger">
+            {removeError}
+          </p>
+        )}
+      </div>
+      <form
+        className="grid gap-4 rounded-md bg-surface p-4 sm:p-6"
+        onSubmit={checkout}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <span className="font-medium">Summe</span>
+            <p className="text-sm text-ink-mute">inkl. USt.</p>
+          </div>
+          <strong className="price whitespace-nowrap">{total}</strong>
+        </div>
+        <label className="flex items-start gap-3 border-t border-line pt-4 text-sm">
           <input
             type="checkbox"
             required
             checked={consent}
             onChange={(event) => setConsent(event.target.checked)}
-            className="mt-1 size-4 shrink-0 accent-emerald-300"
+            className="mt-1 size-4 shrink-0 accent-action"
           />
           <span>
             Ich stimme ausdrücklich zu, dass die Lieferung der digitalen Inhalte
@@ -118,23 +159,23 @@ export function CartControls({
         </label>
         <Link
           href="/widerruf"
-          className="w-fit text-sm text-emerald-300 underline underline-offset-4"
+          className="w-fit text-sm text-ink underline underline-offset-4"
         >
           Widerrufsbelehrung
         </Link>
-        {error && (
-          <p role="alert" className="text-sm text-red-300">
-            {error}
+        {checkoutError && (
+          <p role="alert" className="text-sm text-danger">
+            {checkoutError}
           </p>
         )}
         <button
           type="submit"
           disabled={!consent || busy || items.some((item) => !item.price)}
-          className="border border-emerald-300 bg-emerald-300 px-5 py-3 font-semibold text-slate-950 hover:bg-emerald-200 disabled:opacity-50"
+          className="btn w-full"
         >
           Zur Kasse
         </button>
       </form>
-    </>
+    </div>
   );
 }
