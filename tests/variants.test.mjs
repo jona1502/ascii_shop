@@ -11,7 +11,9 @@ import {
 const directory = new URL("../content/products/", import.meta.url);
 const files = (await readdir(directory)).filter((f) => f.endsWith(".json"));
 const catalog = await Promise.all(
-  files.map(async (f) => JSON.parse(await readFile(new URL(f, directory), "utf8"))),
+  files.map(async (f) =>
+    JSON.parse(await readFile(new URL(f, directory), "utf8")),
+  ),
 );
 const bySlug = (slug) => catalog.find((p) => p.slug === slug);
 
@@ -38,7 +40,9 @@ test("Every variant points at an existing scene and group members agree", () => 
     }
     if (product.variantOf)
       assert.ok(
-        bySlug(product.variantOf)?.variants?.some((v) => v.slug === product.slug),
+        bySlug(product.variantOf)?.variants?.some(
+          (v) => v.slug === product.slug,
+        ),
         product.slug,
       );
   }
