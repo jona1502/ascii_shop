@@ -22,8 +22,8 @@ export default async function ProductPage(props: Props) {
   const product = await resolveProduct(props);
   return (
     <main className="wrap shop-subpage">
-      <nav className="shop-breadcrumb" aria-label="Brotkrumennavigation">
-        <Link href="/">Startseite</Link>
+      <nav className="shop-breadcrumb" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
         <Link href={`/category/${product.category}`}>
           {categories[product.category]}

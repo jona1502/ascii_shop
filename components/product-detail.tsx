@@ -9,9 +9,9 @@ import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 
 const packageFormats: Record<Package["id"], string> = {
-  desktop: "FHD, 2K und 4K · Standbild",
-  handy: "Hochformat · Video und Standbild",
-  komplett: "Alle Formate · Videos und Standbilder",
+  desktop: "FHD, 2K and 4K · Still image",
+  handy: "Portrait · Video and still image",
+  komplett: "All formats · Videos and still images",
 };
 
 export function ProductDetail({
@@ -55,12 +55,12 @@ export function ProductDetail({
 
   return (
     <div className="shop-product-grid">
-      <section aria-label="Vorschau">
+      <section aria-label="Preview">
         <div className="shop-product-media">
           <Preview slug={product.slug} src={sources[format]} format={format} />
         </div>
         <fieldset className="shop-formats">
-          <legend className="sr-only">Vorschauformat</legend>
+          <legend className="sr-only">Preview format</legend>
           {(Object.keys(previewFormats) as PreviewFormat[]).map((key) => (
             <label key={key}>
               <input
@@ -85,7 +85,7 @@ export function ProductDetail({
         <h1>{product.name}</h1>
         <p className="text-ink-mute">{product.description}</p>
         <fieldset className="shop-packages" disabled={busy}>
-          <legend>Paket auswählen</legend>
+          <legend>Choose a package</legend>
           {product.packages.map((option) => (
             <label key={option.id}>
               <input
@@ -111,15 +111,15 @@ export function ProductDetail({
           <div className="shop-purchase">
             <p>
               <span className="price">{priceText(selected.price)}</span>{" "}
-              <span className="shop-muted">inkl. USt.</span>
+              <span className="shop-muted">incl. VAT</span>
             </p>
             <button type="button" className="btn" disabled={busy} onClick={add}>
-              {busy ? "Wird hinzugefügt …" : "In den Warenkorb"}
+              {busy ? "Adding…" : "Add to cart"}
             </button>
           </div>
         ) : (
           <button type="button" className="btn" disabled>
-            Bald verfügbar
+            Coming soon
           </button>
         )}
         <div role="status" aria-live="polite">
@@ -127,12 +127,12 @@ export function ProductDetail({
             <p
               className={`toast ${notice.success ? "text-success" : "text-danger"}`}
             >
-              {notice.success ? "Im Warenkorb." : "Hinzufügen fehlgeschlagen."}
+              {notice.success ? "Added to cart." : "Could not add to cart."}
             </p>
           )}
         </div>
         <div className="shop-files">
-          <h2>Enthaltene Dateien</h2>
+          <h2>Included files</h2>
           <div className="shop-file-tree">
             <p>{selected.id}/</p>
             <ul>
