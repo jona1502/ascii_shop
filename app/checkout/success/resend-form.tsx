@@ -25,16 +25,16 @@ export function ResendForm() {
       });
       if (response.ok)
         setMessage(
-          "Wenn die Angaben zu einer bezahlten Bestellung passen, erhältst du neue Links per E-Mail.",
+          "If the details match a paid order, you'll receive new links by email.",
         );
       else if (response.status === 429)
-        setError("Bitte warte, bevor du es erneut versuchst.");
+        setError("Please wait before trying again.");
       else if (response.status === 400)
-        setError("Bitte prüfe Bestellnummer und E-Mail-Adresse.");
+        setError("Check your order number and email address.");
       else
-        setError("Deine Anfrage konnte gerade nicht entgegengenommen werden.");
+        setError("Your request could not be processed right now.");
     } catch {
-      setError("Deine Anfrage konnte gerade nicht entgegengenommen werden.");
+      setError("Your request could not be processed right now.");
     } finally {
       setPending(false);
     }
@@ -43,7 +43,7 @@ export function ResendForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <label className="form-label space-y-1">
-        <span>Bestellnummer</span>
+        <span>Order number</span>
         <input
           className="field"
           name="orderId"
@@ -54,7 +54,7 @@ export function ResendForm() {
         />
       </label>
       <label className="form-label space-y-1">
-        <span>E-Mail-Adresse beim Kauf</span>
+        <span>Email address used for purchase</span>
         <input
           className="field"
           name="email"
@@ -65,7 +65,7 @@ export function ResendForm() {
         />
       </label>
       <button className="btn w-full" disabled={pending}>
-        {pending ? "Wird angefordert …" : "Neue Links anfordern"}
+        {pending ? "Requesting…" : "Request new links"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-danger">

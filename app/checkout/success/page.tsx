@@ -31,7 +31,7 @@ export default async function CheckoutSuccessPage({
     paid && ownsOrder
       ? await getActiveSignedLinks(order.id).catch(() => null)
       : [];
-  const date = new Intl.DateTimeFormat("de-DE", {
+  const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Europe/Berlin",
@@ -43,38 +43,38 @@ export default async function CheckoutSuccessPage({
       {validSessionId && (
         <section className="mx-auto max-w-[640px] space-y-4">
           <h1>
-            {paid ? "Vielen Dank für deine Bestellung" : "Zahlungsstatus"}
+            {paid ? "Thank you for your order" : "Payment status"}
           </h1>
           {paid ? (
             <p>
               {order.mailedAt
-                ? "Die Download-Links wurden per E-Mail verschickt."
-                : "Die Download-Links werden per E-Mail verschickt."}
+                ? "The download links have been sent by email."
+                : "The download links are being sent by email."}
             </p>
           ) : order?.status === "REFUNDED" ? (
-            <p>Die Bestellung wurde erstattet.</p>
+            <p>This order has been refunded.</p>
           ) : (
             <>
               <p>
-                Die Zahlung wurde noch nicht bestätigt. Lade die Seite in einem
-                Moment erneut.
+                Your payment has not been confirmed yet. Reload this page in a
+                moment.
               </p>
               <Link
                 className="btn-secondary"
                 href={`/checkout/success?session_id=${encodeURIComponent(sessionId)}`}
               >
-                Status aktualisieren
+                Refresh status
               </Link>
             </>
           )}
           {ownsOrder && paid && (
             <>
               <p className="break-words text-sm text-ink-mute">
-                Bestellnummer {order.id}
+                Order number {order.id}
               </p>
               {links === null && (
                 <p className="text-sm text-danger">
-                  Die Downloads sind gerade nicht verfügbar.
+                  Downloads are currently unavailable.
                 </p>
               )}
               {links && links.length > 0 && (
@@ -88,7 +88,7 @@ export default async function CheckoutSuccessPage({
                         {file.split("/").at(-1)}
                       </a>
                       <span className="mt-1 block text-ink-mute">
-                        Gültig bis {date.format(expiresAt)} Uhr
+                        Valid until {date.format(expiresAt)}
                       </span>
                     </li>
                   ))}
@@ -102,12 +102,12 @@ export default async function CheckoutSuccessPage({
         className={`mx-auto max-w-[400px] space-y-4 ${validSessionId ? "mt-16 border-t border-line pt-8" : ""}`}
       >
         {validSessionId ? (
-          <h2>Neue Download-Links</h2>
+          <h2>Request new download links</h2>
         ) : (
-          <h1>Neue Download-Links</h1>
+          <h1>Request new download links</h1>
         )}
         <p className="text-sm text-ink-mute">
-          Die Bestellnummer findest du in deiner Bestellbestätigung.
+          You can find the order number in your order confirmation.
         </p>
         <ResendForm />
       </section>

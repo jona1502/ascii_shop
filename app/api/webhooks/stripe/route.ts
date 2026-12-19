@@ -15,14 +15,14 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
     checkout.currency !== currency ||
     Number.isNaN(consentAt.getTime())
   ) {
-    throw new Error("Unvollständige Zahlungsdaten für eine Shop-Bestellung.");
+    throw new Error("Incomplete payment data for a shop order.");
   }
 
   const items = Object.entries(metadata)
     .filter(([key]) => /^item_\d+$/.test(key))
     .map(([, value]) => {
       const values: unknown = JSON.parse(value);
-      if (!Array.isArray(values)) throw new Error("Ungültige Bestellposition.");
+      if (!Array.isArray(values)) throw new Error("Invalid order item.");
       const [scene, packageId, price] = values;
       const entry = parseCartEntry({ scene, package: packageId });
       if (
@@ -31,7 +31,7 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
         !Number.isSafeInteger(price) ||
         price <= 0
       ) {
-        throw new Error("Ungültige Bestellposition.");
+        throw new Error("Invalid order item.");
       }
       return { ...entry, price };
     });
@@ -43,7 +43,7 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
     distinct.size !== items.length ||
     items.reduce((sum, item) => sum + item.price, 0) !== total
   ) {
-    throw new Error("Bestellpositionen stimmen nicht mit der Zahlung überein.");
+    throw new Error("Order items do not match the payment.");
   }
   return { email, total, consentAt, items };
 }
@@ -114,9 +114,9 @@ export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!signature)
-    return new Response("Fehlende Stripe-Signatur.", { status: 400 });
+    return new Response("Missing Stripe signature.", { status: 400 });
   if (!secret)
-    return new Response("Stripe-Webhook ist nicht konfiguriert.", {
+    return new Response("Stripe webhook is not configured.", {
       status: 503,
     });
 
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
   try {
     event = getStripe().webhooks.constructEvent(payload, signature, secret);
   } catch {
-    return new Response("Ungültige Stripe-Signatur.", { status: 400 });
+    return new Response("Invalid Stripe signature.", { status: 400 });
   }
   if (event.livemode || event.type !== "checkout.session.completed")
     return new Response(null, { status: 204 });
@@ -140,11 +140,11 @@ export async function POST(request: Request) {
     await fulfillCheckout(checkout);
     return new Response(null, { status: 204 });
   } catch (error) {
-    console.error("Shop-Bestellung konnte nicht verarbeitet werden", {
+    console.error("Shop order could not be processed", {
       stripeEventId: event.id,
-      error: error instanceof Error ? error.message : "Unbekannter Fehler",
+      error: error instanceof Error ? error.message : "Unknown error",
     });
-    return new Response("Bestellung konnte nicht verarbeitet werden.", {
+    return new Response("Order could not be processed.", {
       status: 500,
     });
   }

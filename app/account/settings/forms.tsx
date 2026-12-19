@@ -39,7 +39,7 @@ function SettingsForm({
       setResult(await onSave(data));
     } catch {
       setResult({
-        message: "Die Anfrage ist gerade fehlgeschlagen.",
+        message: "The request failed.",
         error: true,
       });
     } finally {
@@ -79,21 +79,21 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
   return (
     <div>
       <SettingsForm
-        title="Profil"
-        button="Name speichern"
+        title="Profile"
+        button="Save name"
         onSave={async (form) => {
           const { error } = await authClient.updateUser({
             name: String(form.get("name")).trim(),
           });
           return feedback(
             error,
-            "Der Name konnte nicht gespeichert werden.",
-            "Der Name wurde gespeichert.",
+            "Your name could not be saved.",
+            "Your name has been saved.",
           );
         }}
       >
         <label className="form-label space-y-2">
-          Anzeigename
+          Display name
           <input
             className="field"
             name="name"
@@ -105,8 +105,8 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
         </label>
       </SettingsForm>
       <SettingsForm
-        title="E-Mail-Adresse ändern"
-        button="Änderung anfordern"
+        title="Change email address"
+        button="Request change"
         onSave={async (form) => {
           const { error } = await authClient.changeEmail({
             newEmail: String(form.get("email")).trim(),
@@ -114,16 +114,16 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
           });
           return feedback(
             error,
-            "Die Änderung konnte nicht angefordert werden.",
-            "Prüfe zuerst dein bisheriges Postfach und bestätige anschließend deine neue Adresse.",
+            "The change could not be requested.",
+            "Check your current inbox first, then confirm your new address.",
           );
         }}
       >
         <p className="break-all text-sm text-ink-mute">
-          Aktuelle Adresse {email}
+          Current address {email}
         </p>
         <label className="form-label space-y-2">
-          Neue E-Mail-Adresse
+          New email address
           <input
             className="field"
             name="email"
@@ -134,8 +134,8 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
         </label>
       </SettingsForm>
       <SettingsForm
-        title="Passwort ändern"
-        button="Passwort speichern"
+        title="Change password"
+        button="Save password"
         onSave={async (form) => {
           const { error } = await authClient.changePassword({
             currentPassword: String(form.get("current")),
@@ -144,13 +144,13 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
           });
           return feedback(
             error,
-            "Das Passwort konnte nicht geändert werden.",
-            "Das Passwort wurde gespeichert.",
+            "Your password could not be changed.",
+            "Your password has been saved.",
           );
         }}
       >
         <label className="form-label space-y-2">
-          Aktuelles Passwort
+          Current password
           <input
             className="field"
             name="current"
@@ -161,7 +161,7 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
           />
         </label>
         <label className="form-label space-y-2">
-          Neues Passwort
+          New password
           <input
             className="field"
             name="next"
@@ -174,8 +174,8 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
         </label>
       </SettingsForm>
       <SettingsForm
-        title="Konto löschen"
-        button="Konto löschen"
+        title="Delete account"
+        button="Delete account"
         destructive
         onSave={async (form) => {
           const { error } = await authClient.deleteUser({
@@ -184,17 +184,17 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
           });
           return feedback(
             error,
-            "Die Löschung konnte nicht angefordert werden.",
-            "Bestätige die Löschung über den Link in deinem Postfach.",
+            "The deletion could not be requested.",
+            "Confirm the deletion using the link in your inbox.",
           );
         }}
       >
         <p className="text-sm text-ink-mute">
-          Mit der Kontolöschung verlierst du den Zugriff auf deine
-          Bestellübersicht.
+          Deleting your account removes your access to your order
+          history.
         </p>
         <label className="form-label space-y-2">
-          Aktuelles Passwort
+          Current password
           <input
             className="field"
             name="password"

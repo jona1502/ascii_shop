@@ -15,12 +15,12 @@ export default async function SettingsPage({
   return (
     <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
       <Link href="/account" className="underline">
-        Zu den Bestellungen
+        Back to orders
       </Link>
-      <h1>Kontoeinstellungen</h1>
+      <h1>Settings</h1>
       {error && (
         <p role="alert" className="text-sm text-danger">
-          Der Bestätigungslink ist ungültig oder abgelaufen.
+          The confirmation link is invalid or has expired.
         </p>
       )}
       <AccountForms name={session.user.name} email={session.user.email} />

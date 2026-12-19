@@ -6,18 +6,18 @@ import { getProduct } from "@/lib/products";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
 
-const money = new Intl.NumberFormat("de-DE", {
+const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "EUR",
 });
-const date = new Intl.DateTimeFormat("de-DE", {
+const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "Europe/Berlin",
 });
 const statusLabels = {
-  PAID: "Bezahlt",
-  PENDING: "Ausstehend",
-  REFUNDED: "Erstattet",
+  PAID: "Paid",
+  PENDING: "Pending",
+  REFUNDED: "Refunded",
 } as const;
 
 export default async function AccountPage() {
@@ -33,12 +33,12 @@ export default async function AccountPage() {
   return (
     <main className="wrap space-y-8 py-12 md:py-24">
       <header className="flex flex-wrap items-baseline justify-between gap-4">
-        <h1>Bestellungen</h1>
+        <h1>Orders</h1>
         <Link href="/account/settings" className="btn-secondary">
-          Kontoeinstellungen
+          Settings
         </Link>
       </header>
-      {orders.length === 0 && <p>Du hast noch keine Bestellungen.</p>}
+      {orders.length === 0 && <p>You have no orders yet.</p>}
       {await Promise.all(
         orders.map(async (order) => {
           const links =
@@ -51,7 +51,7 @@ export default async function AccountPage() {
               key={order.id}
             >
               <h2 className="break-all text-lg font-semibold">
-                Bestellung {order.id}
+                Order {order.id}
               </h2>
               <p className="text-sm text-ink-mute">
                 {date.format(order.createdAt)} · {statusLabels[order.status]}
@@ -77,11 +77,11 @@ export default async function AccountPage() {
                 <>
                   {links === null ? (
                     <p className="text-sm">
-                      Downloads sind gerade nicht verfügbar.
+                      Downloads are currently unavailable.
                     </p>
                   ) : links.length === 0 ? (
                     <p className="text-sm">
-                      Für diese Bestellung sind keine gültigen Links verfügbar.
+                      No valid links are available for this order.
                     </p>
                   ) : (
                     <ul className="space-y-2 rounded-md bg-surface p-4 text-sm">
@@ -91,7 +91,7 @@ export default async function AccountPage() {
                             {file.split("/").pop()}
                           </a>
                           <span className="text-ink-mute">
-                            {" · Gültig bis "}
+                            {" · Valid until "}
                             {date.format(expiresAt)}
                           </span>
                         </li>

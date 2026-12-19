@@ -8,7 +8,7 @@ const windowSeconds = 15 * 60;
 export async function POST(request: Request) {
   const shopUrl = process.env.BETTER_AUTH_URL ?? request.url;
   if (request.headers.get("origin") !== new URL(shopUrl).origin) {
-    return Response.json({ error: "Ungültige Herkunft." }, { status: 403 });
+    return Response.json({ error: "Invalid origin." }, { status: 403 });
   }
   const input: unknown = await request.json().catch(() => null);
   if (
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     typeof input.email !== "string"
   ) {
     return Response.json(
-      { error: "Bitte Bestellnummer und E-Mail-Adresse eingeben." },
+      { error: "Enter an order number and email address." },
       { status: 400 },
     );
   }
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   ) {
     return Response.json(
-      { error: "Bitte Bestellnummer und E-Mail-Adresse prüfen." },
+      { error: "Check the order number and email address." },
       { status: 400 },
     );
   }
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   });
   if (!allowed) {
     return Response.json(
-      { error: "Bitte warte, bevor du es erneut versuchst." },
+      { error: "Please wait before trying again." },
       {
         status: 429,
         headers: { "Retry-After": String(windowSeconds) },
@@ -91,8 +91,8 @@ export async function POST(request: Request) {
       if (order) await sendOrderMail(order.id, true);
     } catch (error) {
       console.error(
-        "Erneuter Versand von Download-Links fehlgeschlagen",
-        error instanceof Error ? error.message : "Unbekannter Fehler",
+        "Resending download links failed",
+        error instanceof Error ? error.message : "Unknown error",
       );
     }
   });

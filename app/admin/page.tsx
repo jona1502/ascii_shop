@@ -8,16 +8,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const date = new Intl.DateTimeFormat("de-DE", {
+const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Europe/Berlin",
 });
 
 const statusLabels = {
-  PAID: "Bezahlt",
-  PENDING: "Ausstehend",
-  REFUNDED: "Erstattet",
+  PAID: "Paid",
+  PENDING: "Pending",
+  REFUNDED: "Refunded",
 } as const;
 
 export default async function AdminPage() {
@@ -35,16 +35,16 @@ export default async function AdminPage() {
   ]);
 
   const stats = [
-    ["Kunden", String(users)],
-    ["Bezahlte Bestellungen", String(paid)],
-    ["Umsatz (brutto)", priceText(revenue._sum.total ?? 0)],
+    ["Customers", String(users)],
+    ["Paid orders", String(paid)],
+    ["Revenue (gross)", priceText(revenue._sum.total ?? 0)],
   ];
 
   return (
     <main className="wrap space-y-10 py-12 md:py-16">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
-        <h1>Übersicht</h1>
+        <h1>Overview</h1>
       </header>
 
       <dl className="grid gap-4 sm:grid-cols-3">
@@ -57,19 +57,19 @@ export default async function AdminPage() {
       </dl>
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Letzte Bestellungen</h2>
+        <h2 className="text-xl font-semibold">Recent orders</h2>
         {orders.length === 0 ? (
-          <p className="text-ink-mute">Noch keine Bestellungen.</p>
+          <p className="text-ink-mute">No orders yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>
-                  <th className="py-2 pr-4 font-medium">Datum</th>
-                  <th className="py-2 pr-4 font-medium">E-Mail</th>
-                  <th className="py-2 pr-4 font-medium">Positionen</th>
+                  <th className="py-2 pr-4 font-medium">Date</th>
+                  <th className="py-2 pr-4 font-medium">Email</th>
+                  <th className="py-2 pr-4 font-medium">Items</th>
                   <th className="py-2 pr-4 font-medium">Status</th>
-                  <th className="py-2 text-right font-medium">Summe</th>
+                  <th className="py-2 text-right font-medium">Total</th>
                 </tr>
               </thead>
               <tbody>

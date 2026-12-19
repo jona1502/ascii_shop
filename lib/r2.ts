@@ -25,7 +25,7 @@ async function signFiles(
     !R2_BUCKET_PRIVATE ||
     R2_BUCKET_PRIVATE === R2_BUCKET_PUBLIC
   ) {
-    throw new Error("Ein separater privater R2-Bucket muss konfiguriert sein.");
+    throw new Error("A separate private R2 bucket must be configured.");
   }
 
   const s3 = (client ??= new S3Client({
@@ -71,7 +71,7 @@ export async function createSignedLinks(
       include: { items: { orderBy: { id: "asc" } } },
     });
     if (order.status !== "PAID")
-      throw new Error("Die Bestellung wurde nicht bezahlt.");
+      throw new Error("The order has not been paid.");
 
     // Keep retries of the initial email identical, including the signed URLs.
     const first = initial
@@ -97,7 +97,7 @@ export async function createSignedLinks(
         (entry) => entry.id === item.package,
       );
       if (!plan)
-        throw new Error("Die Dateien für eine Bestellposition fehlen.");
+        throw new Error("Files for an order item are missing.");
       return [...plan.files]
         .sort()
         .map((file) => ({
@@ -107,7 +107,7 @@ export async function createSignedLinks(
         }));
     });
     if (!entries.length)
-      throw new Error("Die Bestellung enthält keine Dateien.");
+      throw new Error("The order contains no files.");
     await tx.downloadLink.createMany({ data: entries });
     return entries.map(({ file, expiresAt }) => ({ file, expiresAt }));
   });
