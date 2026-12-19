@@ -3,7 +3,6 @@ import type { Product, Package, Category } from "@/lib/types";
 import aurora from "./aurora.json";
 import campfire from "./campfire.json";
 import underwater from "./underwater.json";
-import waves from "./waves.json";
 import cologne from "./cologne.json";
 import cologne_day from "./cologne_day.json";
 import bielefeld from "./bielefeld.json";
@@ -14,7 +13,6 @@ const catalog = [
   aurora,
   campfire,
   underwater,
-  waves,
   cologne,
   cologne_day,
   bielefeld,
