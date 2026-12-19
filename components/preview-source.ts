@@ -1,7 +1,7 @@
 export const previewFormats = {
   desktop: "Desktop",
-  handy: "Handy",
-  quadrat: "Quadrat",
+  handy: "Mobile",
+  quadrat: "Square",
 } as const;
 
 export type PreviewFormat = keyof typeof previewFormats;

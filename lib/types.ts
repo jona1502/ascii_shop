@@ -1,7 +1,7 @@
 export const categories = {
-  nature: "Natur",
-  cities: "Städte",
-  football: "Fußball",
+  nature: "Nature",
+  cities: "Cities",
+  football: "Football",
 } as const;
 export type Category = keyof typeof categories;
 export type Package = {
