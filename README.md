@@ -39,7 +39,7 @@ Jede Szene gehört zu einer Kategorie. Die Kategorien erscheinen in der Navbar.
 
 | Kategorie | Slug | Szenen |
 |---|---|---|
-| Natur | `nature` | `aurora`, `campfire`, `underwater`, `waves` |
+| Natur | `nature` | `aurora`, `campfire`, `underwater` |
 | Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
 | Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
 
