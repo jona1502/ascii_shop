@@ -171,7 +171,7 @@ export function Hero() {
         className="block h-[clamp(192px,40svh,640px)] w-full max-w-[2400px]"
       />
       <p className="text-lg text-ink-mute">
-        Animated ASCII wallpapers for desktop and mobile.
+        Animated ASCII wallpapers for your desktop.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link href="#neu" className="btn max-sm:px-4">
