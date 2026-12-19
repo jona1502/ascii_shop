@@ -1,0 +1,44 @@
+{
+  "slug": "arminia",
+  "name": "Arminia Bielefeld",
+  "description": "Ein Abend in Schwarz, Weiß und Blau.",
+  "category": "football",
+  "available": false,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "arminia-1920x1080.mp4",
+        "arminia-2560x1440.mp4",
+        "arminia-3840x2160.mp4",
+        "arminia-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "arminia.mp4",
+        "arminia.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "arminia-1920x1080.mp4",
+        "arminia-2560x1440.mp4",
+        "arminia-3840x2160.mp4",
+        "arminia-1920x1080.png",
+        "arminia.mp4",
+        "arminia.png",
+        "arminia-art.mp4",
+        "arminia-art.png"
+      ]
+    }
+  ]
+}

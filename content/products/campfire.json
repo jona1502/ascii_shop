@@ -1,0 +1,44 @@
+{
+  "slug": "campfire",
+  "name": "Lagerfeuer",
+  "description": "Funken steigen aus dem flackernden Feuer auf.",
+  "category": "nature",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "campfire-1920x1080.mp4",
+        "campfire-2560x1440.mp4",
+        "campfire-3840x2160.mp4",
+        "campfire-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "campfire.mp4",
+        "campfire.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "campfire-1920x1080.mp4",
+        "campfire-2560x1440.mp4",
+        "campfire-3840x2160.mp4",
+        "campfire-1920x1080.png",
+        "campfire.mp4",
+        "campfire.png",
+        "campfire-art.mp4",
+        "campfire-art.png"
+      ]
+    }
+  ]
+}

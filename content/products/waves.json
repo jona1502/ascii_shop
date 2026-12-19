@@ -1,0 +1,44 @@
+{
+  "slug": "waves",
+  "name": "Wellen",
+  "description": "Wellen rollen in gleichmäßigen Mustern ans Ufer.",
+  "category": "nature",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "waves-1920x1080.mp4",
+        "waves-2560x1440.mp4",
+        "waves-3840x2160.mp4",
+        "waves-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "waves.mp4",
+        "waves.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "waves-1920x1080.mp4",
+        "waves-2560x1440.mp4",
+        "waves-3840x2160.mp4",
+        "waves-1920x1080.png",
+        "waves.mp4",
+        "waves.png",
+        "waves-art.mp4",
+        "waves-art.png"
+      ]
+    }
+  ]
+}

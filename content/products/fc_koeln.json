@@ -1,0 +1,44 @@
+{
+  "slug": "fc_koeln",
+  "name": "1. FC Köln",
+  "description": "Stadionatmosphäre in Rot und Weiß.",
+  "category": "football",
+  "available": false,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "fc_koeln-1920x1080.mp4",
+        "fc_koeln-2560x1440.mp4",
+        "fc_koeln-3840x2160.mp4",
+        "fc_koeln-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "fc_koeln.mp4",
+        "fc_koeln.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "fc_koeln-1920x1080.mp4",
+        "fc_koeln-2560x1440.mp4",
+        "fc_koeln-3840x2160.mp4",
+        "fc_koeln-1920x1080.png",
+        "fc_koeln.mp4",
+        "fc_koeln.png",
+        "fc_koeln-art.mp4",
+        "fc_koeln-art.png"
+      ]
+    }
+  ]
+}

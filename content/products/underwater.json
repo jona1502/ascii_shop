@@ -1,0 +1,44 @@
+{
+  "slug": "underwater",
+  "name": "Unter Wasser",
+  "description": "Ein Blick in die ruhige blaue Tiefe.",
+  "category": "nature",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "underwater-1920x1080.mp4",
+        "underwater-2560x1440.mp4",
+        "underwater-3840x2160.mp4",
+        "underwater-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "underwater.mp4",
+        "underwater.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "underwater-1920x1080.mp4",
+        "underwater-2560x1440.mp4",
+        "underwater-3840x2160.mp4",
+        "underwater-1920x1080.png",
+        "underwater.mp4",
+        "underwater.png",
+        "underwater-art.mp4",
+        "underwater-art.png"
+      ]
+    }
+  ]
+}

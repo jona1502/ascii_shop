@@ -1,0 +1,12 @@
+import type {Product} from "@/lib/types";
+import aurora from "./aurora.json";
+import campfire from "./campfire.json";
+import underwater from "./underwater.json";
+import waves from "./waves.json";
+import cologne from "./cologne.json";
+import cologne_day from "./cologne_day.json";
+import bielefeld from "./bielefeld.json";
+import nyc from "./nyc.json";
+import fc_koeln from "./fc_koeln.json";
+import arminia from "./arminia.json";
+export default [aurora, campfire, underwater, waves, cologne, cologne_day, bielefeld, nyc, fc_koeln, arminia] as Product[];
