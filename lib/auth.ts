@@ -39,6 +39,10 @@ function configureAuth() {
       },
     },
     user: {
+      additionalFields: {
+        // Set only by ensureAdmin() from ADMIN_EMAIL, never by sign-up input.
+        role: { type: "string", defaultValue: "user", input: false },
+      },
       changeEmail: {
         enabled: true,
         sendChangeEmailConfirmation: ({ user, url }) =>
