@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme static {
+  --color-*: initial;
+  --color-canvas: #fff;
+  --color-surface: #f7f7f7;
+  --color-line: #e5e5e5;
+  --color-line-strong: #d4d4d4;
+  --color-ink: #111;
+  --color-ink-mute: #6b6b6b;
+  --color-ink-faint: #a3a3a3;
+  --color-action: #111;
+  --color-action-hover: #333;
+  --color-on-action: #fff;
+  --color-success: #15803d;
+  --color-danger: #dc2626;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 40px;
+  --spacing: 4px;
+  --breakpoint-3xl: 120rem;
+}
+@theme inline {
+  --font-sans: var(--inter), system-ui, sans-serif;
+  --font-mono: var(--jetbrains), ui-monospace, monospace;
+}
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans text-md leading-normal;
+  }
+  h1,
+  h2 {
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  p {
+    max-width: 70ch;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  a,
+  button,
+  input,
+  label {
+    transition:
+      color 150ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+}
+@layer components {
+  .wrap {
+    width: min(90vw, 2400px);
+    margin-inline: auto;
+  }
+  @media (width < 640px) {
+    .wrap {
+      width: calc(100% - 32px);
+    }
+  }
+  .btn,
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-6 h-11 rounded-sm font-medium hover:no-underline;
+  }
+  .btn {
+    @apply bg-action text-on-action hover:bg-action-hover;
+  }
+  .btn-secondary {
+    @apply bg-canvas border border-line-strong hover:bg-surface;
+  }
+  :is(.btn, .btn-secondary):disabled {
+    @apply bg-surface text-ink-faint;
+  }
+  .field {
+    @apply block w-full h-11 rounded-sm border border-line-strong bg-canvas px-3 text-md font-normal;
+  }
+  .field:focus {
+    outline: 3px solid var(--color-line);
+    outline-offset: 0;
+    border-color: var(--color-ink);
+  }
+  .form-label {
+    @apply block text-sm font-medium;
+  }
+  .price {
+    @apply text-lg font-semibold tabular-nums;
+  }
+  .toast {
+    @apply fixed bottom-6 right-6 z-50 border border-line bg-canvas rounded-md px-4 py-3 text-sm;
+    max-width: calc(100vw - 48px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

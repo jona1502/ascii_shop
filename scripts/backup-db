@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+const { execFileSync } = require("node:child_process");
+const { createReadStream } = require("node:fs");
+const { mkdtemp, rm, stat } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { join, resolve } = require("node:path");
+const { parseArgs } = require("node:util");
+const { loadEnvConfig } = require("@next/env");
+const { PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
+
+async function main() {
+  const { values } = parseArgs({ options: { help: { type: "boolean" } } });
+  if (values.help) {
+    console.log("Aufruf: scripts/backup-db");
+    console.log("Benötigt pg_dump, DATABASE_URL und Zugang zum privaten R2-Bucket.");
+    return;
+  }
+
+  loadEnvConfig(resolve(__dirname, ".."));
+  const { DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE, R2_BUCKET_PUBLIC } = process.env;
+  if (!DATABASE_URL || !R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_PRIVATE) {
+    throw new Error("DATABASE_URL sowie R2-Konto, Zugangsdaten und privater Bucket müssen gesetzt sein.");
+  }
+  if (R2_BUCKET_PRIVATE === R2_BUCKET_PUBLIC) throw new Error("Backups benötigen einen privaten Bucket.");
+
+  const dbUrl = new URL(DATABASE_URL);
+  if (!["postgresql:", "postgres:"].includes(dbUrl.protocol)) {
+    throw new Error("DATABASE_URL muss eine PostgreSQL-Verbindungs-URL sein.");
+  }
+  const schema = dbUrl.searchParams.get("schema");
+  const connectionEnv = {
+    PGHOST: dbUrl.searchParams.get("host") || dbUrl.hostname.replace(/^\[|\]$/g, ""),
+    PGPORT: dbUrl.port || "5432",
+    PGDATABASE: decodeURIComponent(dbUrl.pathname.slice(1)),
+    PGUSER: decodeURIComponent(dbUrl.username),
+    PGPASSWORD: decodeURIComponent(dbUrl.password),
+  };
+  for (const [parameter, variable] of Object.entries({
+    sslmode: "PGSSLMODE", sslrootcert: "PGSSLROOTCERT", sslcert: "PGSSLCERT", sslkey: "PGSSLKEY",
+  })) {
+    const value = dbUrl.searchParams.get(parameter);
+    if (value) connectionEnv[variable] = value;
+  }
+  const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-backup-"));
+  const path = join(tempDir, "shop.dump");
+  const client = new S3Client({
+    region: "auto",
+    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+  });
+
+  try {
+    execFileSync("pg_dump", [
+      "--no-password", "--format=custom", "--no-owner", "--no-privileges",
+      ...(schema ? ["--schema", schema] : []),
+      "--file", path,
+    ], {
+      env: { ...process.env, ...connectionEnv },
+      stdio: "inherit",
+    });
+    const key = `backups/ascii-shop-${new Date().toISOString().replaceAll(":", "-")}.dump`;
+    await client.send(new PutObjectCommand({
+      Bucket: R2_BUCKET_PRIVATE,
+      Key: key,
+      Body: createReadStream(path),
+      ContentLength: (await stat(path)).size,
+      ContentType: "application/octet-stream",
+    }));
+    console.log(`Backup hochgeladen: ${R2_BUCKET_PRIVATE}/${key}`);
+  } finally {
+    client.destroy();
+    await rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

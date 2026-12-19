@@ -10,7 +10,7 @@ Kunden kaufen fertige, nahtlos loopende ASCII-Wallpaper als digitalen Download, 
 
 ## Produkte
 
-Jede Szene aus `ascii_art` ist ein Produkt. Ein Kauf enthält alle Formate der Szene:
+Jede Szene aus `ascii_art` ist ein Produkt. Jede Szene liegt in diesen Formaten vor:
 
 | Format | Datei | Auflösung |
 |---|---|---|
@@ -23,7 +23,27 @@ Jede Szene aus `ascii_art` ist ein Produkt. Ein Kauf enthält alle Formate der S
 
 Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
 
-Vorhandene Szenen: `aurora`, `campfire`, `underwater`, `waves`, `cologne`, `cologne_day`, `bielefeld`, `nyc`, `fc_koeln`, `arminia`.
+### Pakete
+
+Auf der Produktseite wählt der Kunde ein Paket. Jedes Paket hat einen eigenen Preis; Komplett ist pro Format am günstigsten.
+
+| Paket | Enthält |
+|---|---|
+| Desktop | FHD, 2K und 4K als Video, Standbild 1920x1080 |
+| Handy | Hochformat 1080x1920 als Video und Standbild |
+| Komplett | alle Formate inklusive Quadrat und aller Standbilder |
+
+### Kategorien
+
+Jede Szene gehört zu einer Kategorie. Die Kategorien erscheinen in der Navbar.
+
+| Kategorie | Slug | Szenen |
+|---|---|---|
+| Natur | `nature` | `aurora`, `campfire`, `underwater`, `waves` |
+| Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
+| Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
+
+Weitere Kategorien kommen mit neuen Szenen dazu.
 
 Mögliche Erweiterungen, später zu entscheiden:
 
@@ -33,30 +53,76 @@ Mögliche Erweiterungen, später zu entscheiden:
 
 ## Rechtlicher Hinweis zu den Fußball-Szenen
 
-`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin werden sie nicht verkauft, oder nur ohne Vereinsnamen und Vereinsbezug.
+`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Bald verfügbar“.
 
 ## Empfohlener Stack
 
 | Teil | Wahl | Begründung |
 |---|---|---|
 | Frontend | Next.js (App Router) mit TypeScript | Statische Produktseiten, schnelle Vorschauen, einfaches Hosting |
-| Styling | Tailwind CSS | Passt zum dunklen, monospaced ASCII-Look |
-| Zahlung | Lemon Squeezy oder Paddle (Merchant of Record) | Übernimmt EU-Umsatzsteuer auf digitale Güter (OSS), Rechnungen und Rückerstattungen |
-| Alternative Zahlung | Stripe Checkout | Mehr Kontrolle, aber die Umsatzsteuer muss selbst abgeführt werden |
+| Styling | Tailwind CSS mit den Tokens aus [DESIGN.md](DESIGN.md) | Schlichter weißer Shop, ASCII nur in der Hero |
+| Zahlung | Stripe Checkout mit Stripe Tax | Volle Kontrolle über Checkout und Daten, Stripe Tax berechnet die Umsatzsteuer je Kundenland |
+| ORM | Prisma | Schema, Migrationen und typsicherer Zugriff auf Postgres |
+| Login | Better Auth mit Prisma-Adapter | E-Mail und Passwort, Verifizierung und Passwort-Reset per Resend, Sessions in Postgres |
+| E-Mail | Resend | Einfache API für die Bestellmails mit den Download-Links |
+| Datenbank | PostgreSQL (Docker-Container auf dem Server) | Bestellungen, Kunden-E-Mails und ausgestellte Download-Links |
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
 | Auslieferung | Signierte, zeitlich begrenzte Download-Links | Dateien sind nicht öffentlich abrufbar |
-| Hosting | Vercel oder Cloudflare Pages | Kostenloser Einstieg, automatische Deploys aus GitHub |
+| Hosting | Eigener Server bei Hetzner, Docker-Container | Volle Kontrolle, feste niedrige Kosten |
+| Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` baut ein neues Image, der Server zieht es |
+| DNS und Proxy | Cloudflare | DNS, TLS und Schutz vor dem Server, passt zu R2 |
 
-Die Wahl des Merchant of Record ist die wichtigste Entscheidung: Beim Verkauf digitaler Güter an Privatkunden in der EU gilt die Umsatzsteuer des Kundenlandes. Ein Merchant of Record nimmt einem diese Pflicht ab.
+Stripe ist kein Merchant of Record. Beim Verkauf digitaler Güter an Privatkunden in der EU gilt die Umsatzsteuer des Kundenlandes. Stripe Tax berechnet sie und weist sie aus, abführen muss sie der Shop-Betreiber selbst, in der Regel über das OSS-Verfahren beim Bundeszentralamt für Steuern. Bei Kleinunternehmerregelung und unter 10.000 € EU-Auslandsumsatz pro Jahr gelten Ausnahmen. Das vor dem Launch mit einem Steuerberater klären.
+
+Die Datenbank braucht regelmäßige Backups außerhalb des Servers, zum Beispiel ein täglicher `pg_dump` nach R2.
+
+## Seiten und Navigation
+
+### Navbar (auf allen Seiten)
+
+- Links: Logo, führt zur Startseite.
+- Mitte: Kategorien (Natur, Städte, Fußball, weitere).
+- Rechts: Warenkorb-Symbol mit Anzahl der Positionen, daneben „Anmelden“ und „Registrieren“. Eingeloggt ersetzt ein Konto-Menü die beiden Links (Bestellungen, Kontoeinstellungen, Abmelden).
+- Mobil: Kategorien im Menü hinter einem Burger-Symbol, Warenkorb bleibt sichtbar.
+
+### Routen
+
+| Route | Inhalt |
+|---|---|
+| `/` | Showcase: große animierte Szene als Hero, Bereiche „Neu“ und „Beliebt“, eine Kachel pro Kategorie |
+| `/kategorie/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
+| `/produkt/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop, Handy und Quadrat). Rechts Titel, Beschreibung, Paketauswahl mit Preisen, Button „In den Warenkorb“, Liste der enthaltenen Dateien |
+| `/warenkorb` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
+| `/anmelden`, `/registrieren`, `/passwort-vergessen` | Login über Better Auth |
+| `/konto` | Bestellungen mit Download-Links, neue Links anfordern |
+| `/konto/einstellungen` | Name, E-Mail, Passwort ändern, Konto löschen |
+| `/checkout/erfolg` | Bestätigung mit Download-Links |
+| `/impressum`, `/datenschutz`, `/agb`, `/widerruf` | Rechtliche Seiten |
+
+### Warenkorb und Konto
+
+- Kaufen geht auch ohne Konto (Gastkauf). Die Download-Links kommen dann nur per E-Mail.
+- Der Warenkorb eines Gastes liegt in einem Cookie. Beim Anmelden wird er mit dem Warenkorb des Kontos zusammengeführt.
+- Registriert sich jemand später mit der E-Mail-Adresse eines Gastkaufs, wird die Bestellung nach der E-Mail-Verifizierung dem Konto zugeordnet.
+- Dieselbe Szene im selben Paket kann nur einmal im Warenkorb liegen.
+
+### Datenmodell (Prisma)
+
+- `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
+- `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
+- `Order` (Stripe-Session-ID, E-Mail, optional `User`, Summe, Status), `OrderItem` (Szene, Paket, Preis)
+- `DownloadLink` (Bestellposition, Datei, Ablaufdatum)
+
+Produkte, Pakete und Preise liegen nicht in der Datenbank, sondern in `content/products/`.
 
 ## Ablauf eines Kaufs
 
-1. Kunde öffnet eine Produktseite und sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen).
-2. Kunde klickt auf „Kaufen“ und wird zum Checkout des Zahlungsanbieters weitergeleitet.
+1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), wählt ein Paket und legt es in den Warenkorb.
+2. Im Warenkorb klickt der Kunde auf „Zur Kasse“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus `content/products/` gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
-4. Der Zahlungsanbieter meldet den erfolgreichen Kauf per Webhook an den Shop.
-5. Der Shop erzeugt signierte Download-Links für alle Dateien der Szene und schickt sie per E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
-6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer lassen sich neue Links anfordern.
+4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
+5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
+6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer oder im Konto lassen sich neue Links anfordern.
 
 ## Verbindung zum ascii_art-Repo
 
@@ -72,19 +138,33 @@ Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorh
 
 ```
 ascii_shop/
-├── app/                 # Next.js-Seiten: Start, Produkt, Checkout-Erfolg, Rechtliches
-├── components/          # UI-Bausteine, z. B. Video-Vorschau und Produktkarte
-├── content/products/    # Eine Datei pro Szene mit Name, Preis und Dateien
-├── lib/                 # Zahlung, Webhook-Prüfung, signierte Links
+├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
+│   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
+├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte, Paketauswahl
+├── content/products/    # Eine Datei pro Szene mit Name, Kategorie, Paketen, Preisen und Dateien
+├── emails/              # Mailvorlagen (React Email)
+├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
+├── prisma/              # Schema und Migrationen
 ├── scripts/             # Asset-Sync und Erzeugung der Vorschauen
 ├── public/              # Logo, Favicon, statische Bilder
+├── DESIGN.md            # Design-System: Farben, Schrift, Komponenten, Hero
 └── README.md
 ```
+
+## Lokale Entwicklung
+
+Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (PostgreSQL) und `app`.
+
+- Nur die Datenbank starten und die App mit Hot Reload: `docker compose up -d db`, dann `npx prisma migrate dev` und `npm run dev`.
+- Alles in Docker wie in Produktion: `docker compose up --build`.
+- Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
+
+Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
 
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
-- Datenschutzerklärung (Zahlungsanbieter, Hosting, E-Mail-Versand, Analytics)
+- Datenschutzerklärung (Stripe, Hetzner, Cloudflare, Resend, Analytics)
 - AGB
 - Widerrufsbelehrung mit dem Hinweis auf das Erlöschen des Widerrufsrechts bei digitalen Inhalten
 - Preisangaben inklusive Umsatzsteuer
@@ -96,29 +176,34 @@ Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formul
 Werden in `.env.local` gesetzt und niemals committet:
 
 ```
-PAYMENT_API_KEY=
-PAYMENT_WEBHOOK_SECRET=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
 R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
-EMAIL_API_KEY=
+RESEND_API_KEY=
+EMAIL_FROM=
 ```
 
 ## Meilensteine
 
-1. Grundgerüst: Next.js-Projekt, Startseite und Produktseiten aus `content/products/`.
-2. Vorschauen: Asset-Sync-Skript, Videos mit Wasserzeichen, Upload nach R2.
-3. Zahlung: Checkout beim Zahlungsanbieter, Webhook, Bestellbestätigung.
-4. Auslieferung: signierte Download-Links, E-Mail-Versand.
-5. Rechtliches: Impressum, Datenschutz, AGB, Widerruf.
-6. Launch: eigene Domain, Testkäufe, erste Szenen live.
+1. Grundgerüst: Next.js-Projekt, Docker mit Postgres, Prisma-Schema, Navbar, Startseite, Kategorie- und Produktseiten aus `content/products/`.
+2. Konto: Registrieren, Anmelden, Passwort-Reset, Kontoeinstellungen mit Better Auth.
+3. Warenkorb und Zahlung: Warenkorb für Gäste und Konten, Stripe Checkout, Webhook, Bestellbestätigung.
+4. Auslieferung: signierte Download-Links, E-Mail-Versand, Downloads im Konto.
+5. Vorschauen: Asset-Sync-Skript, Videos mit Wasserzeichen, Upload nach R2.
+6. Rechtliches: Impressum, Datenschutz, AGB, Widerruf.
+7. Launch: eigene Domain, Testkäufe, erste Szenen live.
 
 ## Offene Entscheidungen
 
-- Zahlungsanbieter: Lemon Squeezy, Paddle oder Stripe
-- Preise pro Szene und für das Bundle
+- Umsatzsteuer: OSS-Registrierung oder Kleinunternehmerregelung
+- Preise pro Paket und für ein späteres Bundle aller Szenen
 - Domain und Shop-Name
 - Ob und wie die Fußball-Szenen verkauft werden dürfen
 - Sprache des Shops: Deutsch, Englisch oder beides

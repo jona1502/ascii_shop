@@ -1,0 +1,44 @@
+{
+  "slug": "bielefeld",
+  "name": "Bielefeld",
+  "description": "Ein Stadtpanorama aus Ostwestfalen.",
+  "category": "cities",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "bielefeld-1920x1080.mp4",
+        "bielefeld-2560x1440.mp4",
+        "bielefeld-3840x2160.mp4",
+        "bielefeld-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "bielefeld.mp4",
+        "bielefeld.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "bielefeld-1920x1080.mp4",
+        "bielefeld-2560x1440.mp4",
+        "bielefeld-3840x2160.mp4",
+        "bielefeld-1920x1080.png",
+        "bielefeld.mp4",
+        "bielefeld.png",
+        "bielefeld-art.mp4",
+        "bielefeld-art.png"
+      ]
+    }
+  ]
+}

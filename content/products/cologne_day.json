@@ -1,0 +1,44 @@
+{
+  "slug": "cologne_day",
+  "name": "Köln bei Tag",
+  "description": "Der Dom und die Stadt am Rhein im Tageslicht.",
+  "category": "cities",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "cologne_day-1920x1080.mp4",
+        "cologne_day-2560x1440.mp4",
+        "cologne_day-3840x2160.mp4",
+        "cologne_day-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "cologne_day.mp4",
+        "cologne_day.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "cologne_day-1920x1080.mp4",
+        "cologne_day-2560x1440.mp4",
+        "cologne_day-3840x2160.mp4",
+        "cologne_day-1920x1080.png",
+        "cologne_day.mp4",
+        "cologne_day.png",
+        "cologne_day-art.mp4",
+        "cologne_day-art.png"
+      ]
+    }
+  ]
+}

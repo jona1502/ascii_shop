@@ -1,0 +1,44 @@
+{
+  "slug": "nyc",
+  "name": "New York",
+  "description": "Manhattans Hochhäuser als dichtes Raster aus Zeichen.",
+  "category": "cities",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "nyc-1920x1080.mp4",
+        "nyc-2560x1440.mp4",
+        "nyc-3840x2160.mp4",
+        "nyc-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "nyc.mp4",
+        "nyc.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "nyc-1920x1080.mp4",
+        "nyc-2560x1440.mp4",
+        "nyc-3840x2160.mp4",
+        "nyc-1920x1080.png",
+        "nyc.mp4",
+        "nyc.png",
+        "nyc-art.mp4",
+        "nyc-art.png"
+      ]
+    }
+  ]
+}

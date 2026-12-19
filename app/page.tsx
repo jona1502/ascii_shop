@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { Hero } from "@/components/hero";
+import { Preview } from "@/components/preview";
+import { getPreviewSources } from "@/components/preview-source";
+import { ProductCard } from "@/components/product-card";
+import { getProduct } from "@/lib/products";
+import { categories, type Category } from "@/lib/types";
+
+const categoryScenes = {
+  nature: "aurora",
+  cities: "cologne_day",
+  football: "arminia",
+} satisfies Record<Category, string>;
+
+const steps = [
+  [
+    "Szene wählen",
+    "Entdecke die Wallpaper in den Vorschauen und finde dein Motiv.",
+  ],
+  [
+    "Paket kaufen",
+    "Wähle die Formate für deinen Desktop, dein Handy oder beide Geräte.",
+  ],
+  [
+    "Sofort herunterladen",
+    "Nach der Zahlung bekommst du die Download-Links per E-Mail.",
+  ],
+] as const;
+
+function ProductSection({
+  id,
+  title,
+  slugs,
+}: {
+  id: string;
+  title: string;
+  slugs: string[];
+}) {
+  const products = slugs
+    .map(getProduct)
+    .filter((product) => product !== undefined);
+  return (
+    <section id={id} className="shop-section" aria-labelledby={id + "-title"}>
+      <h2 id={id + "-title"}>{title}</h2>
+      <div className="shop-card-grid">
+        {products.map((product) => (
+          <ProductCard key={product.slug} product={product} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  return (
+    <main>
+      <Hero />
+      <div className="wrap shop-home">
+        <ProductSection
+          id="neu"
+          title="Neu"
+          slugs={["aurora", "cologne_day", "underwater", "nyc", "bielefeld"]}
+        />
+        <section className="shop-section" aria-labelledby="kategorien">
+          <h2 id="kategorien">Kategorien</h2>
+          <div className="shop-category-grid">
+            {(Object.keys(categories) as Category[]).map((category) => {
+              const scene = categoryScenes[category];
+              return (
+                <Link
+                  key={category}
+                  href={`/kategorie/${category}`}
+                  className="shop-category-card"
+                >
+                  <Preview
+                    slug={scene}
+                    src={getPreviewSources(scene).desktop}
+                  />
+                  <span>{categories[category]}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+        <section className="shop-section" aria-labelledby="ablauf">
+          <h2 id="ablauf">So funktioniert’s</h2>
+          <ol className="shop-steps">
+            {steps.map(([title, detail], index) => (
+              <li key={title}>
+                <span aria-hidden="true">{index + 1}</span>
+                <h3>{title}</h3>
+                <p>{detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <ProductSection
+          id="beliebt"
+          title="Beliebt"
+          slugs={["campfire", "nyc", "cologne", "aurora", "underwater"]}
+        />
+      </div>
+    </main>
+  );
+}

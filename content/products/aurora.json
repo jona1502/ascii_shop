@@ -1,0 +1,44 @@
+{
+  "slug": "aurora",
+  "name": "Nordlicht",
+  "description": "Grüne Lichtbänder wandern über den Nachthimmel.",
+  "category": "nature",
+  "available": true,
+  "packages": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "price": 499,
+      "files": [
+        "aurora-1920x1080.mp4",
+        "aurora-2560x1440.mp4",
+        "aurora-3840x2160.mp4",
+        "aurora-1920x1080.png"
+      ]
+    },
+    {
+      "id": "handy",
+      "name": "Handy",
+      "price": 299,
+      "files": [
+        "aurora.mp4",
+        "aurora.png"
+      ]
+    },
+    {
+      "id": "komplett",
+      "name": "Komplett",
+      "price": 699,
+      "files": [
+        "aurora-1920x1080.mp4",
+        "aurora-2560x1440.mp4",
+        "aurora-3840x2160.mp4",
+        "aurora-1920x1080.png",
+        "aurora.mp4",
+        "aurora.png",
+        "aurora-art.mp4",
+        "aurora-art.png"
+      ]
+    }
+  ]
+}
