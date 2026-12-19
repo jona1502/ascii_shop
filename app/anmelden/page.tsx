@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/auth-shell";
 import { Toast } from "@/components/toast";
 import { AuthForm } from "./auth-form";
 import { getSession } from "@/lib/auth";
@@ -18,8 +19,7 @@ export default async function SignInPage({
   const verified = bestaetigt === "1" && !error;
 
   return (
-    <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
-      <h1>Anmelden</h1>
+    <AuthShell title="Anmelden" subtitle="Willkommen zurück.">
       {error && (
         <p role="alert" className="text-sm text-danger">
           Der Bestätigungslink ist ungültig oder abgelaufen.
@@ -35,6 +35,6 @@ export default async function SignInPage({
         }
       />
       <AuthForm mode="login" />
-    </main>
+    </AuthShell>
   );
 }
