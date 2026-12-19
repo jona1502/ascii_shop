@@ -11,9 +11,9 @@ import { AsciiCity } from "@/components/ascii-city";
  * legal link row, so the page does not scroll.
  */
 const legalLinks = [
-  ["impressum", "Impressum"],
-  ["datenschutz", "Datenschutz"],
-  ["agb", "AGB"],
+  ["imprint", "Imprint"],
+  ["privacy", "Privacy"],
+  ["terms", "Terms"],
 ] as const;
 
 export function AuthShell({

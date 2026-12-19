@@ -51,7 +51,7 @@ export function Navbar({
   }
 
   const categoryLinks = Object.entries(categories).map(([slug, name]) => {
-    const href = `/kategorie/${slug}`;
+    const href = `/category/${slug}`;
     return (
       <Link
         key={slug}
@@ -71,10 +71,10 @@ export function Navbar({
           Admin
         </Link>
       )}
-      <Link href="/konto" onClick={closeMenus}>
+      <Link href="/account" onClick={closeMenus}>
         Bestellungen
       </Link>
-      <Link href="/konto/einstellungen" onClick={closeMenus}>
+      <Link href="/account/settings" onClick={closeMenus}>
         Kontoeinstellungen
       </Link>
       <button type="button" onClick={signOut}>
@@ -92,7 +92,7 @@ export function Navbar({
         <div className="shop-nav-actions">
           <Link
             className="shop-cart"
-            href="/warenkorb"
+            href="/cart"
             aria-label={`Warenkorb mit ${count} Positionen`}
           >
             <svg
@@ -123,8 +123,8 @@ export function Navbar({
               </details>
             ) : (
               <>
-                <Link href="/anmelden">Anmelden</Link>
-                <Link className="btn-secondary" href="/registrieren">
+                <Link href="/sign-in">Anmelden</Link>
+                <Link className="btn-secondary" href="/sign-up">
                   Registrieren
                 </Link>
               </>
@@ -152,10 +152,10 @@ export function Navbar({
                 accountLinks
               ) : (
                 <>
-                  <Link href="/anmelden" onClick={closeMenus}>
+                  <Link href="/sign-in" onClick={closeMenus}>
                     Anmelden
                   </Link>
-                  <Link href="/registrieren" onClick={closeMenus}>
+                  <Link href="/sign-up" onClick={closeMenus}>
                     Registrieren
                   </Link>
                 </>

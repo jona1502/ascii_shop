@@ -8,7 +8,7 @@ import { priceText } from "./price-text";
 export function ProductCard({ product }: { product: Product }) {
   const minPrice = Math.min(...product.packages.map((option) => option.price));
   return (
-    <Link className="shop-card" href={`/produkt/${product.slug}`}>
+    <Link className="shop-card" href={`/product/${product.slug}`}>
       <Preview
         slug={product.slug}
         src={getPreviewSources(product.slug).desktop}

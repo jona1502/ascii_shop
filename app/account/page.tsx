@@ -22,7 +22,7 @@ const statusLabels = {
 
 export default async function AccountPage() {
   const session = await getSession();
-  if (!session?.user.emailVerified) redirect("/anmelden");
+  if (!session?.user.emailVerified) redirect("/sign-in");
 
   const orders = await prisma.order.findMany({
     where: { userId: session.user.id },
@@ -34,7 +34,7 @@ export default async function AccountPage() {
     <main className="wrap space-y-8 py-12 md:py-24">
       <header className="flex flex-wrap items-baseline justify-between gap-4">
         <h1>Bestellungen</h1>
-        <Link href="/konto/einstellungen" className="btn-secondary">
+        <Link href="/account/settings" className="btn-secondary">
           Kontoeinstellungen
         </Link>
       </header>

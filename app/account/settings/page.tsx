@@ -9,12 +9,12 @@ export default async function SettingsPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const session = await getSession();
-  if (!session?.user.emailVerified) redirect("/anmelden");
+  if (!session?.user.emailVerified) redirect("/sign-in");
   const { error } = await searchParams;
 
   return (
     <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
-      <Link href="/konto" className="underline">
+      <Link href="/account" className="underline">
         Zu den Bestellungen
       </Link>
       <h1>Kontoeinstellungen</h1>

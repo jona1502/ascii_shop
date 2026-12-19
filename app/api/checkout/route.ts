@@ -61,8 +61,8 @@ export async function POST(request: Request) {
       allowed_payment_method_types: ["card"],
       automatic_tax: { enabled: true },
       billing_address_collection: "required",
-      success_url: `${shopOrigin}/checkout/erfolg?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${shopOrigin}/warenkorb`,
+      success_url: `${shopOrigin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${shopOrigin}/cart`,
       ...(account?.user.emailVerified
         ? { customer_email: account.user.email }
         : {}),

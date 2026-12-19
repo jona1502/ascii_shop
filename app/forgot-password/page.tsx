@@ -1,5 +1,5 @@
 import { AuthShell } from "@/components/auth-shell";
-import { AuthForm } from "@/app/anmelden/auth-form";
+import { AuthForm } from "@/app/sign-in/auth-form";
 
 export default async function ResetPasswordPage({
   searchParams,

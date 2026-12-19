@@ -13,7 +13,7 @@ async function finishLogin() {
   await fetch("/api/cart/merge", { method: "POST" }).catch(() => undefined);
   // Reload the shared layout with the new session and merged cart.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/konto");
+  window.location.assign("/account");
 }
 
 export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
@@ -37,7 +37,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
     }
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
-    const callbackURL = "/anmelden?bestaetigt=1";
+    const callbackURL = "/sign-in?verified=1";
     setBusy(true);
     setMessage("");
     setFailure("");
@@ -88,7 +88,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       } else if (request) {
         const { error } = await authClient.requestPasswordReset({
           email,
-          redirectTo: "/passwort-vergessen",
+          redirectTo: "/forgot-password",
         });
         if (error)
           setFailure(
@@ -107,7 +107,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           setFailure(
             "Das Passwort konnte nicht geändert werden. Fordere gegebenenfalls einen neuen Link an.",
           );
-        else router.replace("/anmelden?passwort=1");
+        else router.replace("/sign-in?password=1");
       }
     } catch {
       setFailure(
@@ -185,7 +185,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       )}
       <Toast message={message} />
       {login && (
-        <Link className="block text-sm" href="/passwort-vergessen">
+        <Link className="block text-sm" href="/forgot-password">
           Passwort vergessen?
         </Link>
       )}

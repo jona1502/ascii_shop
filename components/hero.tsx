@@ -177,7 +177,7 @@ export function Hero() {
         <Link href="#neu" className="btn max-sm:px-4">
           Shop ansehen
         </Link>
-        <Link href="/produkt/aurora" className="btn-secondary max-sm:px-4">
+        <Link href="/product/aurora" className="btn-secondary max-sm:px-4">
           Neu: Aurora
         </Link>
       </div>

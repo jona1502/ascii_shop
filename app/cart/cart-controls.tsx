@@ -97,7 +97,7 @@ export function CartControls({
               </div>
               <div className="min-w-0">
                 <Link
-                  href={`/produkt/${item.scene}`}
+                  href={`/product/${item.scene}`}
                   className="break-words font-medium"
                 >
                   {item.title}
@@ -158,7 +158,7 @@ export function CartControls({
           </span>
         </label>
         <Link
-          href="/widerruf"
+          href="/withdrawal"
           className="w-fit text-sm text-ink underline underline-offset-4"
         >
           Widerrufsbelehrung

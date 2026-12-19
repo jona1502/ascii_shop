@@ -61,7 +61,7 @@ export default async function CheckoutSuccessPage({
               </p>
               <Link
                 className="btn-secondary"
-                href={`/checkout/erfolg?session_id=${encodeURIComponent(sessionId)}`}
+                href={`/checkout/success?session_id=${encodeURIComponent(sessionId)}`}
               >
                 Status aktualisieren
               </Link>

@@ -69,7 +69,7 @@ export default function Home() {
               return (
                 <Link
                   key={category}
-                  href={`/kategorie/${category}`}
+                  href={`/category/${category}`}
                   className="shop-category-card"
                 >
                   <Preview

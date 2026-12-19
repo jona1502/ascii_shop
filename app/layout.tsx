@@ -19,10 +19,10 @@ export const metadata: Metadata = {
 };
 
 const legalPages = {
-  impressum: "Impressum",
-  datenschutz: "Datenschutz",
-  agb: "AGB",
-  widerruf: "Widerruf",
+  imprint: "Imprint",
+  privacy: "Privacy",
+  terms: "Terms",
+  withdrawal: "Withdrawal",
 };
 
 export default async function RootLayout({

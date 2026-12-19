@@ -78,7 +78,7 @@ export function ProductDetail({
       <section className="shop-product-info">
         <Link
           className="shop-muted shop-product-category"
-          href={`/kategorie/${product.category}`}
+          href={`/category/${product.category}`}
         >
           {categories[product.category]}
         </Link>

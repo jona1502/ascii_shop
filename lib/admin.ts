@@ -78,7 +78,7 @@ export function isAdmin(user: { role?: string | null } | undefined | null) {
 /** For admin pages: guests go to sign-in, signed-in non-admins get a 404. */
 export async function requireAdmin() {
   const session = await getSession();
-  if (!session) redirect("/anmelden");
+  if (!session) redirect("/sign-in");
   if (!isAdmin(session.user)) notFound();
   return session;
 }

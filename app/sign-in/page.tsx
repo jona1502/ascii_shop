@@ -8,15 +8,15 @@ export default async function SignInPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    bestaetigt?: string;
-    passwort?: string;
+    verified?: string;
+    password?: string;
     error?: string;
   }>;
 }) {
-  const { bestaetigt, passwort, error } = await searchParams;
+  const { verified: verifiedParam, password, error } = await searchParams;
   const session = await getSession();
-  if (session?.user.emailVerified) redirect("/konto");
-  const verified = bestaetigt === "1" && !error;
+  if (session?.user.emailVerified) redirect("/account");
+  const verified = verifiedParam === "1" && !error;
 
   return (
     <AuthShell title="Anmelden" subtitle="Willkommen zurück.">
@@ -29,7 +29,7 @@ export default async function SignInPage({
         message={
           verified
             ? "Deine E-Mail-Adresse wurde bestätigt."
-            : passwort === "1"
+            : password === "1"
               ? "Dein neues Passwort wurde gespeichert."
               : ""
         }

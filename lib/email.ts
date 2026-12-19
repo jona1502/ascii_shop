@@ -51,7 +51,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
   });
   const origin = process.env.BETTER_AUTH_URL;
   if (!origin) throw new Error("BETTER_AUTH_URL fehlt.");
-  const renewUrl = new URL("/checkout/erfolg", origin).toString();
+  const renewUrl = new URL("/checkout/success", origin).toString();
   const links = await createSignedLinks(orderId, !renewed);
   const subject = renewed
     ? "Neue Download-Links für deine Bestellung"

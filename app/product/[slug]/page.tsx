@@ -25,7 +25,7 @@ export default async function ProductPage(props: Props) {
       <nav className="shop-breadcrumb" aria-label="Brotkrumennavigation">
         <Link href="/">Startseite</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/kategorie/${product.category}`}>
+        <Link href={`/category/${product.category}`}>
           {categories[product.category]}
         </Link>
         <span aria-hidden="true">/</span>

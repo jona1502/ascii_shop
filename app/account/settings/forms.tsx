@@ -110,7 +110,7 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
         onSave={async (form) => {
           const { error } = await authClient.changeEmail({
             newEmail: String(form.get("email")).trim(),
-            callbackURL: "/konto/einstellungen",
+            callbackURL: "/account/settings",
           });
           return feedback(
             error,
