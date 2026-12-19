@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "nyc.mp4",
-        "nyc.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "nyc-2560x1440.mp4",
         "nyc-3840x2160.mp4",
         "nyc-1920x1080.png",
-        "nyc.mp4",
-        "nyc.png",
         "nyc-art.mp4",
         "nyc-art.png"
       ]

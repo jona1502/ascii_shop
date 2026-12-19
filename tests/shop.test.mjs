@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 
 const directory = new URL("../content/products/", import.meta.url);
 const scenes = (await readdir(directory)).filter((f) => f.endsWith(".json"));
-test("Every scene contains all formats in the matching packages", async () => {
+test("Every scene sells only the desktop and complete packages", async () => {
   for (const filename of scenes) {
     const product = JSON.parse(
       await readFile(new URL(filename, directory), "utf8"),
@@ -19,9 +19,15 @@ test("Every scene contains all formats in the matching packages", async () => {
       "-3840x2160.mp4",
       "-1920x1080.png",
     ];
-    const handy = [".mp4", ".png"];
-    const komplett = [...desktop, ...handy, "-art.mp4", "-art.png"];
-    for (const [id, suffixes] of Object.entries({ desktop, handy, komplett })) {
+    const komplett = [...desktop, "-art.mp4", "-art.png"];
+    assert.deepEqual(product.packages.map((p) => p.id).sort(), [
+      "desktop",
+      "komplett",
+    ]);
+    for (const { files } of product.packages)
+      for (const portrait of [s + ".mp4", s + ".png"])
+        assert.ok(!files.includes(portrait), s + " contains " + portrait);
+    for (const [id, suffixes] of Object.entries({ desktop, komplett })) {
       const matches = product.packages.filter((p) => p.id === id);
       assert.equal(matches.length, 1, s + " / " + id);
       assert.deepEqual(

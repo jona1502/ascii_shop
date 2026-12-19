@@ -22,15 +22,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "cologne.mp4",
-        "cologne.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -39,8 +30,6 @@
         "cologne-2560x1440.mp4",
         "cologne-3840x2160.mp4",
         "cologne-1920x1080.png",
-        "cologne.mp4",
-        "cologne.png",
         "cologne-art.mp4",
         "cologne-art.png"
       ]

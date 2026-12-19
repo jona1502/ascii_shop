@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s · ASCII Shop",
   },
   description:
-    "Animated ASCII wallpapers for desktop and mobile. As seamless video loops and still images.",
+    "Animated ASCII wallpapers for your desktop. As seamless video loops and still images.",
 };
 
 const legalPages = {

@@ -18,15 +18,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "cologne_day.mp4",
-        "cologne_day.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -35,8 +26,6 @@
         "cologne_day-2560x1440.mp4",
         "cologne_day-3840x2160.mp4",
         "cologne_day-1920x1080.png",
-        "cologne_day.mp4",
-        "cologne_day.png",
         "cologne_day-art.mp4",
         "cologne_day-art.png"
       ]

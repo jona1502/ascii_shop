@@ -302,12 +302,6 @@
   align-items: start;
 }
 
-.shop-product-media .shop-preview-handy {
-  width: min(100%, 360px);
-  aspect-ratio: 9 / 16;
-  margin-inline: auto;
-}
-
 .shop-product-media .shop-preview-quadrat {
   width: min(100%, 640px);
   aspect-ratio: 1;

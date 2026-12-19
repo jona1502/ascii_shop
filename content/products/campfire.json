@@ -17,15 +17,6 @@
       ]
     },
     {
-      "id": "handy",
-      "name": "Mobile",
-      "price": 299,
-      "files": [
-        "campfire.mp4",
-        "campfire.png"
-      ]
-    },
-    {
       "id": "komplett",
       "name": "Complete",
       "price": 699,
@@ -34,8 +25,6 @@
         "campfire-2560x1440.mp4",
         "campfire-3840x2160.mp4",
         "campfire-1920x1080.png",
-        "campfire.mp4",
-        "campfire.png",
         "campfire-art.mp4",
         "campfire-art.png"
       ]

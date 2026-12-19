@@ -1,6 +1,5 @@
 export const previewFormats = {
   desktop: "Desktop",
-  handy: "Mobile",
   quadrat: "Square",
 } as const;
 
@@ -13,7 +12,6 @@ export function getPreviewSources(
   const root = base || "/previews";
   return {
     desktop: `${root}/${slug}/desktop.mp4`,
-    handy: `${root}/${slug}/handy.mp4`,
     quadrat: `${root}/${slug}/quadrat.mp4`,
   };
 }
