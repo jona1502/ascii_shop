@@ -2,24 +2,37 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetail } from "@/components/product-detail";
 import { getPreviewSources } from "@/components/preview-source";
-import { getProduct } from "@/lib/products";
+import { getProduct, getVariants } from "@/lib/products";
 import { categories } from "@/lib/types";
+import { pickVariant } from "@/lib/variants";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ variant?: string | string[] }>;
+};
 
-async function resolveProduct({ params }: Props) {
+async function resolveProduct({ params, searchParams }: Props) {
   const product = getProduct((await params).slug);
   if (!product) notFound();
-  return product;
+  const variants = getVariants(product);
+  const requested = (await searchParams).variant;
+  const selected = variants.length
+    ? pickVariant(variants, Array.isArray(requested) ? requested[0] : requested)
+    : undefined;
+  return { product, variants, selected };
 }
 
 export async function generateMetadata(props: Props) {
-  const product = await resolveProduct(props);
-  return { title: product.name, description: product.description };
+  const { product, selected } = await resolveProduct(props);
+  const shown = selected?.product ?? product;
+  return { title: shown.name, description: shown.description };
 }
 
 export default async function ProductPage(props: Props) {
-  const product = await resolveProduct(props);
+  const { product, variants, selected } = await resolveProduct(props);
+  const scenes = variants.length
+    ? variants.map((entry) => entry.product)
+    : [product];
   return (
     <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
@@ -29,12 +42,16 @@ export default async function ProductPage(props: Props) {
           {categories[product.category]}
         </Link>
         <span aria-hidden="true">/</span>
-        <span>{product.name}</span>
+        <span>{product.groupName ?? product.name}</span>
       </nav>
       <ProductDetail
         key={product.slug}
         product={product}
-        sources={getPreviewSources(product.slug)}
+        variants={variants}
+        initialVariant={selected?.param}
+        sources={Object.fromEntries(
+          scenes.map(({ slug }) => [slug, getPreviewSources(slug)]),
+        )}
       />
     </main>
   );

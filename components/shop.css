@@ -322,6 +322,11 @@
   margin: 16px auto 0;
 }
 
+.shop-formats.shop-variants {
+  justify-content: flex-start;
+  margin: 0;
+}
+
 .shop-formats label span {
   display: grid;
   place-items: center;
