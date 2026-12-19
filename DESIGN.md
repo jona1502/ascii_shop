@@ -103,7 +103,7 @@ Keine weitere Farbe in der Oberfläche.
 
 ### Produktkarte
 
-- Keine Rahmen. Vorschau im Format 16:9 mit Radius `md`, darunter Name (16px, 500) und „from €9.00“ (14px, `ink-mute`).
+- Keine Rahmen. Vorschau im Format 16:9 mit Radius `md`, darunter Name (16px, 500) und „€3.00“ (14px, `ink-mute`).
 - Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video.
 - Hover: Name unterstrichen. Kein Schatten, keine Vergrößerung.
 
@@ -112,8 +112,8 @@ Keine weitere Farbe in der Oberfläche.
 Zwei Spalten ab 1024px, darunter gestapelt.
 
 - **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift.
-- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketauswahl, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
-- **Paketauswahl:** drei Optionen untereinander als Karten mit Rahmen `line`, Radius `sm`. Jede Karte zeigt Paketname, Inhalt in `ink-mute` und Preis rechts. Gewählt: Rahmen 2px `ink`. Technisch eine Radio-Gruppe, per Tastatur bedienbar.
+- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketname mit Inhalt, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
+- **Paket:** keine Auswahl, ein Kasten mit Rahmen `line`, Radius `sm`. Er zeigt den Namen „Wallpaper pack“ und den Inhalt in `ink-mute`. Der Preis „€3.00 incl. VAT“ steht darunter beim Button.
 - **Dateiliste:** in JetBrains Mono, 13px, als Baum:
 
 ```

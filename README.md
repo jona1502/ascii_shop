@@ -24,14 +24,13 @@ Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
 
 ### Pakete
 
-Auf der Produktseite wählt der Kunde ein Paket. Jedes Paket hat einen eigenen Preis; Komplett ist pro Format am günstigsten.
+Jede Szene wird als genau ein Paket verkauft, dem „Wallpaper pack“ (Paket-ID `komplett`), für 3,00 € inklusive Umsatzsteuer. Eine Paketauswahl gibt es nicht.
 
 Hochformat (1080x1920) wird nicht verkauft. Die Hochformat-Videos entstehen nur für eigene Social-Media-Beiträge.
 
-| Paket | Enthält |
-|---|---|
-| Desktop | FHD, 2K und 4K als Video, Standbild 1920x1080 |
-| Komplett | alle Desktop-Formate plus Quadrat (`<szene>-art.mp4` und `-art.png`) |
+| Paket | Preis | Enthält |
+|---|---|---|
+| Wallpaper pack (`komplett`) | 3,00 € | FHD, 2K und 4K als Video, Standbild 1920x1080, Quadrat (`<szene>-art.mp4` und `-art.png`) |
 
 ### Kategorien
 
@@ -93,7 +92,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 |---|---|
 | `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketauswahl mit Preisen, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
@@ -119,7 +118,7 @@ Produkte, Pakete und Preise liegen nicht in der Datenbank, sondern in `content/p
 
 ## Ablauf eines Kaufs
 
-1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), wählt ein Paket und legt es in den Warenkorb.
+1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
 2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus `content/products/` gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
@@ -142,7 +141,7 @@ Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorh
 ascii_shop/
 ├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
 │   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
-├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte, Paketauswahl
+├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte
 ├── content/products/    # Eine Datei pro Szene mit Name, Kategorie, Paketen, Preisen und Dateien
 ├── emails/              # Mailvorlagen (React Email)
 ├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
@@ -209,7 +208,7 @@ ADMIN_PASSWORD=
 ## Offene Entscheidungen
 
 - Umsatzsteuer: OSS-Registrierung oder Kleinunternehmerregelung
-- Preise pro Paket und für ein späteres Bundle aller Szenen
+- Preis für ein späteres Bundle aller Szenen
 - Domain und Shop-Name
 - Ob und wie die Fußball-Szenen verkauft werden dürfen
 - Analytics: keine, Plausible oder ähnlich datenschutzfreundlich
