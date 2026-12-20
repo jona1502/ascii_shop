@@ -40,7 +40,6 @@ test(
     for (const product of imported.products) {
       assert.equal(product.price, 300, product.slug);
       assert.equal(product.currency, "eur", product.slug);
-      assert.equal(product.featured, false, product.slug);
       assert.equal(product.files.length, 6, product.slug);
     }
     const aurora = scenes[0];
@@ -197,7 +196,6 @@ test("order.json lists every scene file exactly once", async () => {
 
 test(
   "Import carries the featured flag; the shipped scenes keep today's Popular list",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const imported = importCatalog(scenes, categoryNames);
@@ -216,7 +214,6 @@ test(
 
 test(
   "The featured defaults migration lists exactly the featured scenes",
-  { todo: true },
   async () => {
     const { readFileSync } = await import("node:fs");
     const sql = readFileSync(
