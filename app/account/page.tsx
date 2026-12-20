@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { statusLabels } from "@/lib/order-status";
-import { getProduct } from "@/lib/products";
+import { getProductsAnyStatus } from "@/lib/catalog";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
 
@@ -25,6 +25,10 @@ export default async function AccountPage() {
     orderBy: { createdAt: "desc" },
     include: { items: true },
   });
+  // Archived scenes keep their names in old orders.
+  const products = await getProductsAnyStatus(
+    orders.flatMap((order) => order.items.map((item) => item.scene)),
+  );
 
   return (
     <main className="wrap space-y-8 py-12 md:py-24">
@@ -57,7 +61,7 @@ export default async function AccountPage() {
               </p>
               <ul className="space-y-1">
                 {order.items.map((item) => {
-                  const product = getProduct(item.scene);
+                  const product = products.get(item.scene);
                   const pack = product?.packages.find(
                     (entry) => entry.id === item.package,
                   );

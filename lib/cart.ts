@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { getSession } from "./auth";
 import { prisma } from "./db";
-import { getProduct } from "./products";
+import { getCatalog } from "./catalog";
+import { resolveEntries } from "./catalog-rules";
 import type { Prisma } from "@prisma/client";
 import type { CartEntry } from "./types";
 
@@ -26,13 +27,19 @@ export function parseCartEntry(value: unknown): CartEntry | null {
   return { scene: value.scene, package: value.package };
 }
 
-export function resolveCartEntry(entry: CartEntry) {
-  const product = getProduct(entry.scene);
-  const plan = product?.packages.find(
-    (candidate) => candidate.id === entry.package,
-  );
-  if (!product?.available || !plan) return null;
-  return { entry, product, plan };
+/**
+ * Resolves entries in order against one catalog load (React's `cache` does
+ * not dedupe in route handlers). An entry is null unless its scene is LIVE
+ * and its pack is sellable: coming soon, draft and archived scenes do not
+ * resolve, nor do packs without files or a positive price.
+ */
+export async function resolveCartEntries(entries: readonly CartEntry[]) {
+  if (!entries.length) return [];
+  return resolveEntries(await getCatalog(), entries);
+}
+
+export async function resolveCartEntry(entry: CartEntry) {
+  return (await resolveCartEntries([entry]))[0];
 }
 
 function unique(entries: CartEntry[]) {
@@ -115,7 +122,8 @@ async function ensureCart(tx: Prisma.TransactionClient, userId: string) {
 export async function mergeGuestCart() {
   const [session, guest] = await Promise.all([getSession(), readGuestCart()]);
   if (!session || !guest.length) return;
-  const available = guest.filter(resolveCartEntry);
+  const resolved = await resolveCartEntries(guest);
+  const available = guest.filter((_, index) => resolved[index]);
   await prisma.$transaction(async (tx) => {
     const cart = await ensureCart(tx, session.user.id);
     if (available.length) {
@@ -129,7 +137,7 @@ export async function mergeGuestCart() {
 }
 
 export async function addToCart(entry: CartEntry) {
-  if (!resolveCartEntry(entry))
+  if (!(await resolveCartEntry(entry)))
     throw new CartError("This package is not available.");
   const session = await getSession();
   if (session) {

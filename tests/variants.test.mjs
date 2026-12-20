@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
+import { asDbRows } from "./helpers/db-rows.mjs";
 import {
   listingProducts,
   getVariantGroup,
@@ -9,7 +10,7 @@ import {
 } from "../lib/variants.ts";
 
 const directory = new URL("../content/products/", import.meta.url);
-const files = (await readdir(directory)).filter((f) => f.endsWith(".json"));
+const files = (await readdir(directory)).filter((f) => f.endsWith(".json") && f !== "order.json");
 const catalog = await Promise.all(
   files.map(async (f) =>
     JSON.parse(await readFile(new URL(f, directory), "utf8")),
@@ -77,4 +78,24 @@ test("The variant query parameter selects a variant and defaults to night", () =
   assert.equal(pickVariant(group, "night").product.slug, "cologne");
   assert.equal(pickVariant(group, undefined).product.slug, "cologne");
   assert.equal(pickVariant(group, "bogus").product.slug, "cologne");
+});
+
+test("Variant helpers give the same result on products mapped from database rows", async () => {
+  const { importCatalog } = await import("../lib/catalog-import.ts");
+  const { buildProducts } = await import("../lib/catalog-map.ts");
+  const names = { nature: "Nature", cities: "Cities", football: "Football" };
+  const mapped = buildProducts(asDbRows(importCatalog(catalog, names)));
+  assert.deepEqual(
+    listingProducts(mapped).map((p) => p.slug),
+    listingProducts(catalog).map((p) => p.slug),
+  );
+  const group = getVariantGroup(mapped, mapped.find((p) => p.slug === "cologne"));
+  assert.deepEqual(
+    group.map((v) => [v.product.slug, v.param]),
+    [
+      ["cologne", "night"],
+      ["cologne_day", "day"],
+    ],
+  );
+  assert.equal(pickVariant(group, "day").product.slug, "cologne_day");
 });

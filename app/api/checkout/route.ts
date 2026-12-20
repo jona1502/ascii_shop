@@ -4,7 +4,7 @@ import {
   getCart,
   isShopOrigin,
   mergeGuestCart,
-  resolveCartEntry,
+  resolveCartEntries,
 } from "@/lib/cart";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 
@@ -34,7 +34,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const items = entries.map(resolveCartEntry).filter((item) => item !== null);
+  const items = (await resolveCartEntries(entries)).filter(
+    (item) => item !== null,
+  );
   if (items.length !== entries.length) {
     return Response.json(
       { error: "Please remove unavailable packages from your cart." },

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
 import { statusLabels } from "@/lib/order-status";
+import { MAX_REPORT_ORDERS, summarize, type Group } from "@/lib/report";
+import { loadReportOrders } from "@/lib/report-data";
+import { parsePeriod } from "@/lib/report-period";
 import { priceText } from "@/components/price-text";
 
 export const metadata: Metadata = {
@@ -15,24 +19,95 @@ const date = new Intl.DateTimeFormat("en-US", {
   timeZone: "Europe/Berlin",
 });
 
-export default async function AdminPage() {
+const countryNames = new Intl.DisplayNames("en", { type: "region" });
+
+function countryLabel(code: string | null) {
+  if (!code) return "Unknown";
+  try {
+    return `${countryNames.of(code) ?? code} (${code})`;
+  } catch {
+    return code;
+  }
+}
+
+function rateLabel(rate: number | null) {
+  return rate === null ? "Unknown" : `${rate}%`;
+}
+
+function GroupTable<K>({
+  title,
+  firstColumn,
+  rows,
+  label,
+}: {
+  title: string;
+  firstColumn: string;
+  rows: Group<K>[];
+  label: (key: K) => string;
+}) {
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="text-ink-mute">No orders in this period.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-line text-ink-mute">
+              <tr>
+                <th className="py-2 pr-4 font-medium">{firstColumn}</th>
+                <th className="py-2 pr-4 text-right font-medium">Orders</th>
+                <th className="py-2 pr-4 text-right font-medium">Net</th>
+                <th className="py-2 pr-4 text-right font-medium">Tax</th>
+                <th className="py-2 text-right font-medium">Gross</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={String(row.key)} className="border-b border-line">
+                  <td className="py-3 pr-4">{label(row.key)}</td>
+                  <td className="py-3 pr-4 text-right tabular-nums">{row.count}</td>
+                  <td className="py-3 pr-4 text-right tabular-nums">{priceText(row.net)}</td>
+                  <td className="py-3 pr-4 text-right tabular-nums">{priceText(row.tax)}</td>
+                  <td className="py-3 text-right tabular-nums">{priceText(row.gross)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>;
+}) {
   await requireAdmin();
 
-  const [users, paid, revenue, orders] = await Promise.all([
-    prisma.user.count({ where: { role: "user" } }),
-    prisma.order.count({ where: { status: "PAID" } }),
-    prisma.order.aggregate({ where: { status: "PAID" }, _sum: { total: true } }),
+  const period = parsePeriod(await searchParams);
+  const [{ orders: periodOrders, tooLarge }, orders, customers] = await Promise.all([
+    loadReportOrders(period),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
       include: { items: true },
     }),
+    prisma.user.count({ where: { role: "user" } }),
   ]);
+  const summary = summarize(periodOrders);
 
   const stats = [
-    ["Customers", String(users)],
-    ["Paid orders", String(paid)],
-    ["Revenue (gross)", priceText(revenue._sum.total ?? 0)],
+    ["Gross revenue", priceText(summary.gross)],
+    ["Net revenue", priceText(summary.net)],
+    ["Tax", priceText(summary.tax)],
+    ["Refunds", priceText(summary.refunds)],
+    ["Net after refunds", priceText(summary.netAfterRefunds)],
+    ["Orders", String(summary.orders)],
+    ["Customers", String(customers)],
+    ["Average order value", priceText(summary.average)],
   ];
 
   return (
@@ -42,7 +117,18 @@ export default async function AdminPage() {
         <h1>Overview</h1>
       </header>
 
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <AdminPeriodFilter basePath="/admin" period={period} />
+
+      {tooLarge && (
+        <p className="rounded-md bg-surface p-6 text-ink-mute">
+          This period has more than {MAX_REPORT_ORDERS.toLocaleString("en-US")} orders. Period
+          too large, narrow it.
+        </p>
+      )}
+
+      {!tooLarge && (
+        <>
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-md bg-surface p-6">
             <dt className="text-sm text-ink-mute">{label}</dt>
@@ -50,6 +136,45 @@ export default async function AdminPage() {
           </div>
         ))}
       </dl>
+      {summary.unknownTaxOrders > 0 && (
+        <p className="text-sm text-ink-mute">
+          {summary.unknownTaxOrders} order{summary.unknownTaxOrders === 1 ? "" : "s"} with
+          unknown tax: included in gross, left out of net and tax.
+        </p>
+      )}
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Top scenes</h2>
+        {summary.scenes.length === 0 ? (
+          <p className="text-ink-mute">No sales in this period.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-line text-ink-mute">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Scene</th>
+                  <th className="py-2 pr-4 text-right font-medium">Sold</th>
+                  <th className="py-2 text-right font-medium">Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.scenes.slice(0, 10).map((scene) => (
+                  <tr key={scene.scene} className="border-b border-line">
+                    <td className="py-3 pr-4 font-mono text-xs">{scene.scene}</td>
+                    <td className="py-3 pr-4 text-right tabular-nums">{scene.count}</td>
+                    <td className="py-3 text-right tabular-nums">{priceText(scene.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <GroupTable title="Revenue by country" firstColumn="Country" rows={summary.byCountry} label={countryLabel} />
+      <GroupTable title="Revenue by tax rate" firstColumn="Rate" rows={summary.byRate} label={rateLabel} />
+        </>
+      )}
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Recent orders</h2>
