@@ -201,3 +201,61 @@ model StripeEvent {
   createdAt   DateTime  @default(now())
   processedAt DateTime?
 }
+
+enum ProductStatus {
+  DRAFT
+  COMING_SOON
+  LIVE
+  ARCHIVED
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  sortOrder Int       @default(0)
+  products  Product[]
+}
+
+/// One sellable wallpaper scene. The single pack per scene is the product
+/// itself: `price` is the price of the pack, `files` are its contents.
+model Product {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  description  String
+  categoryId   String
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status       ProductStatus @default(DRAFT)
+  /// Price in cents.
+  price        Int
+  currency     String        @default("eur")
+  /// Name shown for a whole variant group, set on the primary scene.
+  groupName    String?
+  /// Set on non-primary scenes of a variant group: the primary scene.
+  primaryId    String?
+  primary      Product?      @relation("ProductVariants", fields: [primaryId], references: [id], onDelete: Restrict)
+  variants     Product[]     @relation("ProductVariants")
+  /// Label in the variant switch, e.g. "Night". Also set on the primary.
+  variantLabel String?
+  sortOrder    Int           @default(0)
+  featured     Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  files        ProductFile[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([primaryId])
+}
+
+model ProductFile {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// File name in the private bucket, below the `<slug>/` prefix.
+  key       String
+  sortOrder Int     @default(0)
+
+  @@unique([productId, key])
+}
