@@ -1,4 +1,5 @@
 import { cache } from "react";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import {
   defaultSettings,
@@ -28,7 +29,7 @@ export const getSettings = cache(loadSettings);
 export async function saveSettings(
   update: Partial<Settings>,
   adminId: string,
-  audit: (before: Settings, after: Settings, tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) => Promise<void>,
+  audit: (before: Settings, after: Settings, tx: Prisma.TransactionClient) => Promise<void>,
 ) {
   return prisma.$transaction(async (tx) => {
     const before = parseSettings(await tx.setting.findMany());
