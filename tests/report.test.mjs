@@ -105,3 +105,63 @@ test("ossRows groups by country and rate", async () => {
   );
   assert.equal(rows[0].net, 4000);
 });
+
+const TODO = { todo: "report fixes" };
+
+test("summarize excludes orders without stored tax from net, tax and net after refunds", TODO, async () => {
+  const { summarize } = await load();
+  const s = summarize(orders);
+  assert.equal(s.gross, 6670);
+  assert.equal(s.tax, 770);
+  assert.equal(s.net, 4900);
+  assert.equal(s.netAfterRefunds, 3900);
+  assert.equal(s.unknownTaxOrders, 1);
+  const unknown = s.byCountry.find((r) => r.key === null);
+  assert.deepEqual([unknown.gross, unknown.net, unknown.tax], [1000, 0, 0]);
+});
+
+test("ossRows nets a fully refunded order to zero tax", TODO, async () => {
+  const { ossRows } = await load();
+  const [row] = ossRows([
+    order("r", { total: 1190, subtotal: 1000, tax: 190, refundedAmount: 1190, status: "REFUNDED" }),
+  ]);
+  assert.equal(row.refunded, 1190);
+  assert.equal(row.taxRefunded, 190);
+  assert.equal(row.netAfterRefunds, 0);
+});
+
+test("ossRows applies proportional rounding to partial refunds", TODO, async () => {
+  const { ossRows } = await load();
+  const [row] = ossRows([orders[1]]);
+  assert.equal(row.taxRefunded, 190);
+  assert.equal(row.netAfterRefunds, 1000);
+});
+
+test("ossRows puts orders without tax only into the unknown bucket", TODO, async () => {
+  const { ossRows } = await load();
+  const rows = ossRows([
+    orders[0],
+    order("u1", { total: 1000, subtotal: null, tax: null, country: "DE", refundedAmount: 100 }),
+    order("u2", { total: 500, subtotal: null, tax: null, country: null }),
+  ]);
+  assert.equal(rows.length, 2);
+  const unknown = rows.find((r) => r.unknownTax);
+  assert.deepEqual(
+    [unknown.country, unknown.rate, unknown.count, unknown.gross, unknown.refunded],
+    [null, null, 2, 1500, 100],
+  );
+  assert.equal(unknown.net, null);
+  assert.equal(unknown.tax, null);
+  assert.equal(unknown.taxRefunded, null);
+  assert.equal(unknown.netAfterRefunds, null);
+  const de = rows.find((r) => !r.unknownTax);
+  assert.equal(de.count, 1);
+  assert.equal(de.gross, 1190);
+});
+
+test("capOrders flags periods above the limit and drops the rows", TODO, async () => {
+  const { capOrders, MAX_REPORT_ORDERS } = await load();
+  assert.equal(MAX_REPORT_ORDERS, 50000);
+  assert.deepEqual(capOrders([1, 2, 3], 3), { orders: [1, 2, 3], tooLarge: false });
+  assert.deepEqual(capOrders([1, 2, 3, 4], 3), { orders: [], tooLarge: true });
+});
