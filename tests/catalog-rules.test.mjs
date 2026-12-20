@@ -22,7 +22,6 @@ const withPack = (change) => [
 
 test(
   "Only LIVE and COMING_SOON scenes are visible; only LIVE is purchasable",
-  { todo: true },
   async () => {
     const { isVisibleStatus, isPurchasableStatus, visibleStatuses } =
       await import("../lib/catalog-rules.ts");
@@ -38,7 +37,6 @@ test(
 
 test(
   "A pack is sellable only with files and a positive safe integer price",
-  { todo: true },
   async () => {
     const { isSellablePack } = await import("../lib/catalog-rules.ts");
     assert.equal(isSellablePack({ price: 300, files: ["a.mp4"] }), true);
@@ -53,7 +51,6 @@ test(
 
 test(
   "Entries resolve in order against one catalog; unsellable ones give null",
-  { todo: true },
   async () => {
     const { resolveEntries } = await import("../lib/catalog-rules.ts");
     const catalog = [

@@ -1,12 +1,10 @@
 import { cache } from "react";
-import type { Prisma, ProductStatus } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { buildProducts } from "./catalog-map";
+import { visibleStatuses } from "./catalog-rules";
 import { prisma } from "./db";
 import { categories, type Category, type Product } from "./types";
 import { getVariantGroup, listingProducts } from "./variants";
-
-/** Statuses the shop shows. COMING_SOON is listed but cannot be bought. */
-const visibleStatuses: ProductStatus[] = ["LIVE", "COMING_SOON"];
 
 const include = {
   category: { select: { slug: true } },
@@ -21,7 +19,7 @@ const include = {
  */
 export const getCatalog = cache(async (): Promise<Product[]> => {
   const rows = await prisma.product.findMany({
-    where: { status: { in: visibleStatuses } },
+    where: { status: { in: [...visibleStatuses] } },
     include,
     orderBy: { sortOrder: "asc" },
   });
