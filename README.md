@@ -118,7 +118,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:
 
 - Beim Serverstart importiert `ensureCatalog()` die JSON-Dateien, aber nur wenn die Tabelle `Product` leer ist. Spätere Änderungen werden nie überschrieben.
-- `npm run db:seed-catalog` schreibt die JSON-Dateien erzwungen in die Datenbank (Upsert pro Slug). Das überschreibt Änderungen an diesen Szenen.
+- `npm run db:seed-catalog` legt nur fehlende Szenen aus den JSON-Dateien an. Vorhandene Szenen (Status, Preis, Dateien, Änderungen im Admin) bleiben unberührt. `npm run db:seed-catalog -- --overwrite` setzt vorhandene Szenen auf den Stand der JSON-Dateien zurück und überschreibt Änderungen daran. Das Skript braucht einen Checkout des Repositories, im Runner-Image ist es nicht enthalten.
 - Die Reihenfolge der Szenen steht in `content/products/order.json`.
 - Status eines Produkts: `DRAFT` und `ARCHIVED` sind im Shop unsichtbar (die Produktseite gibt 404). `COMING_SOON` steht in den Listen, ist aber nicht kaufbar. Nur `LIVE` landet im Warenkorb und im Checkout.
 - Bezahlte Bestellungen bleiben immer ladbar: Downloads, Namen im Konto und im Webhook suchen die Szene ohne Statusfilter. Eine archivierte Szene bricht keine Downloads.

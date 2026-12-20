@@ -6,19 +6,21 @@ import type { ImportedCatalog } from "./catalog-import";
 type Options = {
   /** Write nothing unless the Product table is empty. */
   onlyIfEmpty?: boolean;
+  /** Also overwrite scenes that already exist. Default: create missing only. */
+  overwrite?: boolean;
 };
 
 /**
- * Upserts categories, products and their files by slug, so it can run again.
- * Everything runs in one transaction. Returns whether anything was written.
- * Without `onlyIfEmpty` it overwrites every seeded field of the scenes it
- * lists, including edits made later in the admin; scenes it does not list are
- * left alone.
+ * Creates missing categories, products and files by slug, so it can run
+ * again. Everything runs in one transaction. Returns whether anything was
+ * written. Scenes that already exist are left alone (status, price, files and
+ * admin edits stay) unless `overwrite` is set; then every seeded field of the
+ * scenes it lists is reset. Scenes it does not list are never touched.
  */
 export async function seedCatalog(
   db: PrismaClient,
   catalog: ImportedCatalog,
-  { onlyIfEmpty = false }: Options = {},
+  { onlyIfEmpty = false, overwrite = false }: Options = {},
 ): Promise<boolean> {
   return db.$transaction(
     async (tx) => {
@@ -26,18 +28,25 @@ export async function seedCatalog(
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"seed-catalog"}, 0))`;
       if (onlyIfEmpty && (await tx.product.count()) > 0) return false;
 
+      const productIds = new Map(
+        (await tx.product.findMany({ select: { id: true, slug: true } })).map(
+          ({ id, slug }) => [slug, id],
+        ),
+      );
+      const written: string[] = [];
+
       const categoryIds = new Map<string, string>();
       for (const { slug, name, sortOrder } of catalog.categories) {
         const category = await tx.category.upsert({
           where: { slug },
-          update: { name, sortOrder },
+          update: overwrite ? { name, sortOrder } : {},
           create: { slug, name, sortOrder },
         });
         categoryIds.set(slug, category.id);
       }
 
-      const productIds = new Map<string, string>();
       for (const row of catalog.products) {
+        if (!overwrite && productIds.has(row.slug)) continue;
         const categoryId = categoryIds.get(row.category);
         if (!categoryId) throw new Error("Unknown category: " + row.category);
         const data = {
@@ -58,6 +67,7 @@ export async function seedCatalog(
           create: { slug: row.slug, ...data },
         });
         productIds.set(row.slug, product.id);
+        written.push(row.slug);
 
         await tx.productFile.deleteMany({
           where: { productId: product.id, key: { notIn: row.files } },
@@ -73,6 +83,7 @@ export async function seedCatalog(
 
       // Variant groups point at their primary scene, which exists by now.
       for (const row of catalog.products) {
+        if (!written.includes(row.slug)) continue;
         const primaryId = row.variantOf ? productIds.get(row.variantOf) : null;
         if (row.variantOf && !primaryId)
           throw new Error("Unknown variant group: " + row.variantOf);
@@ -81,7 +92,7 @@ export async function seedCatalog(
           data: { primaryId: primaryId ?? null },
         });
       }
-      return true;
+      return written.length > 0;
     },
     { timeout: 30_000 },
   );
