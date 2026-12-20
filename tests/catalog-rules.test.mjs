@@ -81,7 +81,6 @@ test(
 
 test(
   "File keys: plain names only, no separators or dot segments",
-  { todo: true },
   async () => {
     const { isValidFileKey } = await import("../lib/catalog-import.ts");
     for (const ok of ["aurora-1920x1080.mp4", "a_b.c-d", "A1", "x".repeat(128)])
@@ -107,7 +106,6 @@ test(
 
 test(
   "Import rejects scenes with an invalid file key",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const scene = {

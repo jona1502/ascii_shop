@@ -2,6 +2,21 @@
 // No `@/` imports and no Prisma value imports: the tests load this file
 // directly and the seed script runs it without a bundler.
 
+const fileKeyPattern = /^[A-Za-z0-9._-]{1,128}$/;
+
+/**
+ * A file name below `<slug>/` in the private bucket: letters, digits, dot,
+ * underscore and hyphen only, so a key can never leave the scene folder.
+ */
+export function isValidFileKey(key: unknown): key is string {
+  return (
+    typeof key === "string" &&
+    fileKeyPattern.test(key) &&
+    !key.includes("..") &&
+    key !== "."
+  );
+}
+
 export type ProductStatus = "DRAFT" | "COMING_SOON" | "LIVE" | "ARCHIVED";
 
 /** A scene as stored in content/products/*.json. */
@@ -74,6 +89,9 @@ export function importCatalog(
       throw new Error(`Unknown package: ${pack.id} (${scene.slug})`);
     if (!Number.isSafeInteger(pack.price) || pack.price <= 0)
       throw new Error("Invalid price: " + scene.slug);
+    for (const file of pack.files)
+      if (!isValidFileKey(file))
+        throw new Error(`Invalid file key: ${file} (${scene.slug})`);
 
     for (const { slug } of scene.variants ?? [])
       if (!bySlug.has(slug))

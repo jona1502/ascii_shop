@@ -2,6 +2,7 @@ import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
 import { getProductsAnyStatus } from "./catalog";
+import { isValidFileKey } from "./catalog-import";
 import type { SignedLink } from "./types";
 
 const lifetime = 7 * 24 * 60 * 60;
@@ -103,6 +104,11 @@ export async function createSignedLinks(
         ?.packages.find((entry) => entry.id === item.package);
       if (!plan?.files.length)
         throw new Error("Files for an order item are missing.");
+      for (const file of plan.files)
+        if (!isValidFileKey(file))
+          throw new Error(
+            `Invalid file key for ${item.scene}: ${JSON.stringify(file)}`,
+          );
       return [...plan.files]
         .sort()
         .map((file) => ({
