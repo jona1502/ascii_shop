@@ -14,7 +14,6 @@ function drawHero(canvas: HTMLCanvasElement) {
   const ink = style.getPropertyValue("--color-ink");
   const faint = style.getPropertyValue("--color-ink-faint");
   const family = mono.style.fontFamily;
-  const pointer = { x: -1000, y: -1000 };
   let cols = 0,
     rows = 0,
     dx = 0,
@@ -71,10 +70,6 @@ function drawHero(canvas: HTMLCanvasElement) {
         const u = x / cols;
         const alpha = mask[(y * cols + x) * 4 + 3] / 255;
         const seed = ((x * 149 + y * 239 + x * y * 43) % 997) / 997;
-        const dist = motion.matches
-          ? Infinity
-          : Math.hypot(x - pointer.x / dx, y - pointer.y / dy);
-        const hover = Math.max(0, 1 - dist / 8);
         const flow =
           (Math.sin(u * 13 + wave * 2 + t) +
             Math.cos(v * 10 + u * 5 - t) +
@@ -87,14 +82,11 @@ function drawHero(canvas: HTMLCanvasElement) {
           : Math.floor((flow + seed * 0.25) * 4);
         if (letter && seed > progress)
           level = Math.floor(Math.random() * ramp.length);
-        level = Math.min(9, level + Math.round(hover * 7));
         if (!level) continue;
-        ctx.fillStyle = letter || hover ? ink : faint;
+        ctx.fillStyle = letter ? ink : faint;
         ctx.globalAlpha = letter
           ? Math.min(1, alpha + 0.12)
-          : hover
-            ? hover * 0.82 + 0.15
-            : (0.16 + 0.42 * flow) * Math.min(1, v * 7, (1 - v) * 7);
+          : (0.16 + 0.42 * flow) * Math.min(1, v * 7, (1 - v) * 7);
         ctx.fillText(ramp[level], (x + 0.5) * dx, (y + 0.5) * dy);
       }
     }
@@ -119,29 +111,17 @@ function drawHero(canvas: HTMLCanvasElement) {
     visible = entry.isIntersecting;
     sync();
   });
-  function move(e: PointerEvent) {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = e.clientX - rect.left;
-    pointer.y = e.clientY - rect.top;
-  }
-  function leave() {
-    pointer.x = pointer.y = -1000;
-  }
   resize();
   sizeObserver.observe(canvas);
   observer.observe(canvas);
   motion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerleave", leave);
   return () => {
     cancelAnimationFrame(raf);
     observer.disconnect();
     sizeObserver.disconnect();
     motion.removeEventListener("change", sync);
     document.removeEventListener("visibilitychange", sync);
-    canvas.removeEventListener("pointermove", move);
-    canvas.removeEventListener("pointerleave", leave);
   };
 }
 
