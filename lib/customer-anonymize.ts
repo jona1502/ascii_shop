@@ -60,7 +60,7 @@ export async function anonymizeCustomer(
     });
     const mails = await tx.emailLog.updateMany({
       where: { OR: [{ userId: user.id }, { to: byAddress }] },
-      data: { to: replacement },
+      data: { to: replacement, error: null },
     });
     await tx.user.update({
       where: { id: user.id },
