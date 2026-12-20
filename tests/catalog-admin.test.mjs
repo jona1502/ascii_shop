@@ -419,7 +419,6 @@ test(
 
 test(
   "Slugs that clash with storage folders and routes are reserved",
-  { todo: true },
   async () => {
     const { slugError } = await import("../lib/catalog-admin.ts");
     for (const slug of ["new", "backups", "previews", "admin", "api"])

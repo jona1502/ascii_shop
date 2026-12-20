@@ -23,8 +23,15 @@ export function isSceneStatus(value: unknown): value is SceneStatus {
 
 const slugPattern = /^[a-z0-9_]+$/;
 const maxSlugLength = 64;
-/** Slugs that would clash with admin routes such as /admin/catalog/new. */
-const reservedSlugs: readonly string[] = ["new"];
+/** Slugs that would clash with admin routes (/admin/catalog/new) or bucket folders. */
+const reservedSlugs: readonly string[] = [
+  "new",
+  // Top-level folders of the buckets and of the site.
+  "backups",
+  "previews",
+  "admin",
+  "api",
+];
 
 /** Null for a usable slug, else the message to show. */
 export function slugError(slug: unknown): string | null {
