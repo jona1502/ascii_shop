@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getPreviewSources } from "@/components/preview-source";
 import { getCart, resolveCartEntries } from "@/lib/cart";
+import { getSettings } from "@/lib/settings";
+import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { CartControls } from "./cart-controls";
 
 const formatPrice = new Intl.NumberFormat("en-US", {
@@ -9,7 +11,8 @@ const formatPrice = new Intl.NumberFormat("en-US", {
 });
 
 export default async function CartPage() {
-  const entries = await getCart();
+  const [entries, settings] = await Promise.all([getCart(), getSettings()]);
+  const checkoutClosed = !checkoutOpen(settings);
   const resolvedEntries = await resolveCartEntries(entries);
   const items = entries.map((entry, index) => {
     const resolved = resolvedEntries[index];
@@ -32,6 +35,7 @@ export default async function CartPage() {
       {items.length ? (
         <CartControls
           items={items}
+          checkoutClosed={checkoutClosed ? checkoutClosedMessage : undefined}
           total={formatPrice.format(
             items.reduce((sum, item) => sum + item.subtotal, 0) / 100,
           )}
