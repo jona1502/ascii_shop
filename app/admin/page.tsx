@@ -36,7 +36,7 @@ export default async function AdminPage() {
   ];
 
   return (
-    <main className="wrap space-y-10 py-12 md:py-16">
+    <main className="space-y-10">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>Overview</h1>
