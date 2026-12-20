@@ -1,0 +1,45 @@
+# Production compose for the Hetzner server (/home/jona/apps/asciishop).
+# The deploy workflow copies this file to the server as docker-compose.yml.
+# The root docker-compose.yml stays the local development setup.
+#
+# Server .env (never committed) must define POSTGRES_PASSWORD plus the app
+# variables from .env.example, with DATABASE_URL pointing at host "db".
+
+services:
+  web:
+    image: ghcr.io/jona1502/ascii_shop:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:3024:3000"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}
+    volumes:
+      - asciishop_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  asciishop_postgres_data:
