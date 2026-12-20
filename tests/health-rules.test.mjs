@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const load = () => import("../lib/health-rules.ts");
 
-test("stripeKeyMode classifies keys without exposing them", { todo: true }, async () => {
+test("stripeKeyMode classifies keys without exposing them", async () => {
   const { stripeKeyMode } = await load();
   assert.equal(stripeKeyMode(undefined), "missing");
   assert.equal(stripeKeyMode(""), "missing");
@@ -13,7 +13,7 @@ test("stripeKeyMode classifies keys without exposing them", { todo: true }, asyn
   assert.equal(stripeKeyMode("garbage"), "invalid");
 });
 
-test("runCheck returns ok with detail and elapsed time", { todo: true }, async () => {
+test("runCheck returns ok with detail and elapsed time", async () => {
   const { runCheck } = await load();
   const result = await runCheck(async () => "fine", 200);
   assert.equal(result.status, "ok");
@@ -21,14 +21,14 @@ test("runCheck returns ok with detail and elapsed time", { todo: true }, async (
   assert.equal(typeof result.ms, "number");
 });
 
-test("runCheck times out instead of hanging", { todo: true }, async () => {
+test("runCheck times out instead of hanging", async () => {
   const { runCheck } = await load();
   const result = await runCheck(() => new Promise(() => {}), 30);
   assert.equal(result.status, "error");
   assert.match(result.detail, /timed out/i);
 });
 
-test("runCheck reports errors without leaking their message", { todo: true }, async () => {
+test("runCheck reports errors without leaking their message", async () => {
   const { runCheck } = await load();
   const result = await runCheck(async () => {
     throw new Error("password=hunter2 refused");
@@ -37,7 +37,7 @@ test("runCheck reports errors without leaking their message", { todo: true }, as
   assert.doesNotMatch(result.detail, /hunter2/);
 });
 
-test("configuredVars lists only the names of missing variables", { todo: true }, async () => {
+test("configuredVars lists only the names of missing variables", async () => {
   const { missingVars } = await load();
   assert.deepEqual(missingVars({ A: "x", B: "" }, ["A", "B", "C"]), ["B", "C"]);
 });
