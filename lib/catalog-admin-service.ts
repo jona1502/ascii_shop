@@ -391,33 +391,32 @@ export async function confirmUpload(body: Record<string, unknown>, audit: Audit)
       outcome.ok ? 502 : outcome.status,
     );
   const replaced = await prisma.$transaction(async (tx) => {
-    const existing = await tx.productFile.findUnique({
-      where: { productId_key: { productId: scene.id, key } },
-      select: { id: true },
+    const last = await tx.productFile.aggregate({
+      where: { productId: scene.id },
+      _max: { sortOrder: true },
     });
-    if (!existing) {
-      const last = await tx.productFile.aggregate({
-        where: { productId: scene.id },
-        _max: { sortOrder: true },
-      });
-      await tx.productFile.create({
-        data: {
+    // ON CONFLICT DO NOTHING: two confirms for the same key at once cannot
+    // fail with a unique violation. Zero rows created means it was a replace.
+    const { count } = await tx.productFile.createMany({
+      data: [
+        {
           productId: scene.id,
           key,
           sortOrder: (last._max.sortOrder ?? -1) + 1,
         },
-      });
-    }
+      ],
+      skipDuplicates: true,
+    });
     await audit(
       {
-        action: existing ? "catalog.file.replace" : "catalog.file.add",
+        action: count ? "catalog.file.add" : "catalog.file.replace",
         targetType: "Product",
         targetId: slug,
         after: { key, size: head.size ?? null, contentType: head.contentType ?? null },
       },
       tx,
     );
-    return Boolean(existing);
+    return count === 0;
   });
   revalidateCatalog(slug);
   return { key, replaced };
