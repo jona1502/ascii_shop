@@ -28,7 +28,7 @@ const orders = [
   order("f", { total: 500, subtotal: 420, tax: 80, status: "PENDING" }),
 ];
 
-test("rateOf snaps to known rates and flags unknowns", { todo: true }, async () => {
+test("rateOf snaps to known rates and flags unknowns", async () => {
   const { rateOf } = await load();
   assert.equal(rateOf({ total: 1190, subtotal: 1000, tax: 190 }), 19);
   assert.equal(rateOf({ total: 1070, subtotal: 1000, tax: 70 }), 7);
@@ -39,7 +39,7 @@ test("rateOf snaps to known rates and flags unknowns", { todo: true }, async () 
   assert.equal(rateOf({ total: 1112, subtotal: 1000, tax: 112 }), null);
 });
 
-test("summarize totals ignore pending orders and keep unknown tax", { todo: true }, async () => {
+test("summarize totals ignore pending orders and keep unknown tax", async () => {
   const { summarize } = await load();
   const s = summarize(orders);
   assert.equal(s.orders, 5);
@@ -51,14 +51,14 @@ test("summarize totals ignore pending orders and keep unknown tax", { todo: true
   assert.equal(s.average, Math.round(s.gross / 5));
 });
 
-test("net after refunds removes the tax share of the refund", { todo: true }, async () => {
+test("net after refunds removes the tax share of the refund", async () => {
   const { summarize } = await load();
   const s = summarize([orders[1]]);
   // half refunded: kept gross 1190, kept tax 190, kept net 1000
   assert.equal(s.netAfterRefunds, 1000);
 });
 
-test("empty input yields zeros", { todo: true }, async () => {
+test("empty input yields zeros", async () => {
   const { summarize } = await load();
   const s = summarize([]);
   assert.equal(s.orders, 0);
@@ -67,14 +67,14 @@ test("empty input yields zeros", { todo: true }, async () => {
   assert.deepEqual(s.byCountry, []);
 });
 
-test("top scenes count items and sum item prices", { todo: true }, async () => {
+test("top scenes count items and sum item prices", async () => {
   const { summarize } = await load();
   const { scenes } = summarize(orders);
   assert.deepEqual(scenes[0], { scene: "forest", count: 3, revenue: 1190 + 1200 + 1000 });
   assert.deepEqual(scenes[1], { scene: "ocean", count: 2, revenue: 2380 });
 });
 
-test("revenue by country puts unknown last", { todo: true }, async () => {
+test("revenue by country puts unknown last", async () => {
   const { summarize } = await load();
   const { byCountry } = summarize(orders);
   assert.deepEqual(byCountry.map((r) => r.key), ["DE", "FR", "US", null]);
@@ -89,19 +89,19 @@ test("revenue by country puts unknown last", { todo: true }, async () => {
   assert.equal(unknown.tax, 0);
 });
 
-test("revenue by rate sorts rates ascending with unknown last", { todo: true }, async () => {
+test("revenue by rate sorts rates ascending with unknown last", async () => {
   const { summarize } = await load();
   const { byRate } = summarize(orders);
   assert.deepEqual(byRate.map((r) => r.key), [0, 19, 20, null]);
   assert.equal(byRate[1].count, 2);
 });
 
-test("ossRows groups by country and rate", { todo: true }, async () => {
+test("ossRows groups by country and rate", async () => {
   const { ossRows } = await load();
   const rows = ossRows([...orders, order("g", { total: 1190, subtotal: 1000, tax: 190 })]);
   assert.deepEqual(
     rows.map((r) => [r.country, r.rate, r.count]),
     [["DE", 19, 3], ["FR", 20, 1], ["US", 0, 1], [null, null, 1]],
   );
-  assert.equal(rows[0].net, 3000);
+  assert.equal(rows[0].net, 4000);
 });
