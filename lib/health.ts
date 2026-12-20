@@ -36,11 +36,11 @@ async function checkStripe() {
   const mode = stripeKeyMode(key);
   if (mode === "missing") throw new Error("missing");
   if (mode === "invalid") throw new Error("invalid");
-  if (mode === "live")
-    return "Live key present (balance not queried: only test mode is allowed)";
   const stripe = new Stripe(key!, { timeout: TIMEOUT_MS, maxNetworkRetries: 0 });
   await stripe.balance.retrieve();
-  return "Test mode, balance request succeeded";
+  return mode === "live"
+    ? "Live mode, balance request succeeded"
+    : "Test mode, balance request succeeded";
 }
 
 async function checkR2(signal: AbortSignal) {
