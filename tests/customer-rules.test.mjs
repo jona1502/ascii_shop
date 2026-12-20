@@ -267,7 +267,6 @@ test(
 
 test(
   "an anonymized account cannot be banned again",
-  { todo: "not implemented yet" },
   async () => {
     const { guardTarget } = await load();
     const gone = { id: "c", role: "user", email: "deleted-c@anonymized.invalid" };

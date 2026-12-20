@@ -42,7 +42,7 @@ export type CustomerAction =
   | "export";
 
 /** Actions that make no sense on an anonymized account. */
-const finalAccountBlocks: readonly CustomerAction[] = ["unban", "verify", "reset"];
+const finalAccountBlocks: readonly CustomerAction[] = ["ban", "unban", "verify", "reset"];
 
 /**
  * Returns why the admin may not run the action on the target, or null.
