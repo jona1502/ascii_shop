@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
+import { statusLabels } from "@/lib/order-status";
 import { priceText } from "@/components/price-text";
 
 export const metadata: Metadata = {
@@ -13,12 +14,6 @@ const date = new Intl.DateTimeFormat("en-US", {
   timeStyle: "short",
   timeZone: "Europe/Berlin",
 });
-
-const statusLabels = {
-  PAID: "Paid",
-  PENDING: "Pending",
-  REFUNDED: "Refunded",
-} as const;
 
 export default async function AdminPage() {
   await requireAdmin();
@@ -41,7 +36,7 @@ export default async function AdminPage() {
   ];
 
   return (
-    <main className="wrap space-y-10 py-12 md:py-16">
+    <main className="space-y-10">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>Overview</h1>

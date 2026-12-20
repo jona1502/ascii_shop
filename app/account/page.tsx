@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { statusLabels } from "@/lib/order-status";
 import { getProduct } from "@/lib/products";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
@@ -14,11 +15,6 @@ const date = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "Europe/Berlin",
 });
-const statusLabels = {
-  PAID: "Paid",
-  PENDING: "Pending",
-  REFUNDED: "Refunded",
-} as const;
 
 export default async function AccountPage() {
   const session = await getSession();

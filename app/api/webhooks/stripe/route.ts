@@ -2,7 +2,9 @@ import type Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
 import { sendOrderMail } from "@/lib/email";
+import { getProduct } from "@/lib/products";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
+import { orderFieldsFromSession } from "@/lib/stripe-order";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -45,7 +47,13 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
   ) {
     throw new Error("Order items do not match the payment.");
   }
-  return { email, total, consentAt, items };
+  return {
+    email,
+    total,
+    consentAt,
+    items,
+    ...orderFieldsFromSession(checkout),
+  };
 }
 
 async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
@@ -72,7 +80,17 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
         total: purchase.total,
         consentAt: purchase.consentAt,
         userId: account?.id,
-        items: { create: purchase.items },
+        paymentIntentId: purchase.paymentIntentId,
+        country: purchase.country,
+        tax: purchase.tax,
+        subtotal: purchase.subtotal,
+        currency: purchase.currency,
+        items: {
+          create: purchase.items.map((item) => ({
+            ...item,
+            name: getProduct(item.scene)?.name,
+          })),
+        },
       },
     });
 
@@ -137,7 +155,21 @@ export async function POST(request: Request) {
   )
     return new Response(null, { status: 204 });
   try {
+    const known = await prisma.stripeEvent.findUnique({
+      where: { id: event.id },
+      select: { processedAt: true },
+    });
+    if (known?.processedAt) return new Response(null, { status: 200 });
+    await prisma.stripeEvent.upsert({
+      where: { id: event.id },
+      create: { id: event.id, type: event.type },
+      update: {},
+    });
     await fulfillCheckout(checkout);
+    await prisma.stripeEvent.update({
+      where: { id: event.id },
+      data: { processedAt: new Date() },
+    });
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("Shop order could not be processed", {
