@@ -242,3 +242,40 @@ test("sessions can be revoked and data exported for any account", async () => {
     assert.equal(guardTarget("a", admin, action), null, action);
   }
 });
+
+test(
+  "only the exact anonymized address of the user counts as anonymized",
+  { todo: "not implemented yet" },
+  async () => {
+    const { anonymizedEmail, isAnonymizedEmail } = await load();
+    const own = anonymizedEmail("u_1");
+    assert.equal(isAnonymizedEmail(own, "u_1"), true);
+    assert.equal(isAnonymizedEmail(own.toUpperCase(), "u_1"), true);
+    assert.equal(isAnonymizedEmail(own, "u_2"), false);
+    assert.equal(isAnonymizedEmail("x@anonymized.invalid", "u_1"), false);
+    assert.equal(isAnonymizedEmail("a@example.com", "u_1"), false);
+  },
+);
+
+test(
+  "an address on the anonymized domain does not lock a normal account",
+  { todo: "not implemented yet" },
+  async () => {
+    const { guardTarget } = await load();
+    const other = { id: "c", role: "user", email: "deleted-zzz@anonymized.invalid" };
+    assert.equal(guardTarget("a", other, "anonymize"), null);
+    assert.equal(guardTarget("a", other, "verify"), null);
+  },
+);
+
+test(
+  "an anonymized account cannot be banned again",
+  { todo: "not implemented yet" },
+  async () => {
+    const { guardTarget } = await load();
+    const gone = { id: "c", role: "user", email: "deleted-c@anonymized.invalid" };
+    assert.match(guardTarget("a", gone, "ban"), /anonymized/);
+    assert.equal(guardTarget("a", gone, "revoke"), null);
+    assert.equal(guardTarget("a", gone, "export"), null);
+  },
+);
