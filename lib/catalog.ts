@@ -14,26 +14,22 @@ const include = {
   files: { select: { key: true, sortOrder: true } },
 } satisfies Prisma.ProductInclude;
 
-function toProducts(rows: Prisma.ProductGetPayload<{ include: typeof include }>[]) {
-  return buildProducts(
-    rows.filter((row) => Object.hasOwn(categories, row.category.slug)),
-  );
-}
-
 /**
  * Every scene the shop shows (LIVE and COMING_SOON), including scenes folded
  * into a variant group. DRAFT and ARCHIVED scenes are hidden. Deduplicated
  * within one request.
  */
-export const getCatalog = cache(async (): Promise<Product[]> =>
-  toProducts(
-    await prisma.product.findMany({
-      where: { status: { in: visibleStatuses } },
-      include,
-      orderBy: { sortOrder: "asc" },
-    }),
-  ),
-);
+export const getCatalog = cache(async (): Promise<Product[]> => {
+  const rows = await prisma.product.findMany({
+    where: { status: { in: visibleStatuses } },
+    include,
+    orderBy: { sortOrder: "asc" },
+  });
+  // The routes only know the categories in lib/types.ts.
+  return buildProducts(
+    rows.filter((row) => Object.hasOwn(categories, row.category.slug)),
+  );
+});
 
 /** Products for listings: one entry per variant group. */
 export async function getProducts(category?: Category) {
@@ -65,5 +61,5 @@ export async function getProductsAnyStatus(
     where: { slug: { in: slugs } },
     include,
   });
-  return new Map(toProducts(rows).map((product) => [product.slug, product]));
+  return new Map(buildProducts(rows).map((product) => [product.slug, product]));
 }
