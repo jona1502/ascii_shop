@@ -106,7 +106,6 @@ test(
 
 test(
   "The hero knows whether its scene is featured",
-  { todo: true },
   async () => {
     const { homeSelection } = await import("../lib/catalog-home.ts");
     const catalog = [scene("a"), scene("b", { featured: true })];

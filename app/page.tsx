@@ -45,11 +45,17 @@ function ProductSection({
 }
 
 export default async function Home() {
-  const { fresh, popular, hero } = homeSelection(await getCatalog());
+  const { fresh, popular, hero, heroFeatured } = homeSelection(await getCatalog());
   return (
     <main>
       <Hero
-        featured={hero && { slug: hero.slug, name: hero.groupName ?? hero.name }}
+        target={
+          hero && {
+            slug: hero.slug,
+            name: hero.groupName ?? hero.name,
+            featured: heroFeatured,
+          }
+        }
       />
       <div className="wrap shop-home">
         <ProductSection id="neu" title="New" products={fresh} />

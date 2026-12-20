@@ -9,6 +9,8 @@ export type HomeSelection = {
   popular: Product[];
   /** Target of the hero link: the first featured live scene, else the first live one. */
   hero: Product | undefined;
+  /** The hero scene is a featured one (else it is just the newest). */
+  heroFeatured: boolean;
 };
 
 /**
@@ -38,5 +40,6 @@ export function homeSelection(
     fresh: fresh.slice(0, size),
     popular: popular.slice(0, size),
     hero: popular[0] ?? fresh[0],
+    heroFeatured: popular.length > 0,
   };
 }

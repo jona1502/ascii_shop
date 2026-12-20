@@ -146,10 +146,13 @@ function drawHero(canvas: HTMLCanvasElement) {
 }
 
 export function Hero({
-  featured,
+  target,
 }: {
-  /** Scene the second button points at; the button is left out without one. */
-  featured?: { slug: string; name: string };
+  /**
+   * Scene the second button points at. Without one (no live scene) both
+   * buttons are left out: "#neu" would lead nowhere.
+   */
+  target?: { slug: string; name: string; featured: boolean };
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -178,19 +181,19 @@ export function Hero({
       <p className="text-lg text-ink-mute">
         Animated ASCII wallpapers for your desktop.
       </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Link href="#neu" className="btn max-sm:px-4">
-          Browse the shop
-        </Link>
-        {featured && (
+      {target && (
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href="#neu" className="btn max-sm:px-4">
+            Browse the shop
+          </Link>
           <Link
-            href={`/product/${featured.slug}`}
+            href={`/product/${target.slug}`}
             className="btn-secondary max-sm:px-4"
           >
-            New: {featured.name}
+            {target.featured ? "Featured" : "New"}: {target.name}
           </Link>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
