@@ -259,3 +259,11 @@ model ProductFile {
 
   @@unique([productId, key])
 }
+
+/// Site-wide settings as key/value pairs; values are validated in lib/settings-rules.ts.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
