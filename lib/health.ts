@@ -2,6 +2,7 @@ import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import Stripe from "stripe";
 import pkg from "../package.json";
 import { prisma } from "@/lib/db";
+import { settingsFellBack } from "@/lib/settings";
 import {
   missingVars,
   runCheck,
@@ -22,6 +23,7 @@ export type Health = {
     type: string | null;
     error: boolean;
   };
+  settingsFallback: boolean;
   backup: string;
   app: { version: string; commit: string };
 };
@@ -140,6 +142,7 @@ export async function loadHealth(): Promise<Health> {
     r2,
     resend,
     webhook,
+    settingsFallback: settingsFellBack(),
     backup: "Not configured (planned for phase 3)",
     app: {
       version: (pkg as { version?: string }).version ?? "unversioned",

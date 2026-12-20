@@ -7,17 +7,24 @@ import {
   type Settings,
 } from "@/lib/settings-rules";
 
+/** True if the most recent load in this process fell back to the defaults. */
+let lastLoadUsedFallback = false;
+export const settingsFellBack = () => lastLoadUsedFallback;
+
 /**
  * Reads the settings straight from the database. If the database is down the
  * safe defaults (shop open, no banner) apply and the failure is logged.
  */
 export async function loadSettings(): Promise<Settings> {
   try {
-    return parseSettings(await prisma.setting.findMany());
+    const settings = parseSettings(await prisma.setting.findMany());
+    lastLoadUsedFallback = false;
+    return settings;
   } catch (error) {
     console.error("[settings] read failed, using defaults", {
       error: error instanceof Error ? error.message : "Unknown error",
     });
+    lastLoadUsedFallback = true;
     return defaultSettings;
   }
 }

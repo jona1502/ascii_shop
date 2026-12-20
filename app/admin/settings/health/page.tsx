@@ -67,6 +67,14 @@ export default async function AdminHealthPage() {
         <CheckRow label="Stripe" result={health.stripe} />
         <CheckRow label="Storage (R2)" result={health.r2} />
         <CheckRow label="Email (Resend)" result={health.resend} />
+        <Row
+          label="Settings"
+          status={health.settingsFallback ? "error" : "ok"}
+        >
+          {health.settingsFallback
+            ? "Last load used the defaults (database read failed)"
+            : "Last load read from the database"}
+        </Row>
         <Row label="Last webhook" status={webhook.error ? "error" : "none"}>
           {webhook.error ? (
             "Could not read events"
