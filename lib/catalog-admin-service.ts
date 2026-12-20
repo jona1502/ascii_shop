@@ -470,6 +470,15 @@ export async function removeFile(body: Record<string, unknown>, audit: Audit) {
   const objectDeleted = wantsObjectDeleted
     ? await deleteObject(objectKey(slug, key))
     : false;
+  // The first entry records the request; this one records what happened.
+  if (wantsObjectDeleted)
+    await audit({
+      action: "catalog.file.object-delete",
+      targetType: "Product",
+      targetId: slug,
+      before: { key },
+      after: { objectDeleted },
+    });
   revalidateCatalog(slug);
   return { key, objectDeleted, soldBefore: orderCount > 0 };
 }
