@@ -145,7 +145,12 @@ function drawHero(canvas: HTMLCanvasElement) {
   };
 }
 
-export function Hero() {
+export function Hero({
+  featured,
+}: {
+  /** Scene the second button points at; the button is left out without one. */
+  featured?: { slug: string; name: string };
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -177,9 +182,14 @@ export function Hero() {
         <Link href="#neu" className="btn max-sm:px-4">
           Browse the shop
         </Link>
-        <Link href="/product/aurora" className="btn-secondary max-sm:px-4">
-          New: Aurora
-        </Link>
+        {featured && (
+          <Link
+            href={`/product/${featured.slug}`}
+            className="btn-secondary max-sm:px-4"
+          >
+            New: {featured.name}
+          </Link>
+        )}
       </div>
     </section>
   );
