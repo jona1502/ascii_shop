@@ -203,3 +203,32 @@ test("GDPR export copes with empty collections", async () => {
   assert.deepEqual(out.orders, []);
   assert.deepEqual(out.sessions, []);
 });
+
+test("an anonymized account cannot be unbanned, verified or sent a reset", { todo: true }, async () => {
+  const { guardTarget } = await load();
+  const gone = { id: "c", role: "user", email: "deleted-c@anonymized.invalid" };
+  for (const action of ["unban", "verify", "reset"])
+    assert.match(guardTarget("a", gone, action), /anonymized/, action);
+  const live = { id: "c", role: "user", email: "c@example.com" };
+  for (const action of ["unban", "verify", "reset"])
+    assert.equal(guardTarget("a", live, action), null, action);
+  // These actions are harmless on an admin account, even on oneself.
+  assert.equal(guardTarget("a", { id: "a", role: "admin", email: "a@x.y" }, "reset"), null);
+});
+
+test("customer id is read from the admin API path", { todo: true }, async () => {
+  const { customerIdFromPath } = await load();
+  assert.equal(
+    customerIdFromPath("/api/admin/customers/abc123/ban"),
+    "abc123",
+  );
+  assert.equal(
+    customerIdFromPath("/api/admin/customers/6e1a13f8-2106-4614-817f/export"),
+    "6e1a13f8-2106-4614-817f",
+  );
+  assert.equal(customerIdFromPath("/api/admin/customers/"), null);
+  assert.equal(customerIdFromPath("/api/admin/orders/abc/ban"), null);
+  assert.equal(customerIdFromPath("/api/admin/customers/a%2Fb/ban"), null);
+  assert.equal(customerIdFromPath("/api/admin/customers/a b/ban"), null);
+  assert.equal(customerIdFromPath(`/api/admin/customers/${"a".repeat(65)}/ban`), null);
+});
