@@ -26,9 +26,12 @@ async function request(path: string, method: string, payload: object) {
 export function CartControls({
   items,
   total,
+  checkoutClosed,
 }: {
   items: Item[];
   total: string;
+  /** Notice shown instead of the checkout button while checkout is paused. */
+  checkoutClosed?: string;
 }) {
   const router = useRouter();
   const [removeError, setRemoveError] = useState("");
@@ -165,9 +168,19 @@ export function CartControls({
             {checkoutError}
           </p>
         )}
+        {checkoutClosed && (
+          <p role="status" className="text-sm text-ink-mute">
+            {checkoutClosed}
+          </p>
+        )}
         <button
           type="submit"
-          disabled={!consent || busy || items.some((item) => !item.price)}
+          disabled={
+            Boolean(checkoutClosed) ||
+            !consent ||
+            busy ||
+            items.some((item) => !item.price)
+          }
           className="btn w-full"
         >
           Checkout

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProductDetail } from "@/components/product-detail";
 import { getPreviewSources } from "@/components/preview-source";
+import { getSettings } from "@/lib/settings";
+import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { getProduct, getVariants } from "@/lib/catalog";
 import { categories } from "@/lib/types";
 import { pickVariant, variantParam } from "@/lib/variants";
@@ -41,6 +43,7 @@ export async function generateMetadata(props: Props) {
 
 export default async function ProductPage(props: Props) {
   const { product, variants, selected } = await resolveProduct(props);
+  const settings = await getSettings();
   const scenes = variants.length
     ? variants.map((entry) => entry.product)
     : [product];
@@ -60,6 +63,9 @@ export default async function ProductPage(props: Props) {
         product={product}
         variants={variants}
         initialVariant={selected?.param}
+        checkoutClosed={
+          checkoutOpen(settings) ? undefined : checkoutClosedMessage
+        }
         sources={Object.fromEntries(
           scenes.map(({ slug }) => [slug, getPreviewSources(slug)]),
         )}

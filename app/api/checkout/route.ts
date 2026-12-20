@@ -6,11 +6,15 @@ import {
   mergeGuestCart,
   resolveCartEntries,
 } from "@/lib/cart";
+import { loadSettings } from "@/lib/settings";
+import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 
 export async function POST(request: Request) {
   if (!isShopOrigin(request))
     return Response.json({ error: "Invalid origin." }, { status: 403 });
+  if (!checkoutOpen(await loadSettings()))
+    return Response.json({ error: checkoutClosedMessage }, { status: 503 });
   const body: unknown = await request.json().catch(() => null);
   if (
     !body ||
