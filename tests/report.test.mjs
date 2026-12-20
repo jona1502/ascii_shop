@@ -36,7 +36,7 @@ test("rateOf snaps to known rates and flags unknowns", { todo: true }, async () 
   assert.equal(rateOf({ total: 900, subtotal: 900, tax: 0 }), 0);
   assert.equal(rateOf({ total: 1000, subtotal: null, tax: null }), null);
   assert.equal(rateOf({ total: 0, subtotal: 0, tax: 0 }), null);
-  assert.equal(rateOf({ total: 1137, subtotal: 1000, tax: 137 }), null);
+  assert.equal(rateOf({ total: 1112, subtotal: 1000, tax: 112 }), null);
 });
 
 test("summarize totals ignore pending orders and keep unknown tax", { todo: true }, async () => {
