@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPreviewSources } from "@/components/preview-source";
-import { getCart, resolveCartEntry } from "@/lib/cart";
+import { getCart, resolveCartEntries } from "@/lib/cart";
 import { CartControls } from "./cart-controls";
 
 const formatPrice = new Intl.NumberFormat("en-US", {
@@ -10,22 +10,21 @@ const formatPrice = new Intl.NumberFormat("en-US", {
 
 export default async function CartPage() {
   const entries = await getCart();
-  const items = await Promise.all(
-    entries.map(async (entry) => {
-      const resolved = await resolveCartEntry(entry);
-      return {
-        ...entry,
-        title: resolved?.product.name ?? entry.scene,
-        label: resolved?.plan.name ?? entry.package,
-        poster: getPreviewSources(entry.scene).desktop?.replace(
-          /\.mp4$/,
-          ".jpg",
-        ),
-        price: resolved ? formatPrice.format(resolved.plan.price / 100) : null,
-        subtotal: resolved?.plan.price ?? 0,
-      };
-    }),
-  );
+  const resolvedEntries = await resolveCartEntries(entries);
+  const items = entries.map((entry, index) => {
+    const resolved = resolvedEntries[index];
+    return {
+      ...entry,
+      title: resolved?.product.name ?? entry.scene,
+      label: resolved?.plan.name ?? entry.package,
+      poster: getPreviewSources(entry.scene).desktop?.replace(
+        /\.mp4$/,
+        ".jpg",
+      ),
+      price: resolved ? formatPrice.format(resolved.plan.price / 100) : null,
+      subtotal: resolved?.plan.price ?? 0,
+    };
+  });
 
   return (
     <main className="wrap py-12 md:py-16">
