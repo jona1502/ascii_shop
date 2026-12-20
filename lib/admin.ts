@@ -8,6 +8,7 @@ const MIN_PASSWORD_LENGTH = 12;
  * Creates or updates the admin account from ADMIN_EMAIL and ADMIN_PASSWORD.
  * Runs once at server start (see instrumentation.ts). Idempotent: the
  * password hash is only rewritten when the password in the env changed.
+ * A ban on the admin account is lifted, so ADMIN_EMAIL always signs in.
  * Any other account that still has the admin role is demoted, so changing
  * ADMIN_EMAIL moves the role instead of adding a second admin.
  */
@@ -26,7 +27,13 @@ export async function ensureAdmin() {
 
   const user = await prisma.user.upsert({
     where: { email },
-    update: { role: "admin", emailVerified: true },
+    update: {
+      role: "admin",
+      emailVerified: true,
+      banned: false,
+      banReason: null,
+      banExpires: null,
+    },
     create: {
       id: crypto.randomUUID(),
       email,
