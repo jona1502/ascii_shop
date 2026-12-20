@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isValidFileKey } from "../lib/catalog-import.ts";
 
 const request = (change = {}) => ({
   slug: "aurora",
@@ -12,7 +11,6 @@ const request = (change = {}) => ({
 
 test(
   "Only mp4 videos and png images are accepted, matching the file name",
-  { todo: true },
   async () => {
     const { contentTypeForKey, allowedContentTypes } = await import(
       "../lib/catalog-upload.ts"
@@ -31,22 +29,20 @@ test(
 
 test(
   "An upload request needs a valid key, type, size and slug",
-  { todo: true },
   async () => {
     const { parseUploadRequest, maxUploadBytes } = await import(
       "../lib/catalog-upload.ts"
     );
-    const ok = parseUploadRequest(request(), isValidFileKey);
+    const ok = parseUploadRequest(request());
     assert.deepEqual(ok, { ok: true, value: request() });
     assert.equal(
       parseUploadRequest(
-        request({ key: "a.png", contentType: "image/png", size: 1 }),
-        isValidFileKey,
+        request({ key: "a.png", contentType: "image/png", size: 1 })
       ).ok,
       true,
     );
     assert.equal(
-      parseUploadRequest(request({ size: maxUploadBytes }), isValidFileKey).ok,
+      parseUploadRequest(request({ size: maxUploadBytes })).ok,
       true,
     );
     const bad = [
@@ -68,17 +64,16 @@ test(
       request({ size: maxUploadBytes + 1 }),
     ];
     for (const input of bad) {
-      const result = parseUploadRequest(input, isValidFileKey);
+      const result = parseUploadRequest(input);
       assert.equal(result.ok, false, JSON.stringify(input));
       assert.ok(result.error.length > 0);
     }
-    assert.equal(parseUploadRequest({}, isValidFileKey).ok, false);
+    assert.equal(parseUploadRequest({}).ok, false);
   },
 );
 
 test(
   "The object key sits below the scene slug",
-  { todo: true },
   async () => {
     const { objectKey, parseConfirmRequest } = await import(
       "../lib/catalog-upload.ts"
@@ -87,11 +82,11 @@ test(
     assert.throws(() => objectKey("aurora", "../a.mp4"), /invalid/i);
     assert.throws(() => objectKey("Aurora", "a.mp4"), /invalid/i);
     assert.deepEqual(
-      parseConfirmRequest({ slug: "aurora", key: "a.mp4" }, isValidFileKey),
+      parseConfirmRequest({ slug: "aurora", key: "a.mp4" }),
       { ok: true, value: { slug: "aurora", key: "a.mp4" } },
     );
     assert.equal(
-      parseConfirmRequest({ slug: "aurora", key: "a/b.mp4" }, isValidFileKey).ok,
+      parseConfirmRequest({ slug: "aurora", key: "a/b.mp4" }).ok,
       false,
     );
   },
@@ -99,7 +94,6 @@ test(
 
 test(
   "An uploaded object is checked after the upload",
-  { todo: true },
   async () => {
     const { checkUploadedObject, maxUploadBytes } = await import(
       "../lib/catalog-upload.ts"
@@ -128,7 +122,6 @@ test(
 
 test(
   "R2 counts as configured only with a private bucket of its own",
-  { todo: true },
   async () => {
     const { r2Settings } = await import("../lib/catalog-upload.ts");
     const env = {
