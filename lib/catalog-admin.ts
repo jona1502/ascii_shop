@@ -199,3 +199,108 @@ export function parseSceneInput(
     ? { ok: false, errors }
     : { ok: true, value };
 }
+
+/**
+ * Why a scene cannot be LIVE, or null. Only LIVE has a requirement: the
+ * pack must be sellable (see `isSellablePack` in catalog-rules.ts, passed in
+ * as `sellable`) so a LIVE scene never charges nothing or delivers nothing.
+ */
+export function liveBlocker(
+  status: string,
+  pack: { fileCount: number; sellable: boolean },
+): string | null {
+  if (status !== "LIVE" || pack.sellable) return null;
+  return pack.fileCount === 0
+    ? "A live scene needs at least one file. Upload a file first, or keep the scene as a draft."
+    : "A live scene needs a price above 0.";
+}
+
+/**
+ * Why a scene cannot be deleted, or null. A scene that was ever ordered must
+ * stay (orders and download links refer to its slug): archive it instead.
+ */
+export function deleteBlocker(usage: {
+  orderCount: number;
+  variantCount: number;
+}): string | null {
+  if (usage.orderCount > 0)
+    return "This scene has been ordered, so it cannot be deleted. Archive it instead.";
+  if (usage.variantCount > 0)
+    return "Other scenes are variants of this scene. Delete them or move them to another primary scene first.";
+  return null;
+}
+
+/** A live scene keeps at least one file. */
+export function removeFileBlocker(scene: {
+  status: string;
+  fileCount: number;
+}): string | null {
+  return scene.status === "LIVE" && scene.fileCount <= 1
+    ? "A live scene needs at least one file. Set the scene to draft or archived first."
+    : null;
+}
+
+/**
+ * Checks a scene's variant fields against the other scenes. A variant points
+ * at a primary scene that is no variant itself, and a scene that has variants
+ * cannot become one (the shop knows one level of variants).
+ */
+export function variantProblems(
+  scene: { slug: string; primary: string | null; variantLabel: string | null },
+  scenes: readonly { slug: string; primary: string | null }[],
+): string | null {
+  if (scene.primary === null) return null;
+  if (scene.primary === scene.slug)
+    return "A scene cannot be its own primary scene.";
+  const others = scenes.filter((other) => other.slug !== scene.slug);
+  const primary = others.find((other) => other.slug === scene.primary);
+  if (!primary) return "The primary scene was not found.";
+  if (primary.primary !== null)
+    return "The primary scene is itself a variant. Pick the main scene of the group.";
+  if (others.some((other) => other.primary === scene.slug))
+    return "This scene has variants of its own, so it cannot become a variant.";
+  if (!scene.variantLabel) return "A variant needs a label, for example Day.";
+  return null;
+}
+
+/**
+ * Moves a scene one step up or down in the order (sortOrder, then slug) and
+ * returns the sortOrder values to write: only the scenes whose number
+ * changes, after renumbering everything to 0..n-1 so ties and gaps vanish.
+ * Empty when the scene is unknown or already at the edge.
+ */
+export function moveInOrder(
+  scenes: readonly { slug: string; sortOrder: number }[],
+  slug: string,
+  direction: "up" | "down",
+): { slug: string; sortOrder: number }[] {
+  const ordered = [...scenes].sort(
+    (a, b) => a.sortOrder - b.sortOrder || (a.slug < b.slug ? -1 : 1),
+  );
+  const from = ordered.findIndex((scene) => scene.slug === slug);
+  const to = direction === "up" ? from - 1 : from + 1;
+  if (from < 0 || to < 0 || to >= ordered.length) return [];
+  [ordered[from], ordered[to]] = [ordered[to], ordered[from]];
+  return ordered.flatMap((scene, sortOrder) =>
+    scene.sortOrder === sortOrder ? [] : [{ slug: scene.slug, sortOrder }],
+  );
+}
+
+/** First value of a query parameter. */
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/** Reads the list filter from query parameters; unknown values are dropped. */
+export function parseCatalogFilter(params: {
+  status?: string | string[];
+  category?: string | string[];
+}): { status: SceneStatus | null; category: string | null } {
+  const status = first(params.status);
+  const category = first(params.category);
+  return {
+    status: isSceneStatus(status) ? status : null,
+    category:
+      category !== undefined && categoryPattern.test(category) ? category : null,
+  };
+}

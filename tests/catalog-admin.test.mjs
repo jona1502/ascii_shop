@@ -198,7 +198,6 @@ test(
 
 test(
   "LIVE needs a sellable pack, other statuses never do",
-  { todo: true },
   async () => {
     const { liveBlocker } = await import("../lib/catalog-admin.ts");
     assert.equal(liveBlocker("LIVE", { fileCount: 2, sellable: true }), null);
@@ -221,7 +220,6 @@ test(
 
 test(
   "A scene with orders or variants cannot be deleted",
-  { todo: true },
   async () => {
     const { deleteBlocker, removeFileBlocker } = await import(
       "../lib/catalog-admin.ts"
@@ -247,7 +245,6 @@ test(
 
 test(
   "Variant links need an existing primary that is no variant itself",
-  { todo: true },
   async () => {
     const { variantProblems } = await import("../lib/catalog-admin.ts");
     const others = [
@@ -284,7 +281,6 @@ test(
 
 test(
   "Moving a scene swaps it with its neighbour and renumbers ties",
-  { todo: true },
   async () => {
     const { moveInOrder } = await import("../lib/catalog-admin.ts");
     const items = [
@@ -319,7 +315,6 @@ test(
 
 test(
   "The list filter accepts known statuses and category slugs only",
-  { todo: true },
   async () => {
     const { parseCatalogFilter } = await import("../lib/catalog-admin.ts");
     assert.deepEqual(parseCatalogFilter({}), { status: null, category: null });
