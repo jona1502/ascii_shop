@@ -52,7 +52,6 @@ function asDbRows(imported, pick = () => true) {
 
 test(
   "Import maps every JSON scene to one product row",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const imported = importCatalog(scenes, categoryNames);
@@ -78,7 +77,6 @@ test(
 
 test(
   "Import turns available:false into COMING_SOON and everything else into LIVE",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const imported = importCatalog(scenes, categoryNames);
@@ -95,7 +93,6 @@ test(
 
 test(
   "Import keeps the Cologne variant group with labels and a primary",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const imported = importCatalog(scenes, categoryNames);
@@ -114,7 +111,6 @@ test(
 
 test(
   "Import lists the categories in display order",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     assert.deepEqual(importCatalog(scenes, categoryNames).categories, [
@@ -127,7 +123,6 @@ test(
 
 test(
   "Import is pure: the same input gives the same rows and is not mutated",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const before = structuredClone(scenes);
@@ -141,7 +136,6 @@ test(
 
 test(
   "Import rejects invalid scenes",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const aurora = scenes[0];
