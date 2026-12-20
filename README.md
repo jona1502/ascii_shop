@@ -197,7 +197,8 @@ ascii_shop/
 
 Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (PostgreSQL) und `app`.
 
-- Nur die Datenbank starten und die App mit Hot Reload: `docker compose up -d db`, dann `npx prisma migrate dev` und `npm run dev`.
+- Alles lokal mit einem Befehl: `npm run dev`. Das Skript `scripts/dev.mjs` startet die Datenbank (`docker compose up -d --wait db`), wendet offene Migrationen an (`prisma migrate deploy`) und startet `next dev` auf Port 3000 (anderer Port: `PORT=3001 npm run dev`). Voraussetzung: Docker und eine `.env.local`. Strg+C beendet Next, die Datenbank läuft weiter.
+- Nur Next ohne Datenbank und Migrationen: `npm run dev:next`.
 - Alles in Docker wie in Produktion: `docker compose up --build`.
 - Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 
