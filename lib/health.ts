@@ -84,6 +84,24 @@ async function configured(
   return runCheck(check, timeoutMs);
 }
 
+async function loadWebhook(): Promise<Health["webhook"]> {
+  const empty = { receivedAt: null, processedAt: null, type: null };
+  let found: Health["webhook"] | undefined;
+  const result = await runCheck(async () => {
+    const event = await prisma.stripeEvent.findFirst({
+      orderBy: { createdAt: "desc" },
+    });
+    found = {
+      receivedAt: event?.createdAt ?? null,
+      processedAt: event?.processedAt ?? null,
+      type: event?.type ?? null,
+      error: false,
+    };
+    return "ok";
+  }, TIMEOUT_MS);
+  return result.status === "ok" && found ? found : { ...empty, error: true };
+}
+
 export async function loadHealth(): Promise<Health> {
   const env = process.env;
   const stripeMode = stripeKeyMode(env.STRIPE_SECRET_KEY);
@@ -113,20 +131,7 @@ export async function loadHealth(): Promise<Health> {
       async () => "API key present, no test mail sent",
       missingVars(env, ["RESEND_API_KEY", "EMAIL_FROM"]),
     ),
-    prisma.stripeEvent
-      .findFirst({ orderBy: { createdAt: "desc" } })
-      .then((event) => ({
-        receivedAt: event?.createdAt ?? null,
-        processedAt: event?.processedAt ?? null,
-        type: event?.type ?? null,
-        error: false,
-      }))
-      .catch(() => ({
-        receivedAt: null,
-        processedAt: null,
-        type: null,
-        error: true,
-      })),
+    loadWebhook(),
   ]);
   controller.abort();
   return {
