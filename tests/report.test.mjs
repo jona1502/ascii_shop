@@ -45,7 +45,7 @@ test("summarize totals ignore pending orders and keep unknown tax", async () => 
   assert.equal(s.orders, 5);
   assert.equal(s.gross, 1190 + 2380 + 1200 + 1000 + 900);
   assert.equal(s.tax, 190 + 380 + 200);
-  assert.equal(s.net, s.gross - s.tax);
+  assert.equal(s.net, s.gross - s.tax - 1000);
   assert.equal(s.refunds, 1190);
   assert.equal(s.unknownTaxOrders, 1);
   assert.equal(s.average, Math.round(s.gross / 5));
@@ -85,7 +85,8 @@ test("revenue by country puts unknown last", async () => {
   assert.equal(de.net, 3000);
   assert.equal(de.refunded, 1190);
   const unknown = byCountry[3];
-  assert.equal(unknown.net, 1000);
+  assert.equal(unknown.gross, 1000);
+  assert.equal(unknown.net, 0);
   assert.equal(unknown.tax, 0);
 });
 
@@ -106,9 +107,7 @@ test("ossRows groups by country and rate", async () => {
   assert.equal(rows[0].net, 4000);
 });
 
-const TODO = { todo: "report fixes" };
-
-test("summarize excludes orders without stored tax from net, tax and net after refunds", TODO, async () => {
+test("summarize excludes orders without stored tax from net, tax and net after refunds", async () => {
   const { summarize } = await load();
   const s = summarize(orders);
   assert.equal(s.gross, 6670);
@@ -120,7 +119,7 @@ test("summarize excludes orders without stored tax from net, tax and net after r
   assert.deepEqual([unknown.gross, unknown.net, unknown.tax], [1000, 0, 0]);
 });
 
-test("ossRows nets a fully refunded order to zero tax", TODO, async () => {
+test("ossRows nets a fully refunded order to zero tax", async () => {
   const { ossRows } = await load();
   const [row] = ossRows([
     order("r", { total: 1190, subtotal: 1000, tax: 190, refundedAmount: 1190, status: "REFUNDED" }),
@@ -130,14 +129,14 @@ test("ossRows nets a fully refunded order to zero tax", TODO, async () => {
   assert.equal(row.netAfterRefunds, 0);
 });
 
-test("ossRows applies proportional rounding to partial refunds", TODO, async () => {
+test("ossRows applies proportional rounding to partial refunds", async () => {
   const { ossRows } = await load();
   const [row] = ossRows([orders[1]]);
   assert.equal(row.taxRefunded, 190);
   assert.equal(row.netAfterRefunds, 1000);
 });
 
-test("ossRows puts orders without tax only into the unknown bucket", TODO, async () => {
+test("ossRows puts orders without tax only into the unknown bucket", async () => {
   const { ossRows } = await load();
   const rows = ossRows([
     orders[0],
@@ -159,7 +158,7 @@ test("ossRows puts orders without tax only into the unknown bucket", TODO, async
   assert.equal(de.gross, 1190);
 });
 
-test("capOrders flags periods above the limit and drops the rows", TODO, async () => {
+test("capOrders flags periods above the limit and drops the rows", async () => {
   const { capOrders, MAX_REPORT_ORDERS } = await load();
   assert.equal(MAX_REPORT_ORDERS, 50000);
   assert.deepEqual(capOrders([1, 2, 3], 3), { orders: [1, 2, 3], tooLarge: false });

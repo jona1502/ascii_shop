@@ -40,7 +40,7 @@ export type Summary = {
   refunds: number;
   netAfterRefunds: number;
   average: number;
-  /** Orders without stored tax: counted in gross, with tax treated as 0. */
+  /** Orders without stored tax: counted in gross only, not in net or tax. */
   unknownTaxOrders: number;
   scenes: { scene: string; count: number; revenue: number }[];
   byCountry: Group<string | null>[];
@@ -80,16 +80,20 @@ export function rateOf(order: {
   return bestDistance <= RATE_TOLERANCE ? best : null;
 }
 
-function netOf(order: ReportOrder) {
-  return order.total - (order.tax ?? 0);
+/** Tax share of what is left after refunds, rounded proportionally. */
+function keptTaxOf(order: ReportOrder, tax: number) {
+  const keptGross = order.total - order.refundedAmount;
+  return order.total > 0 ? Math.round((tax * keptGross) / order.total) : 0;
 }
 
 function addToGroup<K>(map: Map<K, Group<K>>, key: K, order: ReportOrder) {
   const group = map.get(key) ?? { key, count: 0, gross: 0, net: 0, tax: 0, refunded: 0 };
   group.count += 1;
   group.gross += order.total;
-  group.net += netOf(order);
-  group.tax += order.tax ?? 0;
+  if (order.tax !== null) {
+    group.net += order.total - order.tax;
+    group.tax += order.tax;
+  }
   group.refunded += order.refundedAmount;
   map.set(key, group);
 }
@@ -109,6 +113,7 @@ export function summarize(all: ReportOrder[]): Summary {
   const scenes = new Map<string, { scene: string; count: number; revenue: number }>();
 
   let gross = 0;
+  let net = 0;
   let tax = 0;
   let refunds = 0;
   let netAfterRefunds = 0;
@@ -116,16 +121,15 @@ export function summarize(all: ReportOrder[]): Summary {
 
   for (const order of orders) {
     gross += order.total;
-    tax += order.tax ?? 0;
     refunds += order.refundedAmount;
-    if (order.tax === null) unknownTaxOrders += 1;
-
-    const keptGross = order.total - order.refundedAmount;
-    const keptTax =
-      order.tax !== null && order.total > 0
-        ? Math.round((order.tax * keptGross) / order.total)
-        : 0;
-    netAfterRefunds += keptGross - keptTax;
+    if (order.tax === null) {
+      unknownTaxOrders += 1;
+    } else {
+      tax += order.tax;
+      net += order.total - order.tax;
+      netAfterRefunds +=
+        order.total - order.refundedAmount - keptTaxOf(order, order.tax);
+    }
 
     addToGroup(countries, order.country, order);
     addToGroup(rates, rateOf(order), order);
@@ -141,7 +145,7 @@ export function summarize(all: ReportOrder[]): Summary {
   return {
     orders: orders.length,
     gross,
-    net: gross - tax,
+    net,
     tax,
     refunds,
     netAfterRefunds,
@@ -160,28 +164,73 @@ export type OssRow = {
   rate: number | null;
   count: number;
   gross: number;
-  net: number;
-  tax: number;
+  /** Null in the unknown bucket (orders without stored tax). */
+  net: number | null;
+  tax: number | null;
   refunded: number;
+  taxRefunded: number | null;
+  netAfterRefunds: number | null;
+  /** True for the single bucket of orders without stored tax. */
+  unknownTax: boolean;
 };
 
-/** One row per country and tax rate, for the OSS return. */
+const UNKNOWN_ID = "unknown-tax";
+
+/**
+ * One row per country and tax rate, for the OSS return. Orders without
+ * stored tax only land in one unknown bucket, with gross and refunded.
+ */
 export function ossRows(all: ReportOrder[]): OssRow[] {
   const map = new Map<string, OssRow>();
   for (const order of all.filter(isCounted)) {
-    const rate = rateOf(order);
-    const id = `${order.country ?? ""}|${rate ?? ""}`;
+    const unknownTax = order.tax === null;
+    const rate = unknownTax ? null : rateOf(order);
+    const country = unknownTax ? null : order.country;
+    const id = unknownTax ? UNKNOWN_ID : `${country ?? ""}|${rate ?? ""}`;
     const row =
       map.get(id) ??
-      { country: order.country, rate, count: 0, gross: 0, net: 0, tax: 0, refunded: 0 };
+      {
+        country,
+        rate,
+        count: 0,
+        gross: 0,
+        net: unknownTax ? null : 0,
+        tax: unknownTax ? null : 0,
+        refunded: 0,
+        taxRefunded: unknownTax ? null : 0,
+        netAfterRefunds: unknownTax ? null : 0,
+        unknownTax,
+      };
     row.count += 1;
     row.gross += order.total;
-    row.net += netOf(order);
-    row.tax += order.tax ?? 0;
     row.refunded += order.refundedAmount;
+    if (order.tax !== null) {
+      const taxRefunded = order.tax - keptTaxOf(order, order.tax);
+      row.net = (row.net ?? 0) + order.total - order.tax;
+      row.tax = (row.tax ?? 0) + order.tax;
+      row.taxRefunded = (row.taxRefunded ?? 0) + taxRefunded;
+      row.netAfterRefunds =
+        (row.netAfterRefunds ?? 0) + order.total - order.refundedAmount - (order.tax - taxRefunded);
+    }
     map.set(id, row);
   }
   return [...map.values()].sort(
-    (a, b) => compareKeys(a.country, b.country) || compareKeys(a.rate, b.rate),
+    (a, b) =>
+      Number(a.unknownTax) - Number(b.unknownTax) ||
+      compareKeys(a.country, b.country) ||
+      compareKeys(a.rate, b.rate),
   );
+}
+
+/** Most orders a report or export loads into memory. */
+export const MAX_REPORT_ORDERS = 50000;
+
+/**
+ * `rows` may hold one more than `max` (a probe row). Above the limit the
+ * rows are dropped and the period is flagged as too large.
+ */
+export function capOrders<T>(rows: T[], max: number = MAX_REPORT_ORDERS) {
+  return rows.length > max
+    ? { orders: [] as T[], tooLarge: true }
+    : { orders: rows, tooLarge: false };
 }

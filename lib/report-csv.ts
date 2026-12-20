@@ -67,7 +67,10 @@ export function ordersCsv(orders: ReportOrder[]): string {
 
 export function ossCsv(rows: OssRow[]): string {
   return toCsv(
-    ["country", "tax_rate_percent", "net", "tax", "gross", "refunded", "orders"],
+    [
+      "country", "tax_rate_percent", "net", "tax", "gross", "refunded",
+      "tax_refunded", "net_after_refunds", "orders",
+    ],
     rows.map((r) => [
       r.country ?? "unknown",
       r.rate ?? "unknown",
@@ -75,6 +78,8 @@ export function ossCsv(rows: OssRow[]): string {
       eur(r.tax),
       eur(r.gross),
       eur(r.refunded),
+      eur(r.taxRefunded),
+      eur(r.netAfterRefunds),
       r.count,
     ]),
   );
