@@ -9,6 +9,7 @@ export type CatalogRow = {
   description: string;
   status: string;
   price: number;
+  featured?: boolean;
   groupName: string | null;
   variantLabel: string | null;
   sortOrder: number;
@@ -61,6 +62,7 @@ export function buildProducts(
         },
       ],
     };
+    if (row.featured) product.featured = true;
     if (row.groupName !== null) product.groupName = row.groupName;
     if (row.primary) product.variantOf = row.primary.slug;
     const children = members.get(row.slug);

@@ -14,7 +14,6 @@ const scene = (slug, change = {}) => ({
 
 test(
   "The hero shows the first featured live scene, else the first live scene",
-  { todo: true },
   async () => {
     const { homeSelection } = await import("../lib/catalog-home.ts");
     const catalog = [
@@ -37,7 +36,6 @@ test(
 
 test(
   "New lists the first live scenes in order; Popular lists the featured ones",
-  { todo: true },
   async () => {
     const { homeSelection } = await import("../lib/catalog-home.ts");
     const catalog = [
@@ -64,7 +62,6 @@ test(
 
 test(
   "Variants are shown as their primary scene, once",
-  { todo: true },
   async () => {
     const { homeSelection } = await import("../lib/catalog-home.ts");
     const catalog = [
@@ -81,7 +78,6 @@ test(
 
 test(
   "Rows from the database carry the featured flag into the product",
-  { todo: true },
   async () => {
     const { buildProducts } = await import("../lib/catalog-map.ts");
     const imported = {
