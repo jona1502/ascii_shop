@@ -293,26 +293,49 @@ export function removeFileGuard(scene: {
   return null;
 }
 
+/** Label as the shop's `?variant=` parameter sees it: case and punctuation do not count. */
+const labelKey = (label: string | null | undefined) =>
+  (label ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 /**
  * Checks a scene's variant fields against the other scenes. A variant points
  * at a primary scene that is no variant itself, and a scene that has variants
- * cannot become one (the shop knows one level of variants).
+ * cannot become one (the shop knows one level of variants). Every member of a
+ * group needs a label, and labels are unique within a group (case-insensitive),
+ * because the shop picks the variant by its label.
  */
 export function variantProblems(
   scene: { slug: string; primary: string | null; variantLabel: string | null },
-  scenes: readonly { slug: string; primary: string | null }[],
+  scenes: readonly {
+    slug: string;
+    primary: string | null;
+    variantLabel?: string | null;
+  }[],
 ): string | null {
-  if (scene.primary === null) return null;
+  const others = scenes.filter((other) => other.slug !== scene.slug);
+  if (scene.primary === null)
+    return !scene.variantLabel?.trim() &&
+      others.some((other) => other.primary === scene.slug)
+      ? "This scene has variants, so it needs a label, for example Night."
+      : null;
   if (scene.primary === scene.slug)
     return "A scene cannot be its own primary scene.";
-  const others = scenes.filter((other) => other.slug !== scene.slug);
   const primary = others.find((other) => other.slug === scene.primary);
   if (!primary) return "The primary scene was not found.";
   if (primary.primary !== null)
     return "The primary scene is itself a variant. Pick the main scene of the group.";
   if (others.some((other) => other.primary === scene.slug))
     return "This scene has variants of its own, so it cannot become a variant.";
-  if (!scene.variantLabel) return "A variant needs a label, for example Day.";
+  if (!scene.variantLabel?.trim())
+    return "A variant needs a label, for example Day.";
+  const key = labelKey(scene.variantLabel);
+  const clash = others.find(
+    (other) =>
+      (other.primary === scene.primary || other.slug === scene.primary) &&
+      labelKey(other.variantLabel) === key,
+  );
+  if (clash)
+    return `Another scene in this group already uses the label "${clash.variantLabel}".`;
   return null;
 }
 

@@ -427,7 +427,6 @@ test(
 
 test(
   "Variant labels are required and unique within their group",
-  { todo: true },
   async () => {
     const { variantProblems } = await import("../lib/catalog-admin.ts");
     const scenes = [

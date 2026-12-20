@@ -98,9 +98,17 @@ function snapshot(row: SceneRow) {
 
 async function variantLinks(tx: Tx) {
   const rows = await tx.product.findMany({
-    select: { slug: true, primary: { select: { slug: true } } },
+    select: {
+      slug: true,
+      variantLabel: true,
+      primary: { select: { slug: true } },
+    },
   });
-  return rows.map((row) => ({ slug: row.slug, primary: row.primary?.slug ?? null }));
+  return rows.map((row) => ({
+    slug: row.slug,
+    variantLabel: row.variantLabel,
+    primary: row.primary?.slug ?? null,
+  }));
 }
 
 async function resolveCategory(tx: Tx, slug: string) {
@@ -121,6 +129,10 @@ async function resolvePrimary(tx: Tx, slug: string | null) {
   if (!primary) throw reject("The primary scene was not found.", 400, "primary");
   return primary.id;
 }
+
+/** Form field a variant problem belongs to. */
+const variantField = (problem: string) =>
+  /label/i.test(problem) ? "variantLabel" : "primary";
 
 function parsed<T>(
   result:
@@ -151,7 +163,7 @@ export async function createScene(body: Record<string, unknown>, audit: Audit) {
         { slug: input.slug, primary: input.primary, variantLabel: input.variantLabel },
         await variantLinks(tx),
       );
-      if (problem) throw reject(problem, 400, "primary");
+      if (problem) throw reject(problem, 400, variantField(problem));
       // A new scene has no files yet, so it cannot be live.
       const blocked = liveBlocker(input.status, {
         fileCount: 0,
@@ -237,7 +249,7 @@ export async function updateScene(
         { slug, primary: next.primary, variantLabel: next.variantLabel },
         await variantLinks(tx),
       );
-      if (problem) throw reject(problem, 400, "primary");
+      if (problem) throw reject(problem, 400, variantField(problem));
     }
     if (patch.primary !== undefined) {
       const primaryId = await resolvePrimary(tx, patch.primary);
