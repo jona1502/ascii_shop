@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireAdmin } from "@/lib/admin";
+import { loadHealth } from "@/lib/health";
+import type { CheckResult } from "@/lib/health-rules";
+
+export const metadata: Metadata = { title: "Admin · Health" };
+export const dynamic = "force-dynamic";
+
+const time = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "medium",
+  timeZone: "UTC",
+});
+
+function stamp(date: Date | null) {
+  return date ? `${time.format(date)} UTC` : "never";
+}
+
+function Row({
+  label,
+  status,
+  children,
+}: {
+  label: string;
+  status?: "ok" | "error" | "none";
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6">
+      <dt className="font-medium">{label}</dt>
+      <dd className="break-words">
+        {status === "ok" && <span className="text-success">OK · </span>}
+        {status === "error" && <span className="text-danger">Problem · </span>}
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function CheckRow({ label, result }: { label: string; result: CheckResult }) {
+  return (
+    <Row label={label} status={result.status}>
+      {result.detail}
+      {result.ms > 0 && (
+        <span className="text-ink-mute"> ({result.ms} ms)</span>
+      )}
+    </Row>
+  );
+}
+
+export default async function AdminHealthPage() {
+  await requireAdmin();
+  const health = await loadHealth();
+  const { webhook } = health;
+  return (
+    <main className="space-y-8">
+      <div className="space-y-2">
+        <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
+        <h1>System health</h1>
+        <p>
+          <Link href="/admin/settings">Back to settings</Link>
+        </p>
+      </div>
+      <dl className="max-w-3xl divide-y divide-line border-y border-line">
+        <CheckRow label="Database" result={health.database} />
+        <CheckRow label="Stripe" result={health.stripe} />
+        <CheckRow label="Storage (R2)" result={health.r2} />
+        <CheckRow label="Email (Resend)" result={health.resend} />
+        <Row label="Last webhook" status={webhook.error ? "error" : "none"}>
+          {webhook.error ? (
+            "Could not read events"
+          ) : webhook.receivedAt ? (
+            <>
+              {webhook.type} received {stamp(webhook.receivedAt)}, processed{" "}
+              {stamp(webhook.processedAt)}
+            </>
+          ) : (
+            "No events received yet"
+          )}
+        </Row>
+        <Row label="Last backup">{health.backup}</Row>
+        <Row label="App">
+          Version {health.app.version} · commit {health.app.commit}
+        </Row>
+      </dl>
+    </main>
+  );
+}
