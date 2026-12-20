@@ -4,8 +4,10 @@ export async function register() {
   await ensureAdmin().catch((error) => {
     console.error("[admin] could not ensure admin account", error);
   });
-  const { ensureCatalog } = await import("@/lib/catalog-bootstrap");
-  await ensureCatalog().catch((error) => {
+  try {
+    const { ensureCatalog } = await import("@/lib/catalog-bootstrap");
+    await ensureCatalog();
+  } catch (error) {
     console.error("[catalog] could not import the catalog", error);
-  });
+  }
 }
