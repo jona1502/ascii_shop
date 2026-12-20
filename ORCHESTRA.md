@@ -59,10 +59,10 @@ Immer in dieser Reihenfolge, ohne Abkürzung.
 
 ### 1 Testen
 * Den Ist Zustand prüfen, also `npm run lint`, `npm run typecheck` und `npm test` laufen lassen und festhalten, was grün oder rot ist
-* Für das gewünschte neue Verhalten zuerst Tests als `node --test` in `tests/*.test.mjs` schreiben, die erwartungsgemäß scheitern
+* Für das gewünschte neue Verhalten zuerst Tests als `node --test` in `tests/*.test.mjs` schreiben. Lokal wird geprüft, dass sie ohne die Umsetzung scheitern. Committet werden sie als `todo` (`test("…", { todo: true }, …)` oder `t.todo`), damit sie laufen und gemeldet werden, die Suite aber nicht rot wird
 * Änderungen an der Oberfläche werden zusätzlich im lokalen Container geprüft, bei Desktop und Mobil Breite, möglichst mit einem Headless Chrome Screenshot
 * Schema Änderungen brauchen eine Prisma Migration (`npx prisma migrate dev --name ...`)
-* Test Commits kommen vor dem Code Commit
+* Test Commits kommen vor dem Code Commit. Erst der Code Commit, der die Tests grün macht, entfernt das `todo`
 
 ### 2 Planen
 * Aus den Testergebnissen und der Anforderung einen kurzen Plan machen
@@ -111,8 +111,8 @@ Regeln für jeden Commit.
 1. Eine logische Änderung pro Commit
 2. Betreffzeile bis etwa 72 Zeichen, Imperativ, ohne Punkt am Ende
 3. Der Text erklärt das Warum und nicht das Wie
-4. Jeder Commit besteht typecheck und Tests, damit git bisect funktioniert
-5. Test Commit vor dem Implementierungs Commit
+4. Jeder Commit besteht typecheck und Tests, damit git bisect funktioniert. Neue Tests aus einem Test Commit sind dafür als `todo` markiert
+5. Test Commit vor dem Implementierungs Commit. Der Test Commit markiert die neuen Tests als `todo`, der Implementierungs Commit entfernt das Flag
 6. Keine Zwischenstände wie wip, fix fix oder nochmal in der Historie. Vor dem Pull Request wird mit Rebase aufgeräumt
 7. Formatierungs und Umbenennungs Änderungen stehen in eigenen Commits, getrennt von Logik
 8. Ein Breaking Change wird im Text ausdrücklich benannt
