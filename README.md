@@ -171,6 +171,10 @@ Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (P
 
 Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
 
+## Shop-Einstellungen: Fail-open
+
+Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lesen fehl, gelten die Standardwerte: Shop offen, Checkout an. Der Fehler wird nur ins Log geschrieben (`[settings] read failed, using defaults`), die Besucher sehen nichts. Ein gesetzter Wartungsmodus oder Checkout-Stopp greift bei einem Datenbankausfall daher nicht. Die Health-Seite zeigt, ob der letzte Ladevorgang auf die Standardwerte zurückgefallen ist.
+
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum

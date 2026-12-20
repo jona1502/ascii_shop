@@ -6,6 +6,9 @@ import { Brand, Navbar } from "@/components/navbar";
 import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
+import { getSettings } from "@/lib/settings";
+import { bannerText } from "@/lib/settings-rules";
+import { MaintenanceBanner } from "@/components/maintenance-banner";
 import "./globals.css";
 import "@/components/shop.css";
 
@@ -30,7 +33,12 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const [session, count] = await Promise.all([getSession(), getCartCount()]);
+  const [session, count, settings] = await Promise.all([
+    getSession(),
+    getCartCount(),
+    getSettings(),
+  ]);
+  const banner = bannerText(settings);
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
@@ -39,6 +47,7 @@ export default async function RootLayout({
           admin={isAdmin(session?.user)}
           count={count}
         />
+        {banner && <MaintenanceBanner text={banner} />}
         <div className="shop-page">{children}</div>
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">

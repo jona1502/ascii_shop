@@ -17,6 +17,7 @@ export function ProductDetail({
   variants = [],
   initialVariant,
   sources,
+  checkoutClosed,
 }: {
   product: Product;
   /** Day/night style variants of the primary product; empty if it has none. */
@@ -24,6 +25,8 @@ export function ProductDetail({
   initialVariant?: string;
   /** Preview media per variant (keyed by scene slug). */
   sources: Record<string, Partial<Record<PreviewFormat, string>>>;
+  /** Notice shown instead of the buy button while checkout is paused. */
+  checkoutClosed?: string;
 }) {
   const [variantId, setVariantId] = useState(initialVariant);
   const variant = variants.find(({ param }) => param === variantId);
@@ -130,7 +133,17 @@ export function ProductDetail({
               <span className="price">{priceText(selected.price)}</span>{" "}
               <span className="shop-muted">incl. VAT</span>
             </p>
-            <button type="button" className="btn" disabled={busy} onClick={add}>
+            {checkoutClosed && (
+              <p role="status" className="text-sm text-ink-mute">
+                {checkoutClosed}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || Boolean(checkoutClosed)}
+              onClick={add}
+            >
               {busy ? "Adding…" : "Add to cart"}
             </button>
           </div>
