@@ -4,31 +4,9 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
+import { adminPluginPaths } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
-
-/**
- * HTTP endpoints of the admin plugin, all switched off. The admin area calls
- * /api/admin/* instead, where every action is origin checked and audited.
- * The plugin is only here for its ban state and the sign-in check.
- */
-const adminPluginPaths = [
-  "/admin/set-role",
-  "/admin/get-user",
-  "/admin/create-user",
-  "/admin/update-user",
-  "/admin/list-users",
-  "/admin/list-user-sessions",
-  "/admin/unban-user",
-  "/admin/ban-user",
-  "/admin/impersonate-user",
-  "/admin/stop-impersonating",
-  "/admin/revoke-user-session",
-  "/admin/revoke-user-sessions",
-  "/admin/remove-user",
-  "/admin/set-user-password",
-  "/admin/has-permission",
-];
 
 function configureAuth() {
   return betterAuth({

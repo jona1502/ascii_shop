@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 // A plugin update that adds an endpoint makes this test fail.
 test(
   "all endpoints of the installed admin plugin are in the disabled list",
-  { todo: "not implemented yet" },
   async () => {
     const { adminPluginPaths } = await import("../lib/admin-paths.ts");
     const { admin } = await import("better-auth/plugins");
