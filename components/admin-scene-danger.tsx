@@ -54,7 +54,7 @@ export function SceneDanger({
       <p className="text-ink-mute">
         Archiving hides the scene from the shop. Paid orders keep their
         downloads. Deleting removes the scene for good and is only possible
-        if nobody ever ordered it.
+        if nobody ever ordered it and the scene is not live.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button

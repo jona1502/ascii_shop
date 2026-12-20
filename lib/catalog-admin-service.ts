@@ -290,7 +290,11 @@ export async function deleteScene(slug: string, audit: Audit) {
   await prisma.$transaction(async (tx) => {
     const row = await tx.product.findUnique({
       where: { slug },
-      select: { ...sceneSelect, files: { select: { key: true } }, _count: { select: { files: true, variants: true } } },
+      select: {
+        ...sceneSelect,
+        files: { select: { key: true } },
+        _count: { select: { files: true, variants: true } },
+      },
     });
     if (!row) throw reject("Scene not found.", 404);
     primary = row.primary?.slug ?? null;
@@ -298,6 +302,7 @@ export async function deleteScene(slug: string, audit: Audit) {
     const blocked = deleteBlocker({
       orderCount,
       variantCount: row._count.variants,
+      status: row.status,
     });
     if (blocked) throw reject(blocked, 409);
     await tx.product.delete({ where: { slug } });

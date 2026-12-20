@@ -395,7 +395,6 @@ test(
 
 test(
   "A live scene cannot be deleted",
-  { todo: true },
   async () => {
     const { deleteBlocker } = await import("../lib/catalog-admin.ts");
     const usage = { orderCount: 0, variantCount: 0 };

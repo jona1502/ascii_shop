@@ -116,6 +116,7 @@ export default async function EditScenePage({ params }: Props) {
         deleteBlocker={deleteBlocker({
           orderCount,
           variantCount: scene._count.variants,
+          status: scene.status,
         })}
       />
     </main>

@@ -237,12 +237,16 @@ export function liveBlocker(
 }
 
 /**
- * Why a scene cannot be deleted, or null. A scene that was ever ordered must stay (orders and download links refer to its slug): archive it instead.
+ * Why a scene cannot be deleted, or null. A live scene is set to archived or
+ * draft first. A scene that was ever ordered must stay (orders and download links refer to its slug): archive it instead.
  */
 export function deleteBlocker(usage: {
   orderCount: number;
   variantCount: number;
+  status?: string;
 }): string | null {
+  if (usage.status === "LIVE")
+    return "A live scene cannot be deleted. Set it to archived or draft first.";
   if (usage.orderCount > 0)
     return "This scene has been ordered, so it cannot be deleted. Archive it instead.";
   if (usage.variantCount > 0)
