@@ -204,7 +204,7 @@ test("GDPR export copes with empty collections", async () => {
   assert.deepEqual(out.sessions, []);
 });
 
-test("an anonymized account cannot be unbanned, verified or sent a reset", { todo: true }, async () => {
+test("an anonymized account cannot be unbanned, verified or sent a reset", async () => {
   const { guardTarget } = await load();
   const gone = { id: "c", role: "user", email: "deleted-c@anonymized.invalid" };
   for (const action of ["unban", "verify", "reset"])
@@ -216,7 +216,7 @@ test("an anonymized account cannot be unbanned, verified or sent a reset", { tod
   assert.equal(guardTarget("a", { id: "a", role: "admin", email: "a@x.y" }, "reset"), null);
 });
 
-test("customer id is read from the admin API path", { todo: true }, async () => {
+test("customer id is read from the admin API path", async () => {
   const { customerIdFromPath } = await load();
   assert.equal(
     customerIdFromPath("/api/admin/customers/abc123/ban"),

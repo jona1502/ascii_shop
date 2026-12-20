@@ -28,24 +28,36 @@ export function anonymizedUserData(userId: string) {
 
 type Target = { id: string; role?: string | null; email?: string };
 
+export type CustomerAction = "ban" | "anonymize" | "unban" | "verify" | "reset";
+
 /**
- * Returns why the admin may not ban or anonymize the target, or null.
- * Banning an already anonymized account stays allowed (it is a no-op).
+ * Returns why the admin may not run the action on the target, or null.
+ * Ban and anonymize are refused for oneself and for admins. An anonymized
+ * account is final: it stays banned and cannot be anonymized again, verified
+ * or sent a reset mail (banning it again is a harmless no-op).
  */
 export function guardTarget(
   adminId: string,
   target: Target,
-  action: "ban" | "anonymize",
+  action: CustomerAction,
 ): string | null {
-  if (target.id === adminId) return `You cannot ${action} yourself.`;
-  if (target.role === "admin") return `You cannot ${action} an admin account.`;
-  if (
-    action === "anonymize" &&
-    target.email &&
-    isAnonymizedEmail(target.email)
-  )
-    return "This account is already anonymized.";
+  if (action === "ban" || action === "anonymize") {
+    if (target.id === adminId) return `You cannot ${action} yourself.`;
+    if (target.role === "admin")
+      return `You cannot ${action} an admin account.`;
+  }
+  if (target.email && isAnonymizedEmail(target.email)) {
+    if (action === "anonymize") return "This account is already anonymized.";
+    if (action !== "ban") return "This account is anonymized.";
+  }
   return null;
+}
+
+const customerPath = /^\/api\/admin\/customers\/([A-Za-z0-9_-]{1,64})(?:\/|$)/;
+
+/** The customer id in /api/admin/customers/<id>/..., or null if malformed. */
+export function customerIdFromPath(pathname: string) {
+  return customerPath.exec(pathname)?.[1] ?? null;
 }
 
 export const maxBanReasonLength = 500;
