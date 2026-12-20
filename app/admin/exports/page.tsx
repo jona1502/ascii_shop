@@ -1,10 +1,75 @@
 import type { Metadata } from "next";
-import { AdminPlaceholder } from "@/components/admin-placeholder";
+import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { requireAdmin } from "@/lib/admin";
+import { parsePeriod } from "@/lib/report-period";
 
-export const metadata: Metadata = { title: "Admin · Exports" };
+export const metadata: Metadata = {
+  title: "Admin · Exports",
+  robots: { index: false, follow: false },
+};
 
-export default async function AdminExportsPage() {
+const exports = [
+  {
+    kind: "orders",
+    title: "Orders",
+    text: "For the tax advisor: date, order id, Stripe payment intent, email, country, net, tax, gross, refunded, currency, status.",
+  },
+  {
+    kind: "oss",
+    title: "OSS summary",
+    text: "Per country and tax rate: net, tax, gross, refunded and order count.",
+  },
+  {
+    kind: "items",
+    title: "Order items",
+    text: "One row per purchased item: scene, package, name and price.",
+  },
+];
+
+export default async function AdminExportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ period?: string; from?: string; to?: string }>;
+}) {
   await requireAdmin();
-  return <AdminPlaceholder title="Exports" />;
+  const period = parsePeriod(await searchParams);
+  const query = new URLSearchParams(
+    period.key === "custom"
+      ? { from: period.fromDay, to: period.toDay }
+      : { period: period.key },
+  ).toString();
+
+  return (
+    <main className="space-y-10">
+      <header className="space-y-2">
+        <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
+        <h1>Exports</h1>
+        <p className="text-ink-mute">
+          CSV, UTF-8 with BOM. Amounts in EUR with a dot and two decimals. Orders without
+          stored tax or country have empty cells. Pending orders are left out. Each
+          download is logged.
+        </p>
+      </header>
+
+      <AdminPeriodFilter basePath="/admin/exports" period={period} />
+
+      <ul className="grid gap-4 md:grid-cols-3">
+        {exports.map((item) => (
+          <li key={item.kind} className="flex flex-col gap-4 rounded-md bg-surface p-6">
+            <div className="space-y-1">
+              <h2 className="text-lg font-semibold">{item.title}</h2>
+              <p className="text-sm text-ink-mute">{item.text}</p>
+            </div>
+            <a
+              href={`/api/admin/exports/${item.kind}?${query}`}
+              download
+              className="btn-secondary mt-auto"
+            >
+              Download CSV
+            </a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
 }
