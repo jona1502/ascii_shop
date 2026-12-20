@@ -1,5 +1,9 @@
 import type { AdminContext } from "@/lib/admin-action";
-import { anonymizedEmail, anonymizedUserData } from "@/lib/customer-rules";
+import {
+  anonymizedEmail,
+  anonymizedUserData,
+  isAnonymizedEmail,
+} from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
 
 type Audit = AdminContext["audit"];
@@ -12,16 +16,30 @@ type Audit = AdminContext["audit"];
  * - user: email, name, image replaced or cleared, banned for good
  * - sessions, accounts (password hashes, OAuth tokens), cart: deleted
  * - pending verification and reset tokens for the old address: deleted
- * - orders and mail log entries with the old address: address replaced
+ * - orders and mail log entries with the old address: address replaced,
+ *   error texts of the rewritten mail log rows cleared
+ *
+ * The user is read again inside the transaction, so the confirmation and
+ * the rewrites use the address that is current right now, not the one from
+ * an earlier read. Returns "notfound", "already", "mismatch" or the counts.
  *
  * The audit entry holds ids and counts only, never the old address, because
  * the audit log is append-only.
  */
 export async function anonymizeCustomer(
-  user: { id: string; email: string },
+  userId: string,
+  confirm: unknown,
   audit: Audit,
 ) {
   return prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true },
+    });
+    if (!user) return "notfound" as const;
+    if (isAnonymizedEmail(user.email, user.id)) return "already" as const;
+    if (confirm !== user.email) return "mismatch" as const;
+
     const oldEmail = user.email;
     const replacement = anonymizedEmail(user.id);
     const byAddress = { equals: oldEmail, mode: "insensitive" as const };
