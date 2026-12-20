@@ -1,3 +1,4 @@
+name: ascii_shop
 services:
   db:
     image: postgres:17-alpine
