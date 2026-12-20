@@ -17,6 +17,8 @@ export type Product = {
   description: string;
   category: Category;
   available: boolean;
+  /** Set by the admin; drives the hero link and the Popular list on the home page. */
+  featured?: boolean;
   packages: Package[];
   /** Name shown for the whole variant group, e.g. on listing cards. */
   groupName?: string;

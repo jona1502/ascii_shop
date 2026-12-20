@@ -90,7 +90,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 | Route | Inhalt |
 |---|---|
-| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie |
+| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
 | `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
@@ -122,8 +122,40 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 - Die Reihenfolge der Szenen steht in `content/products/order.json`.
 - Status eines Produkts: `DRAFT` und `ARCHIVED` sind im Shop unsichtbar (die Produktseite gibt 404). `COMING_SOON` steht in den Listen, ist aber nicht kaufbar. Nur `LIVE` landet im Warenkorb und im Checkout.
 - Bezahlte Bestellungen bleiben immer ladbar: Downloads, Namen im Konto und im Webhook suchen die Szene ohne Statusfilter. Eine archivierte Szene bricht keine Downloads.
-- `revalidateCatalog(slug?)` in `lib/catalog-revalidate.ts` ist vorbereitet, wird aber noch nicht gebraucht: Die Routen sind derzeit dynamisch und lesen bei jeder Anfrage aus der Datenbank. Der Admin ruft die Funktion erst auf, wenn Seiten gecacht werden.
+- `revalidateCatalog(slug?)` in `lib/catalog-revalidate.ts` wird nach jeder Änderung im Admin aufgerufen. Die Routen sind derzeit dynamisch und lesen bei jeder Anfrage aus der Datenbank, deshalb hat der Aufruf noch keine sichtbare Wirkung.
 - Der Build greift nie auf die Datenbank zu. Die Seiten rendern zur Laufzeit.
+
+### Katalog im Admin (`/admin/catalog`)
+
+- Die Liste zeigt alle Szenen in jedem Status mit Kategorie, Preis, Dateien, Reihenfolge und Featured. Filter nach Status und Kategorie, Pfeile für die Reihenfolge, Schalter für Featured.
+- Eine Szene anlegen: Der Slug (`^[a-z0-9_]+$`, eindeutig, `new` ist reserviert) wird einmal beim Anlegen gesetzt und ist danach nicht mehr änderbar, weil Bestellungen ihn verwenden. Preis in Euro (gespeichert in Cent, größer als 0). Neue Szenen starten als Entwurf, weil sie noch keine Dateien haben.
+- Status `LIVE` verlangt ein verkaufbares Pack: mindestens eine Datei und einen Preis größer als 0 (`isSellablePack`). Sonst lehnt der Server mit einer klaren Meldung ab. Die letzte Datei einer Live-Szene lässt sich nicht entfernen.
+- Löschen geht nur für Szenen ohne Bestellung und ohne Varianten. Sonst bleibt „Archivieren“. Archivierte Szenen sind im Shop unsichtbar, bezahlte Bestellungen behalten ihre Downloads. Dateien im Bucket bleiben beim Löschen einer Szene liegen.
+- Varianten: Die Hauptszene bekommt Gruppenname und Label, jede Variante wählt die Hauptszene und braucht ein Label. Es gibt nur eine Ebene.
+- Startseite: „Popular“ zeigt die Szenen mit Featured (nach Reihenfolge), „New“ die ersten Live-Szenen nach Reihenfolge, beide ohne Entwürfe und Archiviertes. Der Hero-Link zeigt auf die erste Featured-Live-Szene, sonst auf die erste Live-Szene, und fehlt ohne Live-Szene. Ohne gesetztes Featured ist „Popular“ ausgeblendet.
+- Jede Änderung schreibt einen Eintrag in `AuditLog` (in derselben Transaktion) und ruft `revalidateCatalog` auf.
+
+#### Datei-Upload
+
+1. Der Browser fragt `/api/admin/catalog/files/presign` nach einer URL. Der Server prüft Dateiname (`isValidFileKey`), Typ (`video/mp4` oder `image/png`, passend zur Endung) und Größe (höchstens 500 MB) und liefert eine 15 Minuten gültige URL. Typ und genaue Größe sind Teil der Signatur.
+2. Der Browser lädt die Datei per `PUT` direkt in den privaten Bucket nach `<slug>/<Dateiname>`. Große Dateien laufen nicht über den Server.
+3. Danach ruft er `/api/admin/catalog/files/confirm` auf. Der Server prüft das Objekt per `HeadObject` (Größe, Typ), löscht ein ungültiges Objekt wieder und legt erst dann die Zeile `ProductFile` an.
+4. Beim Entfernen einer Datei lässt sich das Objekt optional mit löschen. Bei Szenen mit Bestellungen ist das gesperrt, weil bestehende Download-Links die Datei brauchen.
+
+Der private Bucket braucht eine CORS-Regel für den Shop, sonst blockiert der Browser den Upload:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://<shop-domain>"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not configured“ statt Dateistatus und sperrt den Upload. Vorschauen mit Wasserzeichen entstehen weiter mit `scripts/sync-assets`.
 
 ## Ablauf eines Kaufs
 

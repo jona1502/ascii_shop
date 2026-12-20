@@ -4,6 +4,7 @@
   "description": "Sparks rise from the flickering fire.",
   "category": "nature",
   "available": true,
+  "featured": true,
   "packages": [
     {
       "id": "komplett",

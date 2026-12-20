@@ -40,7 +40,6 @@ test(
     for (const product of imported.products) {
       assert.equal(product.price, 300, product.slug);
       assert.equal(product.currency, "eur", product.slug);
-      assert.equal(product.featured, false, product.slug);
       assert.equal(product.files.length, 6, product.slug);
     }
     const aurora = scenes[0];
@@ -194,3 +193,38 @@ test("order.json lists every scene file exactly once", async () => {
   assert.deepEqual([...order].sort(), files.sort());
   assert.equal(new Set(order).size, order.length);
 });
+
+test(
+  "Import carries the featured flag; the shipped scenes keep today's Popular list",
+  async () => {
+    const { importCatalog } = await import("../lib/catalog-import.ts");
+    const imported = importCatalog(scenes, categoryNames);
+    assert.deepEqual(
+      imported.products.filter((p) => p.featured).map((p) => p.slug).sort(),
+      ["aurora", "campfire", "cologne", "nyc", "underwater"],
+    );
+    const plain = { ...scenes[0], featured: undefined };
+    assert.equal(importCatalog([plain], categoryNames).products[0].featured, false);
+    assert.equal(
+      importCatalog([{ ...plain, featured: true }], categoryNames).products[0].featured,
+      true,
+    );
+  },
+);
+
+test(
+  "The featured defaults migration lists exactly the featured scenes",
+  async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync(
+      new URL(
+        "../prisma/migrations/20261220170000_featured_defaults/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const slugs = [...sql.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]).sort();
+    assert.deepEqual(slugs, ["aurora", "campfire", "cologne", "nyc", "underwater"]);
+    assert.match(sql, /UPDATE "Product" SET featured = true/);
+  },
+);

@@ -26,6 +26,8 @@ export type SeedScene = {
   description: string;
   category: string;
   available: boolean;
+  /** Shown in the home page's Popular list and as the hero target. */
+  featured?: boolean;
   packages: { id: string; name: string; price: number; files: string[] }[];
   groupName?: string;
   variants?: { slug: string; label: string }[];
@@ -122,7 +124,7 @@ export function importCatalog(
       variantOf: scene.variantOf ?? null,
       variantLabel: label ?? null,
       sortOrder,
-      featured: false,
+      featured: scene.featured === true,
       files: [...pack.files],
     };
   });

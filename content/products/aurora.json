@@ -4,6 +4,7 @@
   "description": "Green ribbons of light drift across the night sky.",
   "category": "nature",
   "available": true,
+  "featured": true,
   "packages": [
     {
       "id": "komplett",

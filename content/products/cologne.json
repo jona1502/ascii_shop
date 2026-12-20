@@ -15,6 +15,7 @@
   "description": "The Cologne skyline in the night light.",
   "category": "cities",
   "available": true,
+  "featured": true,
   "packages": [
     {
       "id": "komplett",

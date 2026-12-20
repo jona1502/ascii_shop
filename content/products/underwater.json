@@ -4,6 +4,7 @@
   "description": "A look into the calm blue depths.",
   "category": "nature",
   "available": true,
+  "featured": true,
   "packages": [
     {
       "id": "komplett",

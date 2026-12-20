@@ -4,6 +4,7 @@ import { Preview } from "@/components/preview";
 import { getPreviewSources } from "@/components/preview-source";
 import { ProductCard } from "@/components/product-card";
 import { getCatalog } from "@/lib/catalog";
+import { homeSelection } from "@/lib/catalog-home";
 import { categories, type Category, type Product } from "@/lib/types";
 
 const categoryScenes = {
@@ -24,23 +25,13 @@ const steps = [
 function ProductSection({
   id,
   title,
-  slugs,
-  catalog,
+  products,
 }: {
   id: string;
   title: string;
-  slugs: string[];
-  catalog: Product[];
+  products: Product[];
 }) {
-  const find = (slug: string) => catalog.find((p) => p.slug === slug);
-  // Scenes folded into a variant group are shown as their primary product.
-  // Scenes that are not in the catalog (draft, archived) are left out.
-  const products = slugs
-    .map((slug) => {
-      const product = find(slug);
-      return product?.variantOf ? find(product.variantOf) : product;
-    })
-    .filter((product) => product !== undefined);
+  if (!products.length) return null;
   return (
     <section id={id} className="shop-section" aria-labelledby={id + "-title"}>
       <h2 id={id + "-title"}>{title}</h2>
@@ -54,17 +45,20 @@ function ProductSection({
 }
 
 export default async function Home() {
-  const catalog = await getCatalog();
+  const { fresh, popular, hero, heroFeatured } = homeSelection(await getCatalog());
   return (
     <main>
-      <Hero />
+      <Hero
+        target={
+          hero && {
+            slug: hero.slug,
+            name: hero.groupName ?? hero.name,
+            featured: heroFeatured,
+          }
+        }
+      />
       <div className="wrap shop-home">
-        <ProductSection
-          id="neu"
-          title="New"
-          slugs={["aurora", "cologne_day", "underwater", "nyc", "bielefeld"]}
-          catalog={catalog}
-        />
+        <ProductSection id="neu" title="New" products={fresh} />
         <section className="shop-section" aria-labelledby="kategorien">
           <h2 id="kategorien">Categories</h2>
           <div className="shop-category-grid">
@@ -98,12 +92,7 @@ export default async function Home() {
             ))}
           </ol>
         </section>
-        <ProductSection
-          id="beliebt"
-          title="Popular"
-          slugs={["campfire", "nyc", "cologne", "aurora", "underwater"]}
-          catalog={catalog}
-        />
+        <ProductSection id="beliebt" title="Popular" products={popular} />
       </div>
     </main>
   );

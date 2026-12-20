@@ -4,6 +4,7 @@
   "description": "Manhattan's skyscrapers as a dense grid of characters.",
   "category": "cities",
   "available": true,
+  "featured": true,
   "packages": [
     {
       "id": "komplett",
