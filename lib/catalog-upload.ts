@@ -96,6 +96,41 @@ export function checkUploadedObject(
   return null;
 }
 
+export type ConfirmOutcome =
+  | { ok: true }
+  | { ok: false; status: 409 | 422 | 502; message: string };
+
+/**
+ * Decides what a confirmation does with what HeadObject reported. Never
+ * deletes anything: an object that fails the checks is reported (422) and the
+ * admin removes it explicitly.
+ */
+export function confirmOutcome(
+  key: string,
+  head: { state: string } & ObjectInfo,
+): ConfirmOutcome {
+  if (head.state === "missing")
+    return {
+      ok: false,
+      status: 409,
+      message: "The file was not found in storage. Upload it again.",
+    };
+  if (head.state !== "present")
+    return {
+      ok: false,
+      status: 502,
+      message: "Storage could not be checked. Try again.",
+    };
+  const problem = checkUploadedObject(key, head);
+  if (problem)
+    return {
+      ok: false,
+      status: 422,
+      message: `${problem} The scene was not changed. The object is still in storage: upload a correct file with the same name, or delete the object there.`,
+    };
+  return { ok: true };
+}
+
 export type R2Settings = {
   accountId: string;
   accessKeyId: string;

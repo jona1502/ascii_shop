@@ -10,7 +10,7 @@ import {
   type SceneInput,
 } from "./catalog-admin";
 import {
-  checkUploadedObject,
+  confirmOutcome,
   objectKey,
   parseConfirmRequest,
   parseUploadRequest,
@@ -384,15 +384,12 @@ export async function confirmUpload(body: Record<string, unknown>, audit: Audit)
   if (!isStorageConfigured()) throw notConfigured();
   const path = objectKey(slug, key);
   const head = await headObject(path);
-  if (head.state === "missing")
-    throw reject("The file was not found in storage. Upload it again.", 409);
-  if (head.state !== "present")
-    throw reject("Storage could not be checked. Try again.", 502);
-  const problem = checkUploadedObject(key, head);
-  if (problem) {
-    await deleteObject(path);
-    throw reject(`${problem} It was removed from storage.`, 422);
-  }
+  const outcome = confirmOutcome(key, head);
+  if (!outcome.ok || head.state !== "present")
+    throw reject(
+      outcome.ok ? "Storage could not be checked. Try again." : outcome.message,
+      outcome.ok ? 502 : outcome.status,
+    );
   const replaced = await prisma.$transaction(async (tx) => {
     const existing = await tx.productFile.findUnique({
       where: { productId_key: { productId: scene.id, key } },

@@ -335,7 +335,6 @@ test(
 
 test(
   "A file that fails the checks is reported as 422 and never deleted",
-  { todo: true },
   async () => {
     const { confirmOutcome } = await import("../lib/catalog-upload.ts");
     const good = { state: "present", size: 10, contentType: "video/mp4" };
@@ -351,7 +350,7 @@ test(
     assert.equal(empty.status, 422);
     assert.match(empty.message, /empty/i);
     // The admin removes the object; the server never does it on its own.
-    assert.doesNotMatch(empty.message, /was removed/i);
+    assert.doesNotMatch(empty.message, /was removed|has been removed/i);
     const wrong = confirmOutcome("a.mp4", { ...good, contentType: "image/png" });
     assert.equal(wrong.status, 422);
     assert.match(wrong.message, /content type/i);
