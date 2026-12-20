@@ -1,12 +1,18 @@
 import { prisma } from "@/lib/db";
 import type { Period } from "@/lib/report-period";
-import type { ReportOrder } from "@/lib/report";
+import { capOrders, MAX_REPORT_ORDERS, type ReportOrder } from "@/lib/report";
 
-/** Orders created in the period, oldest first. Thin DB access only. */
-export async function loadReportOrders(period: Period): Promise<ReportOrder[]> {
+/**
+ * Orders created in the period, oldest first. Thin DB access only. Above
+ * MAX_REPORT_ORDERS nothing is returned and `tooLarge` is set.
+ */
+export async function loadReportOrders(
+  period: Period,
+): Promise<{ orders: ReportOrder[]; tooLarge: boolean }> {
   const orders = await prisma.order.findMany({
     where: { createdAt: { gte: period.from, lt: period.to } },
     orderBy: { createdAt: "asc" },
+    take: MAX_REPORT_ORDERS + 1,
     select: {
       id: true,
       createdAt: true,
@@ -25,5 +31,5 @@ export async function loadReportOrders(period: Period): Promise<ReportOrder[]> {
       },
     },
   });
-  return orders;
+  return capOrders(orders);
 }

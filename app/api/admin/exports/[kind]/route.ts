@@ -1,5 +1,5 @@
 import { adminRoute } from "@/lib/admin-action";
-import { ossRows } from "@/lib/report";
+import { MAX_REPORT_ORDERS, ossRows } from "@/lib/report";
 import { itemsCsv, ordersCsv, ossCsv } from "@/lib/report-csv";
 import { loadReportOrders } from "@/lib/report-data";
 import { parsePeriod } from "@/lib/report-period";
@@ -27,7 +27,15 @@ export const GET = adminRoute(async ({ request, audit }) => {
     from: url.searchParams.get("from") ?? undefined,
     to: url.searchParams.get("to") ?? undefined,
   });
-  const orders = await loadReportOrders(period);
+  const { orders, tooLarge } = await loadReportOrders(period);
+  if (tooLarge) {
+    return Response.json(
+      {
+        error: `This period has more than ${MAX_REPORT_ORDERS} orders. Period too large, narrow it.`,
+      },
+      { status: 413 },
+    );
+  }
   const csv = builders[kind](orders);
 
   await audit({

@@ -3,7 +3,7 @@ import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
 import { statusLabels } from "@/lib/order-status";
-import { summarize, type Group } from "@/lib/report";
+import { MAX_REPORT_ORDERS, summarize, type Group } from "@/lib/report";
 import { loadReportOrders } from "@/lib/report-data";
 import { parsePeriod } from "@/lib/report-period";
 import { priceText } from "@/components/price-text";
@@ -88,7 +88,7 @@ export default async function AdminPage({
   await requireAdmin();
 
   const period = parsePeriod(await searchParams);
-  const [periodOrders, orders] = await Promise.all([
+  const [{ orders: periodOrders, tooLarge }, orders] = await Promise.all([
     loadReportOrders(period),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -117,6 +117,15 @@ export default async function AdminPage({
 
       <AdminPeriodFilter basePath="/admin" period={period} />
 
+      {tooLarge && (
+        <p className="rounded-md bg-surface p-6 text-ink-mute">
+          This period has more than {MAX_REPORT_ORDERS.toLocaleString("en-US")} orders. Period
+          too large, narrow it.
+        </p>
+      )}
+
+      {!tooLarge && (
+        <>
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-md bg-surface p-6">
@@ -127,8 +136,8 @@ export default async function AdminPage({
       </dl>
       {summary.unknownTaxOrders > 0 && (
         <p className="text-sm text-ink-mute">
-          {summary.unknownTaxOrders} order{summary.unknownTaxOrders === 1 ? "" : "s"} without
-          stored tax or country: included in gross, counted with tax 0.
+          {summary.unknownTaxOrders} order{summary.unknownTaxOrders === 1 ? "" : "s"} with
+          unknown tax: included in gross, left out of net and tax.
         </p>
       )}
 
@@ -162,6 +171,8 @@ export default async function AdminPage({
 
       <GroupTable title="Revenue by country" firstColumn="Country" rows={summary.byCountry} label={countryLabel} />
       <GroupTable title="Revenue by tax rate" firstColumn="Rate" rows={summary.byRate} label={rateLabel} />
+        </>
+      )}
 
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Recent orders</h2>
