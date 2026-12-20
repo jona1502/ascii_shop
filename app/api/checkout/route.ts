@@ -34,7 +34,9 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const items = entries.map(resolveCartEntry).filter((item) => item !== null);
+  const items = (await Promise.all(entries.map(resolveCartEntry))).filter(
+    (item) => item !== null,
+  );
   if (items.length !== entries.length) {
     return Response.json(
       { error: "Please remove unavailable packages from your cart." },

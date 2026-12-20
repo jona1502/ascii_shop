@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { getSession } from "./auth";
 import { prisma } from "./db";
-import { getProduct } from "./products";
+import { getProduct } from "./catalog";
 import type { Prisma } from "@prisma/client";
 import type { CartEntry } from "./types";
 
@@ -26,8 +26,9 @@ export function parseCartEntry(value: unknown): CartEntry | null {
   return { scene: value.scene, package: value.package };
 }
 
-export function resolveCartEntry(entry: CartEntry) {
-  const product = getProduct(entry.scene);
+/** Only LIVE scenes resolve: coming soon, draft and archived ones do not. */
+export async function resolveCartEntry(entry: CartEntry) {
+  const product = await getProduct(entry.scene);
   const plan = product?.packages.find(
     (candidate) => candidate.id === entry.package,
   );
@@ -115,7 +116,8 @@ async function ensureCart(tx: Prisma.TransactionClient, userId: string) {
 export async function mergeGuestCart() {
   const [session, guest] = await Promise.all([getSession(), readGuestCart()]);
   if (!session || !guest.length) return;
-  const available = guest.filter(resolveCartEntry);
+  const resolved = await Promise.all(guest.map(resolveCartEntry));
+  const available = guest.filter((_, index) => resolved[index]);
   await prisma.$transaction(async (tx) => {
     const cart = await ensureCart(tx, session.user.id);
     if (available.length) {
@@ -129,7 +131,7 @@ export async function mergeGuestCart() {
 }
 
 export async function addToCart(entry: CartEntry) {
-  if (!resolveCartEntry(entry))
+  if (!(await resolveCartEntry(entry)))
     throw new CartError("This package is not available.");
   const session = await getSession();
   if (session) {
