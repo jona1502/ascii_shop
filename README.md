@@ -113,13 +113,22 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
 - `Order` (Stripe-Session-ID, E-Mail, optional `User`, Summe, Status), `OrderItem` (Szene, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum)
+- `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
-Produkte, Pakete und Preise liegen nicht in der Datenbank, sondern in `content/products/`.
+Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:
+
+- Beim Serverstart importiert `ensureCatalog()` die JSON-Dateien, aber nur wenn die Tabelle `Product` leer ist. Spätere Änderungen werden nie überschrieben.
+- `npm run db:seed-catalog` schreibt die JSON-Dateien erzwungen in die Datenbank (Upsert pro Slug). Das überschreibt Änderungen an diesen Szenen.
+- Die Reihenfolge der Szenen steht in `content/products/order.json`.
+- Status eines Produkts: `DRAFT` und `ARCHIVED` sind im Shop unsichtbar (die Produktseite gibt 404). `COMING_SOON` steht in den Listen, ist aber nicht kaufbar. Nur `LIVE` landet im Warenkorb und im Checkout.
+- Bezahlte Bestellungen bleiben immer ladbar: Downloads, Namen im Konto und im Webhook suchen die Szene ohne Statusfilter. Eine archivierte Szene bricht keine Downloads.
+- Nach Katalogänderungen ruft der Admin `revalidateCatalog(slug?)` aus `lib/catalog-revalidate.ts` auf.
+- Der Build greift nie auf die Datenbank zu. Die Seiten rendern zur Laufzeit.
 
 ## Ablauf eines Kaufs
 
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
-2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus `content/products/` gelesen, nie aus dem Browser übernommen.
+2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
 5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
@@ -131,7 +140,7 @@ Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 
 - Gerenderte Dateien werden aus `ascii_art` nach Cloudflare R2 hochgeladen, in einen privaten Bucket für die Vollversionen und einen öffentlichen für die Vorschauen.
 - Ein Skript in diesem Repo (`scripts/sync-assets`) liest die Szenen-Ordner von `ascii_art`, erzeugt Vorschauen mit Wasserzeichen und lädt alles hoch.
-- Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen als Datei pro Szene in `content/products/`.
+- Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen in der Datenbank. `scripts/sync-assets` liest die Szenen von dort. Ist die Datenbank nicht erreichbar oder mit `--from-json`, nimmt es `content/products/`.
 
 Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorher müssen die Videos in `ascii_art` auf Git LFS oder Releases umgestellt werden, weil die Git-Historie sonst sehr groß wird.
 
@@ -142,7 +151,7 @@ ascii_shop/
 ├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
 │   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
 ├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte
-├── content/products/    # Eine Datei pro Szene mit Name, Kategorie, Paketen, Preisen und Dateien
+├── content/products/    # Seed-Quelle: eine Datei pro Szene, Reihenfolge in order.json
 ├── emails/              # Mailvorlagen (React Email)
 ├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
 ├── prisma/              # Schema und Migrationen
