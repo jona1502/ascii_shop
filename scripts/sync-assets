@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 const { execFileSync } = require("node:child_process");
 const { createReadStream } = require("node:fs");
-const { mkdir, mkdtemp, readdir, readFile, rename, rm, stat } = require("node:fs/promises");
+const { mkdir, mkdtemp, readdir, rename, rm, stat } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { basename, extname, join, resolve } = require("node:path");
 const { parseArgs } = require("node:util");
 const { loadEnvConfig } = require("@next/env");
+const { loadJsonCatalog } = require("./catalog-json");
 const { PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
 
 const projectRoot = resolve(__dirname, "..");
@@ -72,25 +73,61 @@ async function writeLocalPreviews(plans) {
   }
 }
 
+// Scenes with the files of their pack, from the database. Archived scenes
+// are included; draft scenes need their files uploaded before they go live.
+async function loadDbScenes() {
+  const { PrismaClient } = require("@prisma/client");
+  const db = new PrismaClient();
+  try {
+    const rows = await db.product.findMany({
+      orderBy: { sortOrder: "asc" },
+      include: { files: { orderBy: { sortOrder: "asc" } } },
+    });
+    return rows.map((row) => ({
+      slug: row.slug,
+      packages: [{ files: row.files.map((file) => file.key) }],
+    }));
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+async function loadScenes(fromJson) {
+  if (!fromJson) {
+    try {
+      const scenes = await loadDbScenes();
+      if (scenes.length) return scenes;
+      console.warn("The database has no scenes yet; using content/products.");
+    } catch (error) {
+      const reason = String(error.message).trim().split("\n").at(-1);
+      console.warn(`Database not reachable (${reason}); using content/products.`);
+    }
+  }
+  return loadJsonCatalog(projectRoot);
+}
+
 async function main() {
   const { values, positionals } = parseArgs({
-    options: { help: { type: "boolean" }, "dry-run": { type: "boolean" }, local: { type: "boolean" } },
+    options: {
+      help: { type: "boolean" },
+      "dry-run": { type: "boolean" },
+      local: { type: "boolean" },
+      "from-json": { type: "boolean" },
+    },
     allowPositionals: true,
   });
   if (values.help) {
-    console.log("Usage: scripts/sync-assets [--dry-run] [--local] [source-dir [scene]]");
+    console.log("Usage: scripts/sync-assets [--dry-run] [--local] [--from-json] [source-dir [scene]]");
     console.log("Default source: ../ascii_art. Requires ffmpeg with libx264 and drawtext.");
     console.log("--local writes videos and posters to public/previews/ and allows missing full versions.");
+    console.log("Scenes and their files come from the database; --from-json (or an unreachable database) uses content/products.");
     return;
   }
   if (positionals.length > 2) throw new Error("Pass at most a source directory and a scene slug.");
 
   const [sourceDir = resolve(projectRoot, "../ascii_art"), selectedScene] = positionals;
-  const catalogDir = join(projectRoot, "content", "products");
-  const catalogFiles = (await readdir(catalogDir)).filter((file) => file.endsWith(".json"));
-  const catalog = await Promise.all(catalogFiles.map(async (file) =>
-    JSON.parse(await readFile(join(catalogDir, file), "utf8")),
-  ));
+  loadEnvConfig(projectRoot);
+  const catalog = await loadScenes(values["from-json"]);
   const products = catalog.filter((product) => !selectedScene || product.slug === selectedScene);
   if (!products.length) throw new Error(`Scene not in product catalog: ${selectedScene}`);
 
@@ -155,7 +192,6 @@ async function main() {
     return;
   }
 
-  loadEnvConfig(projectRoot);
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE, R2_BUCKET_PUBLIC } = process.env;
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_PRIVATE || !R2_BUCKET_PUBLIC) {
     throw new Error("R2 account, credentials and both buckets must be set.");
