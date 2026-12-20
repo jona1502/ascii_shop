@@ -88,13 +88,14 @@ export default async function AdminPage({
   await requireAdmin();
 
   const period = parsePeriod(await searchParams);
-  const [{ orders: periodOrders, tooLarge }, orders] = await Promise.all([
+  const [{ orders: periodOrders, tooLarge }, orders, customers] = await Promise.all([
     loadReportOrders(period),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
       include: { items: true },
     }),
+    prisma.user.count({ where: { role: "user" } }),
   ]);
   const summary = summarize(periodOrders);
 
@@ -104,7 +105,8 @@ export default async function AdminPage({
     ["Tax", priceText(summary.tax)],
     ["Refunds", priceText(summary.refunds)],
     ["Net after refunds", priceText(summary.netAfterRefunds)],
-    ["Paid orders", String(summary.orders)],
+    ["Orders", String(summary.orders)],
+    ["Customers", String(customers)],
     ["Average order value", priceText(summary.average)],
   ];
 
