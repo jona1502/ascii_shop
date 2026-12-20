@@ -103,3 +103,15 @@ test(
     assert.equal(products[1].featured, true);
   },
 );
+
+test(
+  "The hero knows whether its scene is featured",
+  { todo: true },
+  async () => {
+    const { homeSelection } = await import("../lib/catalog-home.ts");
+    const catalog = [scene("a"), scene("b", { featured: true })];
+    assert.equal(homeSelection(catalog).heroFeatured, true);
+    assert.equal(homeSelection([scene("a")]).heroFeatured, false);
+    assert.equal(homeSelection([]).heroFeatured, false);
+  },
+);

@@ -332,3 +332,185 @@ test(
     });
   },
 );
+
+test(
+  "A file that fails the checks is reported as 422 and never deleted",
+  { todo: true },
+  async () => {
+    const { confirmOutcome } = await import("../lib/catalog-upload.ts");
+    const good = { state: "present", size: 10, contentType: "video/mp4" };
+    assert.deepEqual(confirmOutcome("a.mp4", good), { ok: true });
+    assert.equal(confirmOutcome("a.mp4", { state: "missing" }).status, 409);
+    assert.equal(confirmOutcome("a.mp4", { state: "error" }).status, 502);
+    assert.equal(
+      confirmOutcome("a.mp4", { state: "not-configured" }).status,
+      502,
+    );
+    const empty = confirmOutcome("a.mp4", { ...good, size: 0 });
+    assert.equal(empty.ok, false);
+    assert.equal(empty.status, 422);
+    assert.match(empty.message, /empty/i);
+    // The admin removes the object; the server never does it on its own.
+    assert.doesNotMatch(empty.message, /was removed/i);
+    const wrong = confirmOutcome("a.mp4", { ...good, contentType: "image/png" });
+    assert.equal(wrong.status, 422);
+    assert.match(wrong.message, /content type/i);
+  },
+);
+
+test(
+  "Removing a file of a sold scene needs an explicit confirmation",
+  { todo: true },
+  async () => {
+    const { removeFileGuard } = await import("../lib/catalog-admin.ts");
+    const scene = {
+      status: "DRAFT",
+      fileCount: 3,
+      orderCount: 0,
+      confirmSold: false,
+      deleteObject: false,
+    };
+    assert.equal(removeFileGuard(scene), null);
+    const sold = { ...scene, orderCount: 2 };
+    const refused = removeFileGuard(sold);
+    assert.equal(refused.status, 409);
+    assert.match(refused.message, /confirm/i);
+    assert.equal(removeFileGuard({ ...sold, confirmSold: true }), null);
+    // Objects of a sold scene stay in storage, confirmed or not.
+    const object = removeFileGuard({
+      ...sold,
+      confirmSold: true,
+      deleteObject: true,
+    });
+    assert.equal(object.status, 409);
+    assert.match(object.message, /storage/i);
+    // The last file of a live scene stays.
+    const last = removeFileGuard({
+      ...scene,
+      status: "LIVE",
+      fileCount: 1,
+    });
+    assert.equal(last.status, 409);
+    assert.match(last.message, /at least one file/i);
+  },
+);
+
+test(
+  "A live scene cannot be deleted",
+  { todo: true },
+  async () => {
+    const { deleteBlocker } = await import("../lib/catalog-admin.ts");
+    const usage = { orderCount: 0, variantCount: 0 };
+    assert.match(deleteBlocker({ ...usage, status: "LIVE" }), /archived or draft/i);
+    for (const status of ["DRAFT", "ARCHIVED", "COMING_SOON"])
+      assert.equal(deleteBlocker({ ...usage, status }), null, status);
+  },
+);
+
+test(
+  "A malformed percent-encoded slug is no slug",
+  { todo: true },
+  async () => {
+    const { slugFromPath } = await import("../lib/catalog-admin.ts");
+    assert.equal(slugFromPath("/api/admin/catalog/scenes/aurora"), "aurora");
+    assert.equal(slugFromPath("/api/admin/catalog/scenes/%E0%A4%A"), null);
+    assert.equal(slugFromPath("/api/admin/catalog/scenes/a%2Fb"), null);
+    assert.equal(slugFromPath("/api/admin/catalog/scenes/"), null);
+    assert.equal(slugFromPath("/api/admin/catalog/scenes/Aurora"), null);
+  },
+);
+
+test(
+  "Slugs that clash with storage folders and routes are reserved",
+  { todo: true },
+  async () => {
+    const { slugError } = await import("../lib/catalog-admin.ts");
+    for (const slug of ["new", "backups", "previews", "admin", "api"])
+      assert.match(slugError(slug), /reserved/i, slug);
+  },
+);
+
+test(
+  "Variant labels are required and unique within their group",
+  { todo: true },
+  async () => {
+    const { variantProblems } = await import("../lib/catalog-admin.ts");
+    const scenes = [
+      { slug: "cologne", primary: null, variantLabel: "Night" },
+      { slug: "cologne_day", primary: "cologne", variantLabel: "Day" },
+      { slug: "nyc", primary: null, variantLabel: null },
+    ];
+    const variant = (variantLabel, slug = "cologne_dusk") =>
+      variantProblems({ slug, primary: "cologne", variantLabel }, scenes);
+    assert.equal(variant("Dusk"), null);
+    assert.match(variant("  "), /label/i);
+    assert.match(variant("day"), /already/i);
+    assert.match(variant("NIGHT"), /already/i);
+    // Keeping its own label is no clash.
+    assert.equal(variant("Day", "cologne_day"), null);
+    // Another group may reuse a label.
+    assert.equal(
+      variantProblems({ slug: "nyc_day", primary: "nyc", variantLabel: "Day" }, scenes),
+      null,
+    );
+    // A primary with variants keeps its label.
+    assert.match(
+      variantProblems({ slug: "cologne", primary: null, variantLabel: null }, scenes),
+      /label/i,
+    );
+    assert.equal(
+      variantProblems({ slug: "nyc", primary: null, variantLabel: null }, scenes),
+      null,
+    );
+  },
+);
+
+test(
+  "Changing a primary's visibility warns about hidden variants",
+  { todo: true },
+  async () => {
+    const { variantNotice } = await import("../lib/catalog-admin.ts");
+    const none = { status: "LIVE", primaryStatus: null, variantStatuses: [] };
+    assert.equal(variantNotice(none), null);
+    assert.match(
+      variantNotice({
+        status: "LIVE",
+        primaryStatus: "DRAFT",
+        variantStatuses: [],
+      }),
+      /primary scene is not visible/i,
+    );
+    assert.equal(
+      variantNotice({
+        status: "LIVE",
+        primaryStatus: "COMING_SOON",
+        variantStatuses: [],
+      }),
+      null,
+    );
+    assert.match(
+      variantNotice({
+        status: "ARCHIVED",
+        primaryStatus: null,
+        variantStatuses: ["LIVE", "DRAFT"],
+      }),
+      /1 variant .*hidden/i,
+    );
+    assert.equal(
+      variantNotice({
+        status: "ARCHIVED",
+        primaryStatus: null,
+        variantStatuses: ["DRAFT"],
+      }),
+      null,
+    );
+    assert.equal(
+      variantNotice({
+        status: "LIVE",
+        primaryStatus: null,
+        variantStatuses: ["LIVE"],
+      }),
+      null,
+    );
+  },
+);
