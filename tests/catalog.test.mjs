@@ -1,19 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 
-// Same order as content/products/index.ts: it becomes the listing order.
-const order = [
-  "aurora",
-  "campfire",
-  "underwater",
-  "cologne",
-  "cologne_day",
-  "bielefeld",
-  "nyc",
-  "fc_koeln",
-  "arminia",
-];
+// order.json fixes the listing order and with it the sort order in the DB.
+const order = JSON.parse(
+  await readFile(new URL("../content/products/order.json", import.meta.url), "utf8"),
+);
 const scenes = await Promise.all(
   order.map(async (slug) =>
     JSON.parse(
@@ -212,3 +204,11 @@ test(
     assert.ok(!("variants" in cologne));
   },
 );
+
+test("order.json lists every scene file exactly once", async () => {
+  const files = (await readdir(new URL("../content/products/", import.meta.url)))
+    .filter((f) => f.endsWith(".json") && f !== "order.json")
+    .map((f) => f.replace(/\.json$/, ""));
+  assert.deepEqual([...order].sort(), files.sort());
+  assert.equal(new Set(order).size, order.length);
+});

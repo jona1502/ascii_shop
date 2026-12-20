@@ -9,7 +9,7 @@ import {
 } from "../lib/variants.ts";
 
 const directory = new URL("../content/products/", import.meta.url);
-const files = (await readdir(directory)).filter((f) => f.endsWith(".json"));
+const files = (await readdir(directory)).filter((f) => f.endsWith(".json") && f !== "order.json");
 const catalog = await Promise.all(
   files.map(async (f) =>
     JSON.parse(await readFile(new URL(f, directory), "utf8")),

@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// Writes content/products/*.json to the database (upsert by slug).
+// The server already does this on first start when the catalog is empty; use
+// this to reset the seeded scenes. It overwrites edits made to those scenes.
+const { resolve } = require("node:path");
+const { loadEnvConfig } = require("@next/env");
+const { PrismaClient } = require("@prisma/client");
+const { loadJsonCatalog } = require("./catalog-json");
+const { importCatalog } = require("../lib/catalog-import.ts");
+const { seedCatalog } = require("../lib/catalog-seed.ts");
+const { categories } = require("../lib/types.ts");
+
+const projectRoot = resolve(__dirname, "..");
+
+async function main() {
+  loadEnvConfig(projectRoot);
+  const catalog = importCatalog(loadJsonCatalog(projectRoot), categories);
+  const db = new PrismaClient();
+  try {
+    await seedCatalog(db, catalog);
+    console.log(
+      `Seeded ${catalog.products.length} scenes in ${catalog.categories.length} categories.`,
+    );
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});
