@@ -7,6 +7,7 @@ import { cache } from "react";
 import { adminPluginPaths } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
+import { isBannedUser } from "@/lib/session-rules";
 
 function configureAuth() {
   return betterAuth({
@@ -71,5 +72,9 @@ export function getAuth() {
 export const getSession = cache(async () => {
   const requestHeaders = await headers();
   if (!requestHeaders.has("cookie")) return null;
-  return getAuth().api.getSession({ headers: requestHeaders });
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  // A ban deletes the sessions, but a session created or kept around before
+  // that must not count either: treat a banned user as signed out everywhere.
+  if (!session || isBannedUser(session.user)) return null;
+  return session;
 });

@@ -7,7 +7,6 @@ const now = new Date("2026-12-20T12:00:00Z");
 
 test(
   "a ban without an end date blocks the session",
-  { todo: "not implemented yet" },
   async () => {
     const { isBannedUser } = await load();
     assert.equal(isBannedUser({ banned: true, banExpires: null }, now), true);
@@ -17,7 +16,6 @@ test(
 
 test(
   "a ban that has not expired blocks, an expired one does not",
-  { todo: "not implemented yet" },
   async () => {
     const { isBannedUser } = await load();
     const later = new Date("2026-12-21T00:00:00Z");
@@ -29,7 +27,6 @@ test(
 
 test(
   "users that are not banned are not blocked",
-  { todo: "not implemented yet" },
   async () => {
     const { isBannedUser } = await load();
     assert.equal(isBannedUser({ banned: false, banExpires: null }, now), false);
