@@ -59,5 +59,6 @@ export async function getProductsAnyStatus(
     where: { slug: { in: slugs } },
     include,
   });
-  return new Map(buildProducts(rows).map((product) => [product.slug, product]));
+  const products = buildProducts(rows, { requirePrimary: false });
+  return new Map(products.map((product) => [product.slug, product]));
 }

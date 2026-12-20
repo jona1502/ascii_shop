@@ -23,10 +23,19 @@ const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) =>
 /**
  * Maps rows to products, ordered by sortOrder. Pass only the rows that are
  * visible: variant groups are built from the rows given, so a hidden member
- * drops out of the switch and a group of one is no group.
+ * drops out of the switch and a group of one is no group. A variant whose
+ * primary is not among the rows is hidden too and is left out. Set
+ * `requirePrimary: false` for lookups by slug (paid orders), where the
+ * primary may be absent on purpose.
  */
-export function buildProducts(rows: readonly CatalogRow[]): Product[] {
-  const present = new Set(rows.map((row) => row.slug));
+export function buildProducts(
+  allRows: readonly CatalogRow[],
+  { requirePrimary = true }: { requirePrimary?: boolean } = {},
+): Product[] {
+  const present = new Set(allRows.map((row) => row.slug));
+  const rows = requirePrimary
+    ? allRows.filter((row) => !row.primary || present.has(row.primary.slug))
+    : allRows;
   const members = new Map<string, CatalogRow[]>();
   for (const row of rows) {
     if (!row.primary || !present.has(row.primary.slug)) continue;

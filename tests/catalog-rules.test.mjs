@@ -122,7 +122,6 @@ test(
 
 test(
   "A variant whose primary is not visible is hidden too",
-  { todo: true },
   async () => {
     const { buildProducts } = await import("../lib/catalog-map.ts");
     const row = (slug, primary = null) => ({
