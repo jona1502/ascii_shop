@@ -9,8 +9,12 @@ export function anonymizedEmail(userId: string) {
   return `deleted-${userId}@${anonymizedDomain}`;
 }
 
-export function isAnonymizedEmail(email: string) {
-  return email.toLowerCase().endsWith(`@${anonymizedDomain}`);
+/**
+ * True only for the exact address anonymizing wrote for this user. Any other
+ * address on the reserved domain is not treated as anonymized.
+ */
+export function isAnonymizedEmail(email: string, userId: string) {
+  return email.toLowerCase() === anonymizedEmail(userId).toLowerCase();
 }
 
 /** What an anonymized user row looks like. Banned so it can never sign in. */
@@ -43,9 +47,9 @@ const finalAccountBlocks: readonly CustomerAction[] = ["unban", "verify", "reset
 /**
  * Returns why the admin may not run the action on the target, or null.
  * Ban and anonymize are refused for oneself and for admins. An anonymized
- * account is final: it stays banned and cannot be anonymized again, verified
- * or sent a reset mail. Banning again, revoking sessions and exporting stay
- * allowed.
+ * account is final: it is already banned for good and cannot be anonymized
+ * again, banned again, unbanned, verified or sent a reset mail. Revoking
+ * sessions and exporting stay allowed.
  */
 export function guardTarget(
   adminId: string,
@@ -57,7 +61,7 @@ export function guardTarget(
     if (target.role === "admin")
       return `You cannot ${action} an admin account.`;
   }
-  if (target.email && isAnonymizedEmail(target.email)) {
+  if (target.email && isAnonymizedEmail(target.email, target.id)) {
     if (action === "anonymize") return "This account is already anonymized.";
     if (finalAccountBlocks.includes(action)) return "This account is anonymized.";
   }

@@ -31,7 +31,7 @@ export default async function AdminCustomerPage({
   const customer = idPattern.test(id) ? await getCustomer(id) : null;
   if (!customer) notFound();
   const { user, sessions, orders, hasPassword } = customer;
-  const anonymized = isAnonymizedEmail(user.email);
+  const anonymized = isAnonymizedEmail(user.email, user.id);
 
   const profile: [string, string][] = [
     ["Email", user.email],

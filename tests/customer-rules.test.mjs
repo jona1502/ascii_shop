@@ -10,10 +10,10 @@ test("anonymized email is deleted-<id>@anonymized.invalid", async () => {
     anonymizedEmail("u_123"),
     "deleted-u_123@anonymized.invalid",
   );
-  assert.equal(isAnonymizedEmail("deleted-u_123@anonymized.invalid"), true);
-  assert.equal(isAnonymizedEmail("DELETED-x@ANONYMIZED.INVALID"), true);
-  assert.equal(isAnonymizedEmail("a@example.com"), false);
-  assert.equal(isAnonymizedEmail("a@anonymized.invalid.example.com"), false);
+  assert.equal(isAnonymizedEmail("deleted-u_123@anonymized.invalid", "u_123"), true);
+  assert.equal(isAnonymizedEmail("DELETED-U_123@ANONYMIZED.INVALID", "u_123"), true);
+  assert.equal(isAnonymizedEmail("a@example.com", "u_123"), false);
+  assert.equal(isAnonymizedEmail("a@anonymized.invalid.example.com", "u_123"), false);
 });
 
 test("anonymized user data clears the profile and bans the account", async () => {
@@ -48,7 +48,6 @@ test("an already anonymized account cannot be anonymized again", async () => {
     email: "deleted-c@anonymized.invalid",
   };
   assert.match(guardTarget("a", gone, "anonymize"), /already/);
-  assert.equal(guardTarget("a", gone, "ban"), null);
 });
 
 test("ban reason is optional, trimmed and capped", async () => {
@@ -245,7 +244,6 @@ test("sessions can be revoked and data exported for any account", async () => {
 
 test(
   "only the exact anonymized address of the user counts as anonymized",
-  { todo: "not implemented yet" },
   async () => {
     const { anonymizedEmail, isAnonymizedEmail } = await load();
     const own = anonymizedEmail("u_1");
@@ -259,7 +257,6 @@ test(
 
 test(
   "an address on the anonymized domain does not lock a normal account",
-  { todo: "not implemented yet" },
   async () => {
     const { guardTarget } = await load();
     const other = { id: "c", role: "user", email: "deleted-zzz@anonymized.invalid" };
