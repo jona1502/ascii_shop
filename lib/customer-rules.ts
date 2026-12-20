@@ -28,13 +28,24 @@ export function anonymizedUserData(userId: string) {
 
 type Target = { id: string; role?: string | null; email?: string };
 
-export type CustomerAction = "ban" | "anonymize" | "unban" | "verify" | "reset";
+export type CustomerAction =
+  | "ban"
+  | "anonymize"
+  | "unban"
+  | "verify"
+  | "reset"
+  | "revoke"
+  | "export";
+
+/** Actions that make no sense on an anonymized account. */
+const finalAccountBlocks: readonly CustomerAction[] = ["unban", "verify", "reset"];
 
 /**
  * Returns why the admin may not run the action on the target, or null.
  * Ban and anonymize are refused for oneself and for admins. An anonymized
  * account is final: it stays banned and cannot be anonymized again, verified
- * or sent a reset mail (banning it again is a harmless no-op).
+ * or sent a reset mail. Banning again, revoking sessions and exporting stay
+ * allowed.
  */
 export function guardTarget(
   adminId: string,
@@ -48,7 +59,7 @@ export function guardTarget(
   }
   if (target.email && isAnonymizedEmail(target.email)) {
     if (action === "anonymize") return "This account is already anonymized.";
-    if (action !== "ban") return "This account is anonymized.";
+    if (finalAccountBlocks.includes(action)) return "This account is anonymized.";
   }
   return null;
 }

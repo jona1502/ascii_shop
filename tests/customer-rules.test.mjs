@@ -233,7 +233,7 @@ test("customer id is read from the admin API path", async () => {
   assert.equal(customerIdFromPath(`/api/admin/customers/${"a".repeat(65)}/ban`), null);
 });
 
-test("sessions can be revoked and data exported for any account", { todo: true }, async () => {
+test("sessions can be revoked and data exported for any account", async () => {
   const { guardTarget } = await load();
   const gone = { id: "c", role: "user", email: "deleted-c@anonymized.invalid" };
   const admin = { id: "a", role: "admin", email: "a@x.y" };
