@@ -17,7 +17,7 @@ const exports = [
   {
     kind: "oss",
     title: "OSS summary",
-    text: "Per country and tax rate: net, tax, gross, refunded and order count.",
+    text: "Per country and tax rate: net, tax, gross, refunded, tax refunded, net after refunds and order count. Contains all countries, including DE and non-EU; filter for the OSS return yourself.",
   },
   {
     kind: "items",
@@ -46,7 +46,7 @@ export default async function AdminExportsPage({
         <h1>Exports</h1>
         <p className="text-ink-mute">
           CSV, UTF-8 with BOM. Amounts in EUR with a dot and two decimals. Orders without
-          stored tax or country have empty cells. Pending orders are left out. Each
+          stored tax have empty net and tax cells and form the unknown row in the OSS summary. Pending orders are left out. Each
           download is logged.
         </p>
       </header>
@@ -62,7 +62,6 @@ export default async function AdminExportsPage({
             </div>
             <a
               href={`/api/admin/exports/${item.kind}?${query}`}
-              download
               className="btn-secondary mt-auto"
             >
               Download CSV
