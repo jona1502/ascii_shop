@@ -5,7 +5,7 @@ import {
   liveBlocker,
   moveInOrder,
   parseSceneInput,
-  removeFileBlocker,
+  removeFileGuard,
   variantProblems,
   type SceneInput,
 } from "./catalog-admin";
@@ -426,27 +426,28 @@ export async function confirmUpload(body: Record<string, unknown>, audit: Audit)
 export async function removeFile(body: Record<string, unknown>, audit: Audit) {
   const result = parseConfirmRequest(body);
   if (!result.ok) throw reject(result.error);
-  if (body.deleteObject !== undefined && typeof body.deleteObject !== "boolean")
-    throw reject("Invalid request.");
+  for (const flag of ["deleteObject", "confirmSold"])
+    if (body[flag] !== undefined && typeof body[flag] !== "boolean")
+      throw reject("Invalid request.");
   const wantsObjectDeleted = body.deleteObject === true;
+  const confirmSold = body.confirmSold === true;
   const { slug, key } = result.value;
-  const orderCount = await prisma.orderItem.count({ where: { scene: slug } });
-  if (wantsObjectDeleted && orderCount > 0)
-    throw reject(
-      "Customers have bought this scene, so the file stays in storage. Remove it from the list only.",
-      409,
-    );
-  await prisma.$transaction(async (tx) => {
+  // Everything the decision depends on is read inside the transaction.
+  const orderCount = await prisma.$transaction(async (tx) => {
     const scene = await tx.product.findUnique({
       where: { slug },
       select: { id: true, status: true, _count: { select: { files: true } } },
     });
     if (!scene) throw reject("Scene not found.", 404);
-    const blocked = removeFileBlocker({
+    const orderCount = await tx.orderItem.count({ where: { scene: slug } });
+    const blocked = removeFileGuard({
       status: scene.status,
       fileCount: scene._count.files,
+      orderCount,
+      confirmSold,
+      deleteObject: wantsObjectDeleted,
     });
-    if (blocked) throw reject(blocked, 409);
+    if (blocked) throw reject(blocked.message, blocked.status);
     const removed = await tx.productFile.deleteMany({
       where: { productId: scene.id, key },
     });
@@ -457,10 +458,15 @@ export async function removeFile(body: Record<string, unknown>, audit: Audit) {
         targetType: "Product",
         targetId: slug,
         before: { key },
-        after: { objectDeleted: wantsObjectDeleted },
+        after: {
+          objectDeleteRequested: wantsObjectDeleted,
+          sold: orderCount > 0,
+          confirmSold,
+        },
       },
       tx,
     );
+    return orderCount;
   });
   const objectDeleted = wantsObjectDeleted
     ? await deleteObject(objectKey(slug, key))

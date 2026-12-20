@@ -74,6 +74,7 @@ export function SceneFiles({
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
   const [alsoDelete, setAlsoDelete] = useState(false);
+  const [confirmSold, setConfirmSold] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
 
@@ -138,7 +139,7 @@ export function SceneFiles({
     const result = await adminApi<{ objectDeleted: boolean }>(
       "DELETE",
       "/api/admin/catalog/files",
-      { slug, key, deleteObject: alsoDelete },
+      { slug, key, deleteObject: alsoDelete, confirmSold },
     );
     setBusy(false);
     if (!result.ok) {
@@ -149,6 +150,7 @@ export function SceneFiles({
       setFailure("The file was removed from the list, but not from storage.");
     setRemoving(null);
     setAlsoDelete(false);
+    setConfirmSold(false);
     router.refresh();
   }
 
@@ -187,6 +189,7 @@ export function SceneFiles({
                   onClick={() => {
                     setRemoving(removing === file.key ? null : file.key);
                     setAlsoDelete(false);
+                    setConfirmSold(false);
                     setFailure("");
                   }}
                   aria-expanded={removing === file.key}
@@ -218,11 +221,26 @@ export function SceneFiles({
                       )}
                     </span>
                   </label>
+                  {hasOrders && (
+                    <label className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 size-4 accent-action"
+                        checked={confirmSold}
+                        onChange={(event) => setConfirmSold(event.target.checked)}
+                      />
+                      <span>
+                        I understand that customers have bought this scene and
+                        the file will be missing from newly created download
+                        links.
+                      </span>
+                    </label>
+                  )}
                   <div className="flex gap-3">
                     <button
                       type="button"
                       className="btn h-9 px-4 text-sm"
-                      disabled={busy}
+                      disabled={busy || (hasOrders && !confirmSold)}
                       onClick={() => remove(file.key)}
                     >
                       {busy ? "Removing…" : "Remove file"}

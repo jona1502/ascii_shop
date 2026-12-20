@@ -359,7 +359,6 @@ test(
 
 test(
   "Removing a file of a sold scene needs an explicit confirmation",
-  { todo: true },
   async () => {
     const { removeFileGuard } = await import("../lib/catalog-admin.ts");
     const scene = {

@@ -241,6 +241,35 @@ export function removeFileBlocker(scene: {
 }
 
 /**
+ * Decides whether a file may be removed from a scene, from the facts read
+ * inside the transaction. A sold scene needs `confirmSold` (its download
+ * links change for new buyers); its storage objects always stay.
+ */
+export function removeFileGuard(scene: {
+  status: string;
+  fileCount: number;
+  orderCount: number;
+  confirmSold: boolean;
+  deleteObject: boolean;
+}): { status: 409; message: string } | null {
+  if (scene.deleteObject && scene.orderCount > 0)
+    return {
+      status: 409,
+      message:
+        "Customers have bought this scene, so the file stays in storage. Remove it from the list only.",
+    };
+  const blocked = removeFileBlocker(scene);
+  if (blocked) return { status: 409, message: blocked };
+  if (scene.orderCount > 0 && !scene.confirmSold)
+    return {
+      status: 409,
+      message:
+        "Customers have bought this scene. Confirm that the file should disappear from newly created download links.",
+    };
+  return null;
+}
+
+/**
  * Checks a scene's variant fields against the other scenes. A variant points
  * at a primary scene that is no variant itself, and a scene that has variants
  * cannot become one (the shop knows one level of variants).
