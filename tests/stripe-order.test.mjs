@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { orderFieldsFromSession } from "../lib/stripe-order.ts";
 
 const base = {
   amount_total: 300,
@@ -9,8 +10,7 @@ const base = {
   total_details: { amount_tax: 48 },
 };
 
-test("maps payment intent, country, tax, net amount and currency", { todo: true }, async () => {
-  const { orderFieldsFromSession } = await import("../lib/stripe-order.ts");
+test("maps payment intent, country, tax, net amount and currency", () => {
   assert.deepEqual(orderFieldsFromSession(base), {
     paymentIntentId: "pi_123",
     country: "DE",
@@ -20,16 +20,14 @@ test("maps payment intent, country, tax, net amount and currency", { todo: true 
   });
 });
 
-test("accepts an expanded payment intent object", { todo: true }, async () => {
-  const { orderFieldsFromSession } = await import("../lib/stripe-order.ts");
+test("accepts an expanded payment intent object", () => {
   assert.equal(
     orderFieldsFromSession({ ...base, payment_intent: { id: "pi_obj" } }).paymentIntentId,
     "pi_obj",
   );
 });
 
-test("normalizes the country and drops invalid values", { todo: true }, async () => {
-  const { orderFieldsFromSession } = await import("../lib/stripe-order.ts");
+test("normalizes the country and drops invalid values", () => {
   const country = (value) =>
     orderFieldsFromSession({ ...base, customer_details: { address: { country: value } } })
       .country;
@@ -39,8 +37,7 @@ test("normalizes the country and drops invalid values", { todo: true }, async ()
   assert.equal(country(null), null);
 });
 
-test("missing values become null instead of throwing", { todo: true }, async () => {
-  const { orderFieldsFromSession } = await import("../lib/stripe-order.ts");
+test("missing values become null instead of throwing", () => {
   assert.deepEqual(
     orderFieldsFromSession({ amount_total: 300, currency: "eur" }),
     { paymentIntentId: null, country: null, tax: null, subtotal: null, currency: "eur" },
@@ -57,15 +54,13 @@ test("missing values become null instead of throwing", { todo: true }, async () 
   );
 });
 
-test("zero tax is kept and gives subtotal equal to total", { todo: true }, async () => {
-  const { orderFieldsFromSession } = await import("../lib/stripe-order.ts");
+test("zero tax is kept and gives subtotal equal to total", () => {
   const fields = orderFieldsFromSession({ ...base, total_details: { amount_tax: 0 } });
   assert.equal(fields.tax, 0);
   assert.equal(fields.subtotal, 300);
 });
 
-test("subtotal stays null when the tax is unknown", { todo: true }, async () => {
-  const { orderFieldsFromSession } = await import("../lib/stripe-order.ts");
+test("subtotal stays null when the tax is unknown", () => {
   assert.equal(
     orderFieldsFromSession({ ...base, total_details: { amount_tax: null } }).subtotal,
     null,
