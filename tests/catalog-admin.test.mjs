@@ -407,7 +407,6 @@ test(
 
 test(
   "A malformed percent-encoded slug is no slug",
-  { todo: true },
   async () => {
     const { slugFromPath } = await import("../lib/catalog-admin.ts");
     assert.equal(slugFromPath("/api/admin/catalog/scenes/aurora"), "aurora");

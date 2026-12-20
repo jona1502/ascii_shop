@@ -38,6 +38,20 @@ export function slugError(slug: unknown): string | null {
   return null;
 }
 
+/**
+ * The slug in the last segment of a request path, or null when it is
+ * malformed (bad percent-encoding) or not a valid slug.
+ */
+export function slugFromPath(pathname: string): string | null {
+  let segment: string;
+  try {
+    segment = decodeURIComponent(pathname.split("/").at(-1) ?? "");
+  } catch {
+    return null;
+  }
+  return slugError(segment) === null ? segment : null;
+}
+
 const maxPriceCents = 9_999_999;
 const euroPattern = /^(\d{1,5})(?:[.,](\d{1,2}))?$/;
 
@@ -216,8 +230,7 @@ export function liveBlocker(
 }
 
 /**
- * Why a scene cannot be deleted, or null. A scene that was ever ordered must
- * stay (orders and download links refer to its slug): archive it instead.
+ * Why a scene cannot be deleted, or null. A scene that was ever ordered must stay (orders and download links refer to its slug): archive it instead.
  */
 export function deleteBlocker(usage: {
   orderCount: number;

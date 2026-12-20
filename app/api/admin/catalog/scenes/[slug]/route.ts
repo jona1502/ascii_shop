@@ -1,14 +1,10 @@
 import { adminRoute } from "@/lib/admin-action";
-import { slugError } from "@/lib/catalog-admin";
+import { slugFromPath } from "@/lib/catalog-admin";
 import { deleteScene, respond, updateScene } from "@/lib/catalog-admin-service";
 
 /** The slug is the last path segment (adminRoute does not pass route params). */
-function slugOf(request: Request) {
-  const slug = decodeURIComponent(
-    new URL(request.url).pathname.split("/").at(-1) ?? "",
-  );
-  return slugError(slug) === null ? slug : null;
-}
+const slugOf = (request: Request) =>
+  slugFromPath(new URL(request.url).pathname);
 
 const notFound = () => Response.json({ error: "Scene not found." }, { status: 404 });
 
