@@ -1,11 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-// New behaviour: pure rules for the admin customer management. The module
-// is loaded inside the tests so this file also runs before it exists.
+// Pure rules for the admin customer management.
 const load = () => import("../lib/customer-rules.ts");
 
-test("anonymized email is deleted-<id>@anonymized.invalid", { todo: true }, async () => {
+test("anonymized email is deleted-<id>@anonymized.invalid", async () => {
   const { anonymizedEmail, isAnonymizedEmail } = await load();
   assert.equal(
     anonymizedEmail("u_123"),
@@ -17,7 +16,7 @@ test("anonymized email is deleted-<id>@anonymized.invalid", { todo: true }, asyn
   assert.equal(isAnonymizedEmail("a@anonymized.invalid.example.com"), false);
 });
 
-test("anonymized user data clears the profile and bans the account", { todo: true }, async () => {
+test("anonymized user data clears the profile and bans the account", async () => {
   const { anonymizedUserData } = await load();
   assert.deepEqual(anonymizedUserData("u_1"), {
     email: "deleted-u_1@anonymized.invalid",
@@ -30,7 +29,7 @@ test("anonymized user data clears the profile and bans the account", { todo: tru
   });
 });
 
-test("admins cannot ban or anonymize themselves or another admin", { todo: true }, async () => {
+test("admins cannot ban or anonymize themselves or another admin", async () => {
   const { guardTarget } = await load();
   const admin = { id: "a", role: "admin" };
   const customer = { id: "c", role: "user" };
@@ -41,7 +40,7 @@ test("admins cannot ban or anonymize themselves or another admin", { todo: true 
   assert.match(guardTarget("a", { id: "b", role: "admin" }, "ban"), /admin/i);
 });
 
-test("an already anonymized account cannot be anonymized again", { todo: true }, async () => {
+test("an already anonymized account cannot be anonymized again", async () => {
   const { guardTarget } = await load();
   const gone = {
     id: "c",
@@ -52,7 +51,7 @@ test("an already anonymized account cannot be anonymized again", { todo: true },
   assert.equal(guardTarget("a", gone, "ban"), null);
 });
 
-test("ban reason is optional, trimmed and capped", { todo: true }, async () => {
+test("ban reason is optional, trimmed and capped", async () => {
   const { parseBanReason } = await load();
   assert.deepEqual(parseBanReason(undefined), { ok: true, value: null });
   assert.deepEqual(parseBanReason("   "), { ok: true, value: null });
@@ -65,7 +64,7 @@ test("ban reason is optional, trimmed and capped", { todo: true }, async () => {
   assert.equal(parseBanReason("x".repeat(500)).ok, true);
 });
 
-test("page and search parameters are normalized", { todo: true }, async () => {
+test("page and search parameters are normalized", async () => {
   const { parsePage, parseSearch, pageCount, pageSize } = await load();
   assert.equal(parsePage(undefined), 1);
   assert.equal(parsePage("3"), 3);
@@ -80,7 +79,7 @@ test("page and search parameters are normalized", { todo: true }, async () => {
   assert.equal(pageCount(pageSize + 1), 2);
 });
 
-test("total spent is net of refunds and never negative", { todo: true }, async () => {
+test("total spent is net of refunds and never negative", async () => {
   const { netSpent, spentStatuses } = await load();
   assert.equal(netSpent(1000, 250), 750);
   assert.equal(netSpent(null, null), 0);
@@ -174,7 +173,7 @@ const sample = () => ({
   ],
 });
 
-test("GDPR export contains the data but no secrets", { todo: true }, async () => {
+test("GDPR export contains the data but no secrets", async () => {
   const { shapeCustomerExport } = await load();
   const out = shapeCustomerExport(sample(), new Date("2026-12-20T00:00:00Z"));
   assert.equal(out.exportedAt, "2026-12-20T00:00:00.000Z");
@@ -197,7 +196,7 @@ test("GDPR export contains the data but no secrets", { todo: true }, async () =>
   assert.ok(!/password|token/i.test(text.replace(/"exportedAt"/g, "")));
 });
 
-test("GDPR export copes with empty collections", { todo: true }, async () => {
+test("GDPR export copes with empty collections", async () => {
   const { shapeCustomerExport } = await load();
   const input = { ...sample(), accounts: [], sessions: [], orders: [], emails: [] };
   const out = shapeCustomerExport(input, new Date("2026-12-20T00:00:00Z"));
