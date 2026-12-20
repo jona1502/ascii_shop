@@ -20,7 +20,7 @@ const order = (over) => ({
   ...over,
 });
 
-test("csvCell escapes quotes, commas and line breaks", { todo: true }, async () => {
+test("csvCell escapes quotes, commas and line breaks", async () => {
   const { csvCell } = await load();
   assert.equal(csvCell("plain"), "plain");
   assert.equal(csvCell('a "b"'), '"a ""b"""');
@@ -30,7 +30,7 @@ test("csvCell escapes quotes, commas and line breaks", { todo: true }, async () 
   assert.equal(csvCell(42), "42");
 });
 
-test("csvCell neutralises formula injection", { todo: true }, async () => {
+test("csvCell neutralises formula injection", async () => {
   const { csvCell } = await load();
   assert.equal(csvCell("=1+1"), "'=1+1");
   assert.equal(csvCell("+49"), "'+49");
@@ -40,7 +40,7 @@ test("csvCell neutralises formula injection", { todo: true }, async () => {
   assert.equal(csvCell('=HYPERLINK("x","y")'), `"'=HYPERLINK(""x"",""y"")"`);
 });
 
-test("eur formats cents with a dot and two places", { todo: true }, async () => {
+test("eur formats cents with a dot and two places", async () => {
   const { eur, csvCell } = await load();
   assert.equal(csvCell(eur(1190)), "11.90");
   assert.equal(csvCell(eur(5)), "0.05");
@@ -49,12 +49,12 @@ test("eur formats cents with a dot and two places", { todo: true }, async () => 
   assert.equal(csvCell(eur(null)), "");
 });
 
-test("toCsv starts with a BOM and uses CRLF", { todo: true }, async () => {
+test("toCsv starts with a BOM and uses CRLF", async () => {
   const { toCsv } = await load();
   assert.equal(toCsv(["a", "b"], [["1", null]]), `${BOM}a,b\r\n1,\r\n`);
 });
 
-test("orders csv uses Berlin dates, EUR amounts and blanks for unknown tax", { todo: true }, async () => {
+test("orders csv uses Berlin dates, EUR amounts and blanks for unknown tax", async () => {
   const { ordersCsv } = await load();
   const csv = ordersCsv([
     order({ refundedAmount: 190 }),
@@ -69,13 +69,13 @@ test("orders csv uses Berlin dates, EUR amounts and blanks for unknown tax", { t
   assert.equal(lines.length, 4);
 });
 
-test("orders csv protects the email column", { todo: true }, async () => {
+test("orders csv protects the email column", async () => {
   const { ordersCsv } = await load();
   const csv = ordersCsv([order({ email: "=cmd|x@example.com" })]);
   assert.ok(csv.includes(",'=cmd|x@example.com,"));
 });
 
-test("oss csv lists rate, amounts and count", { todo: true }, async () => {
+test("oss csv lists rate, amounts and count", async () => {
   const { ossCsv } = await load();
   const csv = ossCsv([
     { country: "DE", rate: 19, count: 2, gross: 2380, net: 2000, tax: 380, refunded: 0 },
@@ -87,7 +87,7 @@ test("oss csv lists rate, amounts and count", { todo: true }, async () => {
   assert.equal(lines[2], "unknown,unknown,10.00,0.00,10.00,1.00,1");
 });
 
-test("items csv has one row per item and quotes names", { todo: true }, async () => {
+test("items csv has one row per item and quotes names", async () => {
   const { itemsCsv } = await load();
   const csv = itemsCsv([order(), order({ id: "o3", status: "PENDING" })]);
   const lines = csv.slice(1).split("\r\n");
