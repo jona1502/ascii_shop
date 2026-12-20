@@ -1,7 +1,7 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
-import { getProduct } from "./products";
+import { getProductsAnyStatus } from "./catalog";
 import type { SignedLink } from "./types";
 
 const lifetime = 7 * 24 * 60 * 60;
@@ -92,11 +92,16 @@ export async function createSignedLinks(
     const expiresAt = new Date(
       (Math.floor(Date.now() / 1000) + lifetime) * 1000,
     );
+    // A paid order keeps its downloads when the scene is archived later.
+    const products = await getProductsAnyStatus(
+      order.items.map((item) => item.scene),
+      tx,
+    );
     const entries = order.items.flatMap((item) => {
-      const plan = getProduct(item.scene)?.packages.find(
-        (entry) => entry.id === item.package,
-      );
-      if (!plan)
+      const plan = products
+        .get(item.scene)
+        ?.packages.find((entry) => entry.id === item.package);
+      if (!plan?.files.length)
         throw new Error("Files for an order item are missing.");
       return [...plan.files]
         .sort()
