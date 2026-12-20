@@ -461,7 +461,6 @@ test(
 
 test(
   "Changing a primary's visibility warns about hidden variants",
-  { todo: true },
   async () => {
     const { variantNotice } = await import("../lib/catalog-admin.ts");
     const none = { status: "LIVE", primaryStatus: null, variantStatuses: [] };

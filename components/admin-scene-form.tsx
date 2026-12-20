@@ -73,6 +73,7 @@ export function SceneForm({
   const [fields, setFields] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState("");
   const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState("");
   const create = mode === "create";
 
   const set = <K extends keyof SceneFormValues>(
@@ -94,13 +95,18 @@ export function SceneForm({
     setFields({});
     setFailure("");
     setSaved(false);
+    setNotice("");
     const { slug, ...rest } = values;
     const result = create
       ? await adminApi<{ slug: string }>("POST", "/api/admin/catalog/scenes", {
           slug,
           ...rest,
         })
-      : await adminApi("PATCH", `/api/admin/catalog/scenes/${slug}`, rest);
+      : await adminApi<{ notice: string | null }>(
+          "PATCH",
+          `/api/admin/catalog/scenes/${slug}`,
+          rest,
+        );
     setBusy(false);
     if (!result.ok) {
       setFields(result.fields ?? {});
@@ -111,6 +117,7 @@ export function SceneForm({
       router.push(`/admin/catalog/${(result.data as { slug: string }).slug}`);
     } else {
       setSaved(true);
+      setNotice((result.data as { notice?: string | null }).notice ?? "");
       router.refresh();
     }
   }
@@ -319,6 +326,11 @@ export function SceneForm({
       {saved && (
         <p role="status" className="text-sm text-success">
           Saved.
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-ink-mute">
+          {notice}
         </p>
       )}
       <button type="submit" className="btn" disabled={busy}>

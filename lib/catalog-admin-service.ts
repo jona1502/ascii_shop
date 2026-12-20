@@ -6,6 +6,7 @@ import {
   moveInOrder,
   parseSceneInput,
   removeFileGuard,
+  variantNotice,
   variantProblems,
   type SceneInput,
 } from "./catalog-admin";
@@ -220,6 +221,7 @@ export async function updateScene(
   const patch = parsed(parseSceneInput(body, "update"));
   const touched = Object.keys(patch) as (keyof typeof patch)[];
   const touchedSlugs: (string | null)[] = [slug];
+  let notice: string | null = null;
   await prisma.$transaction(async (tx) => {
     const current = await tx.product.findUnique({
       where: { slug },
@@ -278,6 +280,22 @@ export async function updateScene(
       data,
       select: sceneSelect,
     });
+    if (touched.includes("status") || touched.includes("primary")) {
+      const rows = await tx.product.findUnique({
+        where: { slug },
+        select: {
+          status: true,
+          primary: { select: { status: true } },
+          variants: { select: { status: true } },
+        },
+      });
+      if (rows)
+        notice = variantNotice({
+          status: rows.status,
+          primaryStatus: rows.primary?.status ?? null,
+          variantStatuses: rows.variants.map((variant) => variant.status),
+        });
+    }
     const after = snapshot(updated);
     const keys = Object.keys(after) as (keyof typeof after)[];
     const changed = keys.filter((key) => before[key] !== after[key]);
@@ -294,7 +312,7 @@ export async function updateScene(
     );
   });
   revalidateScene(...touchedSlugs);
-  return { slug };
+  return { slug, notice };
 }
 
 export async function deleteScene(slug: string, audit: Audit) {

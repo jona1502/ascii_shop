@@ -2,6 +2,8 @@
 // No `@/` imports and no value imports, so the tests load this file directly
 // and the same code runs in the browser and on the server.
 
+import { isVisibleStatus } from "./catalog-rules.ts";
+
 export const productStatuses = [
   "DRAFT",
   "COMING_SOON",
@@ -337,6 +339,39 @@ export function variantProblems(
   if (clash)
     return `Another scene in this group already uses the label "${clash.variantLabel}".`;
   return null;
+}
+
+/**
+ * A note for the admin after a status change, or null. The shop shows a
+ * variant only through a visible primary scene (LIVE or coming soon), so a
+ * live variant under a draft or archived primary is invisible, and hiding a
+ * primary hides its visible variants.
+ */
+export function variantNotice(scene: {
+  status: string;
+  /** Status of this scene's primary scene; null when it has none. */
+  primaryStatus: string | null;
+  variantStatuses: readonly string[];
+}): string | null {
+  const notes: string[] = [];
+  if (
+    scene.primaryStatus !== null &&
+    scene.status === "LIVE" &&
+    !isVisibleStatus(scene.primaryStatus)
+  )
+    notes.push(
+      "This variant is live, but its primary scene is not visible, so the shop does not show it.",
+    );
+  const hidden = isVisibleStatus(scene.status)
+    ? 0
+    : scene.variantStatuses.filter(isVisibleStatus).length;
+  if (hidden)
+    notes.push(
+      hidden === 1
+        ? "1 variant of this scene is hidden in the shop while the scene is not visible."
+        : `${hidden} variants of this scene are hidden in the shop while the scene is not visible.`,
+    );
+  return notes.join(" ") || null;
 }
 
 /**
