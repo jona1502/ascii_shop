@@ -1,0 +1,235 @@
+// Pure rules for the admin customer management: anonymized values, guards,
+// input parsing and the GDPR export shape. No imports besides types, so the
+// tests can load this file directly.
+import type { OrderStatus } from "@prisma/client";
+
+export const anonymizedDomain = "anonymized.invalid";
+
+export function anonymizedEmail(userId: string) {
+  return `deleted-${userId}@${anonymizedDomain}`;
+}
+
+/**
+ * True only for the exact address anonymizing wrote for this user. Any other
+ * address on the reserved domain is not treated as anonymized.
+ */
+export function isAnonymizedEmail(email: string, userId: string) {
+  return email.toLowerCase() === anonymizedEmail(userId).toLowerCase();
+}
+
+/** What an anonymized user row looks like. Banned so it can never sign in. */
+export function anonymizedUserData(userId: string) {
+  return {
+    email: anonymizedEmail(userId),
+    name: "",
+    image: null,
+    emailVerified: false,
+    banned: true,
+    banReason: "Anonymized",
+    banExpires: null,
+  };
+}
+
+type Target = { id: string; role?: string | null; email?: string };
+
+export type CustomerAction =
+  | "ban"
+  | "anonymize"
+  | "unban"
+  | "verify"
+  | "reset"
+  | "revoke"
+  | "export";
+
+/** Actions that make no sense on an anonymized account. */
+const finalAccountBlocks: readonly CustomerAction[] = ["ban", "unban", "verify", "reset"];
+
+/**
+ * Returns why the admin may not run the action on the target, or null.
+ * Ban and anonymize are refused for oneself and for admins. An anonymized
+ * account is final: it is already banned for good and cannot be anonymized
+ * again, banned again, unbanned, verified or sent a reset mail. Revoking
+ * sessions and exporting stay allowed.
+ */
+export function guardTarget(
+  adminId: string,
+  target: Target,
+  action: CustomerAction,
+): string | null {
+  if (action === "ban" || action === "anonymize") {
+    if (target.id === adminId) return `You cannot ${action} yourself.`;
+    if (target.role === "admin")
+      return `You cannot ${action} an admin account.`;
+  }
+  if (target.email && isAnonymizedEmail(target.email, target.id)) {
+    if (action === "anonymize") return "This account is already anonymized.";
+    if (finalAccountBlocks.includes(action)) return "This account is anonymized.";
+  }
+  return null;
+}
+
+const customerPath = /^\/api\/admin\/customers\/([A-Za-z0-9_-]{1,64})(?:\/|$)/;
+
+/** The customer id in /api/admin/customers/<id>/..., or null if malformed. */
+export function customerIdFromPath(pathname: string) {
+  return customerPath.exec(pathname)?.[1] ?? null;
+}
+
+export const maxBanReasonLength = 500;
+
+export function parseBanReason(
+  value: unknown,
+): { ok: true; value: string | null } | { ok: false } {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== "string") return { ok: false };
+  const text = value.trim();
+  if (text.length > maxBanReasonLength) return { ok: false };
+  return { ok: true, value: text || null };
+}
+
+export const pageSize = 25;
+const maxSearchLength = 100;
+
+export function parsePage(value: string | string[] | undefined) {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (!text || !/^\d{1,9}$/.test(text)) return 1;
+  return Math.max(1, Number(text));
+}
+
+export function parseSearch(value: string | string[] | undefined) {
+  const text = Array.isArray(value) ? value[0] : value;
+  return (text ?? "").trim().slice(0, maxSearchLength).trim();
+}
+
+export function pageCount(total: number) {
+  return Math.max(1, Math.ceil(total / pageSize));
+}
+
+/** Orders whose money counts as spent. Refunds are subtracted in netSpent. */
+export const spentStatuses = [
+  "PAID",
+  "PARTIALLY_REFUNDED",
+] as const satisfies readonly OrderStatus[];
+
+export function netSpent(
+  total: number | null | undefined,
+  refunded: number | null | undefined,
+) {
+  return Math.max(0, (total ?? 0) - (refunded ?? 0));
+}
+
+const iso = (date: Date) => date.toISOString();
+
+export type CustomerExportInput = {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    emailVerified: boolean;
+    role: string;
+    image: string | null;
+    banned: boolean | null;
+    banReason: string | null;
+    banExpires: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+  };
+  accounts: { providerId: string; createdAt: Date }[];
+  sessions: {
+    ipAddress: string | null;
+    userAgent: string | null;
+    impersonatedBy: string | null;
+    createdAt: Date;
+    expiresAt: Date;
+  }[];
+  orders: {
+    id: string;
+    email: string;
+    status: string;
+    total: number;
+    subtotal: number | null;
+    tax: number | null;
+    country: string | null;
+    currency: string;
+    refundedAmount: number;
+    stripeSessionId: string;
+    paymentIntentId: string | null;
+    consentAt: Date;
+    createdAt: Date;
+    items: {
+      scene: string;
+      package: string;
+      name: string | null;
+      price: number;
+      links: { file: string; createdAt: Date; expiresAt: Date }[];
+    }[];
+  }[];
+  emails: { kind: string; status: string; createdAt: Date }[];
+};
+
+/**
+ * Shapes the data of one customer for a GDPR access request. Every field is
+ * picked explicitly, so password hashes, OAuth tokens, session tokens and
+ * internal error texts can never end up in the file.
+ */
+export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
+  const { user } = input;
+  return {
+    exportedAt: iso(now),
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      role: user.role,
+      image: user.image,
+      banned: Boolean(user.banned),
+      banReason: user.banReason,
+      banExpires: user.banExpires ? iso(user.banExpires) : null,
+      createdAt: iso(user.createdAt),
+      updatedAt: iso(user.updatedAt),
+    },
+    accounts: input.accounts.map((account) => ({
+      provider: account.providerId,
+      createdAt: iso(account.createdAt),
+    })),
+    sessions: input.sessions.map((session) => ({
+      ipAddress: session.ipAddress,
+      userAgent: session.userAgent,
+      impersonated: Boolean(session.impersonatedBy),
+      createdAt: iso(session.createdAt),
+      expiresAt: iso(session.expiresAt),
+    })),
+    orders: input.orders.map((order) => ({
+      id: order.id,
+      email: order.email,
+      status: order.status,
+      total: order.total,
+      subtotal: order.subtotal,
+      tax: order.tax,
+      country: order.country,
+      currency: order.currency,
+      refundedAmount: order.refundedAmount,
+      stripeSessionId: order.stripeSessionId,
+      paymentIntentId: order.paymentIntentId,
+      consentAt: iso(order.consentAt),
+      createdAt: iso(order.createdAt),
+      items: order.items.map((item) => ({
+        scene: item.scene,
+        package: item.package,
+        name: item.name,
+        price: item.price,
+        downloadLinks: item.links.map((link) => ({
+          file: link.file,
+          createdAt: iso(link.createdAt),
+          expiresAt: iso(link.expiresAt),
+        })),
+      })),
+    })),
+    emails: input.emails.map((mail) => ({
+      kind: mail.kind,
+      status: mail.status,
+      createdAt: iso(mail.createdAt),
+    })),
+  };
+}

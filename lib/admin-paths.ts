@@ -1,0 +1,23 @@
+// No imports on purpose, so the tests can load this file directly.
+/**
+ * HTTP endpoints of the admin plugin, all switched off. The admin area calls
+ * /api/admin/* instead, where every action is origin checked and audited.
+ * The plugin is only here for its ban state and the sign-in check.
+ */
+export const adminPluginPaths = [
+  "/admin/set-role",
+  "/admin/get-user",
+  "/admin/create-user",
+  "/admin/update-user",
+  "/admin/list-users",
+  "/admin/list-user-sessions",
+  "/admin/unban-user",
+  "/admin/ban-user",
+  "/admin/impersonate-user",
+  "/admin/stop-impersonating",
+  "/admin/revoke-user-session",
+  "/admin/revoke-user-sessions",
+  "/admin/remove-user",
+  "/admin/set-user-password",
+  "/admin/has-permission",
+];

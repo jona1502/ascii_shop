@@ -208,6 +208,23 @@ ADMIN_PASSWORD=
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
+### Kundenverwaltung
+
+`/admin/customers` listet Konten mit Suche (E-Mail, Name), Seiten, Bestellanzahl und Umsatz. Die Detailseite bietet: E-Mail als verifiziert markieren, Passwort-Reset-Mail senden (der normale Better-Auth-Ablauf), sperren und entsperren mit Grund, alle Sitzungen beenden, DSGVO-Export als JSON (ohne Passwort-Hashes und Tokens) und Anonymisieren.
+
+- Anonymisieren löscht nicht: Die E-Mail wird zu `deleted-<id>@anonymized.invalid`, der Name wird geleert, das Konto bleibt dauerhaft gesperrt, Sitzungen, Zugänge (Passwort-Hashes) und offene Tokens werden gelöscht. Bestellungen bleiben wegen der Aufbewahrungspflicht erhalten, ihre E-Mail-Adresse wird ersetzt. Der Vorgang ist nicht umkehrbar. Der Audit-Eintrag enthält nur IDs und Zahlen, nie die alte Adresse.
+- Das Better-Auth-Admin-Plugin ist nur für den Sperrstatus und die Anmeldeprüfung aktiv. Seine eigenen HTTP-Endpunkte (`/api/auth/admin/*`) sind abgeschaltet. Alle Aktionen laufen über `/api/admin/customers/[id]/...` mit Origin-Prüfung und Audit-Eintrag. Impersonation ist nicht erreichbar.
+- Der Admin kann sich selbst und andere Admin-Konten weder sperren noch anonymisieren.
+- Gesperrte Konten gelten überall als abgemeldet: `getSession` liefert `null`, solange eine Sperre läuft (ohne Ablaufdatum oder mit Ablauf in der Zukunft). Ein bereits anonymisiertes Konto kann nicht noch einmal gesperrt werden.
+- Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
+- Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
+  - `DownloadEvent.ipHash` (gehashte IP-Adressen der Downloads)
+  - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
+  - Daten bei Stripe (Kunden, Zahlungen, Belege)
+  - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse
+- Bei den umgeschriebenen Mail-Log-Einträgen wird auch der Fehlertext (`EmailLog.error`) geleert.
+- Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten.
+
 ## Meilensteine
 
 1. Grundgerüst: Next.js-Projekt, Docker mit Postgres, Prisma-Schema, Navbar, Startseite, Kategorie- und Produktseiten aus `content/products/`.

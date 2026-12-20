@@ -1,10 +1,13 @@
 import { betterAuth } from "better-auth";
+import { admin } from "better-auth/plugins";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
+import { adminPluginPaths } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
+import { isBannedUser } from "@/lib/session-rules";
 
 function configureAuth() {
   return betterAuth({
@@ -12,6 +15,8 @@ function configureAuth() {
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
+    disabledPaths: adminPluginPaths,
+    plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" })],
     advanced: {
       backgroundTasks: { handler: (task) => after(() => task) },
     },
@@ -67,5 +72,9 @@ export function getAuth() {
 export const getSession = cache(async () => {
   const requestHeaders = await headers();
   if (!requestHeaders.has("cookie")) return null;
-  return getAuth().api.getSession({ headers: requestHeaders });
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  // A ban deletes the sessions, but a session created or kept around before
+  // that must not count either: treat a banned user as signed out everywhere.
+  if (!session || isBannedUser(session.user)) return null;
+  return session;
 });
