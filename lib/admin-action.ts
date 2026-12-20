@@ -18,6 +18,8 @@ export type AuditClient = Pick<Prisma.TransactionClient, "auditLog">;
 
 export type AdminContext = {
   request: Request;
+  /** Dynamic route segments; `{}` for routes without any. */
+  params: Record<string, string | string[] | undefined>;
   admin: { id: string; email: string };
   /** Parsed JSON body; `{}` for an empty body and for GET/HEAD. */
   body: Record<string, unknown>;
@@ -44,7 +46,10 @@ function fail(message: string, status: number) {
  * A handler may return a Response or a plain object (sent as JSON).
  */
 export function adminRoute(handler: Handler) {
-  return async (request: Request): Promise<Response> => {
+  return async (
+    request: Request,
+    routeContext: { params: Promise<AdminContext["params"]> },
+  ): Promise<Response> => {
     try {
       const safe = SAFE_METHODS.has(request.method);
       if (!safe && !hasShopOrigin(request)) return fail("Invalid origin.", 403);
@@ -60,6 +65,7 @@ export function adminRoute(handler: Handler) {
       const ip = clientIp(request.headers);
       const result = await handler({
         request,
+        params: (await routeContext?.params) ?? {},
         admin,
         body,
         audit: async (entry, db = prisma) => {

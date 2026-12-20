@@ -17,10 +17,10 @@ function isKind(value: string): value is Kind {
 }
 
 /** GET /api/admin/exports/{orders|oss|items}?period=… or ?from=…&to=… */
-export const GET = adminRoute(async ({ request, audit }) => {
+export const GET = adminRoute(async ({ request, params, audit }) => {
   const url = new URL(request.url);
-  const kind = url.pathname.split("/").filter(Boolean).pop() ?? "";
-  if (!isKind(kind)) return Response.json({ error: "Unknown export." }, { status: 404 });
+  const kind = params.kind;
+  if (typeof kind !== "string" || !isKind(kind)) return Response.json({ error: "Unknown export." }, { status: 404 });
 
   const period = parsePeriod({
     period: url.searchParams.get("period") ?? undefined,
