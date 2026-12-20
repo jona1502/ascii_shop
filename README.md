@@ -122,7 +122,7 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 - Die Reihenfolge der Szenen steht in `content/products/order.json`.
 - Status eines Produkts: `DRAFT` und `ARCHIVED` sind im Shop unsichtbar (die Produktseite gibt 404). `COMING_SOON` steht in den Listen, ist aber nicht kaufbar. Nur `LIVE` landet im Warenkorb und im Checkout.
 - Bezahlte Bestellungen bleiben immer ladbar: Downloads, Namen im Konto und im Webhook suchen die Szene ohne Statusfilter. Eine archivierte Szene bricht keine Downloads.
-- Nach Katalogänderungen ruft der Admin `revalidateCatalog(slug?)` aus `lib/catalog-revalidate.ts` auf.
+- `revalidateCatalog(slug?)` in `lib/catalog-revalidate.ts` ist vorbereitet, wird aber noch nicht gebraucht: Die Routen sind derzeit dynamisch und lesen bei jeder Anfrage aus der Datenbank. Der Admin ruft die Funktion erst auf, wenn Seiten gecacht werden.
 - Der Build greift nie auf die Datenbank zu. Die Seiten rendern zur Laufzeit.
 
 ## Ablauf eines Kaufs

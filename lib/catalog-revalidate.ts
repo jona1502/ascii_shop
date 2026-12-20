@@ -1,9 +1,11 @@
 import { revalidatePath } from "next/cache";
 
 /**
- * Call after changing the catalog so cached pages are rebuilt. Without a
- * slug every product page is refreshed. Pass the slug of a variant too: its
- * page lives on the primary scene, so revalidate both when unsure.
+ * Rebuilds cached pages after a catalog change. The routes are dynamic at the
+ * moment (they read the database on every request), so nothing is cached and
+ * this has no effect yet. Call it from the admin once pages get cached.
+ * Without a slug every product page is refreshed. Pass the slug of a variant
+ * too: its page lives on the primary scene, so revalidate both when unsure.
  */
 export function revalidateCatalog(slug?: string) {
   revalidatePath("/");
