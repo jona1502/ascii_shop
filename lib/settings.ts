@@ -1,0 +1,46 @@
+import { cache } from "react";
+import { prisma } from "@/lib/db";
+import {
+  defaultSettings,
+  parseSettings,
+  type Settings,
+} from "@/lib/settings-rules";
+
+/**
+ * Reads the settings straight from the database. If the database is down the
+ * safe defaults (shop open, no banner) apply and the failure is logged.
+ */
+export async function loadSettings(): Promise<Settings> {
+  try {
+    return parseSettings(await prisma.setting.findMany());
+  } catch (error) {
+    console.error("[settings] read failed, using defaults", {
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+    return defaultSettings;
+  }
+}
+
+/** Once per request in server components (React cache). Route handlers call `loadSettings`. */
+export const getSettings = cache(loadSettings);
+
+/** Upserts the given keys in one transaction; returns the settings before and after. */
+export async function saveSettings(
+  update: Partial<Settings>,
+  adminId: string,
+  audit: (before: Settings, after: Settings, tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) => Promise<void>,
+) {
+  return prisma.$transaction(async (tx) => {
+    const before = parseSettings(await tx.setting.findMany());
+    for (const [key, value] of Object.entries(update)) {
+      await tx.setting.upsert({
+        where: { key },
+        create: { key, value, updatedBy: adminId },
+        update: { value, updatedBy: adminId },
+      });
+    }
+    const after = { ...before, ...update };
+    await audit(before, after, tx);
+    return { before, after };
+  });
+}
