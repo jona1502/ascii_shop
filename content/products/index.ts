@@ -9,7 +9,8 @@ import bielefeld from "./bielefeld.json";
 import nyc from "./nyc.json";
 import fc_koeln from "./fc_koeln.json";
 import arminia from "./arminia.json";
-const catalog = [
+import order from "./order.json";
+const scenes = {
   aurora,
   campfire,
   underwater,
@@ -19,7 +20,12 @@ const catalog = [
   nyc,
   fc_koeln,
   arminia,
-].map((product): Product => {
+};
+const catalog = order.map((slug) => {
+  const scene = scenes[slug as keyof typeof scenes];
+  if (!scene) throw new Error("Scene missing in order.json: " + slug);
+  return scene;
+}).map((product): Product => {
   const category = product.category;
   if (!isCategory(category)) throw new Error("Unknown category: " + category);
   if (product.packages.length !== 1)

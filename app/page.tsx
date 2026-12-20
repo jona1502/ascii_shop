@@ -3,8 +3,8 @@ import { Hero } from "@/components/hero";
 import { Preview } from "@/components/preview";
 import { getPreviewSources } from "@/components/preview-source";
 import { ProductCard } from "@/components/product-card";
-import { getProduct } from "@/lib/products";
-import { categories, type Category } from "@/lib/types";
+import { getCatalog } from "@/lib/catalog";
+import { categories, type Category, type Product } from "@/lib/types";
 
 const categoryScenes = {
   nature: "aurora",
@@ -25,16 +25,20 @@ function ProductSection({
   id,
   title,
   slugs,
+  catalog,
 }: {
   id: string;
   title: string;
   slugs: string[];
+  catalog: Product[];
 }) {
+  const find = (slug: string) => catalog.find((p) => p.slug === slug);
   // Scenes folded into a variant group are shown as their primary product.
+  // Scenes that are not in the catalog (draft, archived) are left out.
   const products = slugs
     .map((slug) => {
-      const product = getProduct(slug);
-      return product?.variantOf ? getProduct(product.variantOf) : product;
+      const product = find(slug);
+      return product?.variantOf ? find(product.variantOf) : product;
     })
     .filter((product) => product !== undefined);
   return (
@@ -49,7 +53,8 @@ function ProductSection({
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const catalog = await getCatalog();
   return (
     <main>
       <Hero />
@@ -58,6 +63,7 @@ export default function Home() {
           id="neu"
           title="New"
           slugs={["aurora", "cologne_day", "underwater", "nyc", "bielefeld"]}
+          catalog={catalog}
         />
         <section className="shop-section" aria-labelledby="kategorien">
           <h2 id="kategorien">Categories</h2>
@@ -96,6 +102,7 @@ export default function Home() {
           id="beliebt"
           title="Popular"
           slugs={["campfire", "nyc", "cologne", "aurora", "underwater"]}
+          catalog={catalog}
         />
       </div>
     </main>

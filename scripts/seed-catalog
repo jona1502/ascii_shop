@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// Writes content/products/*.json to the database.
+// Default: creates scenes that are missing and leaves existing ones alone
+// (status, price, files, edits made in the admin).
+// With --overwrite: resets existing scenes to the JSON, losing those edits.
+// The server already imports on first start when the catalog is empty.
+// Run it from a checkout; the script is not part of the runner image.
+const { resolve } = require("node:path");
+const { loadEnvConfig } = require("@next/env");
+const { PrismaClient } = require("@prisma/client");
+const { loadJsonCatalog } = require("./catalog-json");
+const { importCatalog } = require("../lib/catalog-import.ts");
+const { seedCatalog } = require("../lib/catalog-seed.ts");
+const { categories } = require("../lib/types.ts");
+
+const projectRoot = resolve(__dirname, "..");
+
+async function main() {
+  const args = process.argv.slice(2);
+  const unknown = args.filter((arg) => arg !== "--overwrite");
+  if (unknown.length) throw new Error("Unknown argument: " + unknown[0]);
+  const overwrite = args.includes("--overwrite");
+  loadEnvConfig(projectRoot);
+  const catalog = importCatalog(loadJsonCatalog(projectRoot), categories);
+  const db = new PrismaClient();
+  try {
+    const written = await seedCatalog(db, catalog, { overwrite });
+    console.log(
+      written
+        ? `Seeded scenes (${overwrite ? "overwrite" : "missing only"}).`
+        : "Nothing to do: all scenes exist (use --overwrite to reset them).",
+    );
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

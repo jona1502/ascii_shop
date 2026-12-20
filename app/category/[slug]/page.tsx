@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { categories, type Category } from "@/lib/types";
-import { getProducts } from "@/lib/products";
+import { getProducts } from "@/lib/catalog";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CategoryPage({ params }: Props) {
   const category = getCategory((await params).slug);
-  const products = getProducts(category);
+  const products = await getProducts(category);
   return (
     <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">

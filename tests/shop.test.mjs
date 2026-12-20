@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 
 const directory = new URL("../content/products/", import.meta.url);
-const scenes = (await readdir(directory)).filter((f) => f.endsWith(".json"));
+const scenes = (await readdir(directory)).filter((f) => f.endsWith(".json") && f !== "order.json");
 test("Every scene sells one wallpaper pack for 3 euros", async () => {
   for (const filename of scenes) {
     const product = JSON.parse(

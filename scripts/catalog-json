@@ -1,0 +1,19 @@
+const { readFileSync, readdirSync } = require("node:fs");
+const { join } = require("node:path");
+
+/**
+ * Reads the seed scenes from content/products in listing order
+ * (order.json first, then any other scene file alphabetically).
+ */
+function loadJsonCatalog(projectRoot) {
+  const directory = join(projectRoot, "content", "products");
+  const read = (name) => JSON.parse(readFileSync(join(directory, name), "utf8"));
+  const order = read("order.json").map((slug) => `${slug}.json`);
+  const rest = readdirSync(directory)
+    .filter((name) => name.endsWith(".json") && name !== "order.json")
+    .filter((name) => !order.includes(name))
+    .sort();
+  return [...order, ...rest].map(read);
+}
+
+module.exports = { loadJsonCatalog };

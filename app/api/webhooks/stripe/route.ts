@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
 import { sendOrderMail } from "@/lib/email";
-import { getProduct } from "@/lib/products";
+import { getProductsAnyStatus } from "@/lib/catalog";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
 
@@ -58,6 +58,10 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
 
 async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
   const purchase = purchaseDetails(checkout);
+  // A scene archived while the customer was paying is still a valid order.
+  const products = await getProductsAnyStatus(
+    purchase.items.map((item) => item.scene),
+  );
   const order = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkout.id}, 0))`;
     const existing = await tx.order.findUnique({
@@ -88,7 +92,7 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
         items: {
           create: purchase.items.map((item) => ({
             ...item,
-            name: getProduct(item.scene)?.name,
+            name: products.get(item.scene)?.name,
           })),
         },
       },

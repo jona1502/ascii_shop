@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ProductDetail } from "@/components/product-detail";
 import { getPreviewSources } from "@/components/preview-source";
-import { getProduct, getVariants } from "@/lib/products";
+import { getProduct, getVariants } from "@/lib/catalog";
 import { categories } from "@/lib/types";
 import { pickVariant, variantParam } from "@/lib/variants";
 
@@ -12,11 +12,11 @@ type Props = {
 };
 
 async function resolveProduct({ params, searchParams }: Props) {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) notFound();
   if (product.variantOf) {
     // Scenes folded into a variant group live on the primary product's page.
-    const primary = getProduct(product.variantOf);
+    const primary = await getProduct(product.variantOf);
     const label = primary?.variants?.find(
       ({ slug }) => slug === product.slug,
     )?.label;
@@ -25,7 +25,7 @@ async function resolveProduct({ params, searchParams }: Props) {
       `/product/${primary.slug}?variant=${variantParam(label)}`,
     );
   }
-  const variants = getVariants(product);
+  const variants = await getVariants(product);
   const requested = (await searchParams).variant;
   const selected = variants.length
     ? pickVariant(variants, Array.isArray(requested) ? requested[0] : requested)
