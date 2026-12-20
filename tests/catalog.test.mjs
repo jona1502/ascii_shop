@@ -164,7 +164,6 @@ test(
 
 test(
   "Rows map back to the domain products the shop already uses",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const { buildProducts } = await import("../lib/catalog-map.ts");
@@ -176,7 +175,6 @@ test(
 
 test(
   "Products are ordered by sortOrder and files by their own order",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const { buildProducts } = await import("../lib/catalog-map.ts");
@@ -189,14 +187,13 @@ test(
     );
     assert.deepEqual(
       products.at(-1).packages[0].files,
-      scenes[0].packages[0].files,
+      scenes.at(-1).packages[0].files,
     );
   },
 );
 
 test(
   "Only COMING_SOON scenes are unavailable; hidden group members drop out of the variants",
-  { todo: true },
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const { buildProducts } = await import("../lib/catalog-map.ts");
