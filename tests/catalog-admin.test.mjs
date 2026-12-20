@@ -18,7 +18,6 @@ const valid = (change = {}) => ({
 
 test(
   "Slugs allow lowercase letters, digits and underscores only",
-  { todo: true },
   async () => {
     const { slugError } = await import("../lib/catalog-admin.ts");
     for (const slug of ["aurora", "cologne_day", "scene_2", "a"])
@@ -43,7 +42,6 @@ test(
 
 test(
   "A price in EUR becomes positive integer cents",
-  { todo: true },
   async () => {
     const { parseEuroPrice, formatEuroInput } = await import(
       "../lib/catalog-admin.ts"
@@ -82,7 +80,6 @@ test(
 
 test(
   "A new scene is parsed and trimmed; the price is stored in cents",
-  { todo: true },
   async () => {
     const { parseSceneInput } = await import("../lib/catalog-admin.ts");
     const result = parseSceneInput(
@@ -112,7 +109,6 @@ test(
 
 test(
   "Invalid fields are reported per field and nothing is accepted",
-  { todo: true },
   async () => {
     const { parseSceneInput } = await import("../lib/catalog-admin.ts");
     const result = parseSceneInput(
@@ -152,7 +148,6 @@ test(
 
 test(
   "Every status is accepted; the slug is required on create",
-  { todo: true },
   async () => {
     const { parseSceneInput, productStatuses } = await import(
       "../lib/catalog-admin.ts"
@@ -167,14 +162,14 @@ test(
       const result = parseSceneInput(valid({ status }), "create");
       assert.equal(result.ok && result.value.status, status);
     }
-    const { slug: _slug, ...withoutSlug } = valid();
+    const withoutSlug = valid();
+    delete withoutSlug.slug;
     assert.equal(parseSceneInput(withoutSlug, "create").ok, false);
   },
 );
 
 test(
   "An update never carries a slug and only touches the fields sent",
-  { todo: true },
   async () => {
     const { parseSceneInput } = await import("../lib/catalog-admin.ts");
     assert.deepEqual(parseSceneInput({ featured: true }, "update"), {
