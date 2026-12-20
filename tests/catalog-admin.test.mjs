@@ -195,3 +195,145 @@ test(
     assert.equal(parseSceneInput({ status: "nope" }, "update").ok, false);
   },
 );
+
+test(
+  "LIVE needs a sellable pack, other statuses never do",
+  { todo: true },
+  async () => {
+    const { liveBlocker } = await import("../lib/catalog-admin.ts");
+    assert.equal(liveBlocker("LIVE", { fileCount: 2, sellable: true }), null);
+    assert.match(
+      liveBlocker("LIVE", { fileCount: 0, sellable: false }),
+      /at least one file/i,
+    );
+    assert.match(
+      liveBlocker("LIVE", { fileCount: 3, sellable: false }),
+      /price/i,
+    );
+    for (const status of ["DRAFT", "COMING_SOON", "ARCHIVED"])
+      assert.equal(
+        liveBlocker(status, { fileCount: 0, sellable: false }),
+        null,
+        status,
+      );
+  },
+);
+
+test(
+  "A scene with orders or variants cannot be deleted",
+  { todo: true },
+  async () => {
+    const { deleteBlocker, removeFileBlocker } = await import(
+      "../lib/catalog-admin.ts"
+    );
+    assert.equal(deleteBlocker({ orderCount: 0, variantCount: 0 }), null);
+    assert.match(
+      deleteBlocker({ orderCount: 2, variantCount: 0 }),
+      /archive/i,
+    );
+    assert.match(
+      deleteBlocker({ orderCount: 0, variantCount: 1 }),
+      /variants/i,
+    );
+    // The last file of a live scene stays, otherwise the scene sells nothing.
+    assert.match(
+      removeFileBlocker({ status: "LIVE", fileCount: 1 }),
+      /at least one file/i,
+    );
+    assert.equal(removeFileBlocker({ status: "LIVE", fileCount: 2 }), null);
+    assert.equal(removeFileBlocker({ status: "DRAFT", fileCount: 1 }), null);
+  },
+);
+
+test(
+  "Variant links need an existing primary that is no variant itself",
+  { todo: true },
+  async () => {
+    const { variantProblems } = await import("../lib/catalog-admin.ts");
+    const others = [
+      { slug: "cologne", primary: null },
+      { slug: "cologne_day", primary: "cologne" },
+      { slug: "nyc", primary: null },
+    ];
+    const check = (scene) =>
+      variantProblems({ variantLabel: "Day", ...scene }, others);
+    assert.equal(check({ slug: "bielefeld", primary: null }), null);
+    assert.equal(check({ slug: "bielefeld", primary: "cologne" }), null);
+    assert.match(check({ slug: "cologne", primary: "cologne" }), /own primary/i);
+    assert.match(check({ slug: "bielefeld", primary: "ghost" }), /not found/i);
+    assert.match(
+      check({ slug: "bielefeld", primary: "cologne_day" }),
+      /itself a variant/i,
+    );
+    // cologne has a variant, so it cannot become one.
+    assert.match(
+      check({ slug: "cologne", primary: "nyc" }),
+      /has variants/i,
+    );
+    assert.match(
+      variantProblems({ slug: "nyc2", primary: "nyc", variantLabel: null }, others),
+      /label/i,
+    );
+    // Editing a scene does not count its own row as "another" scene.
+    assert.equal(
+      check({ slug: "cologne_day", primary: "cologne" }),
+      null,
+    );
+  },
+);
+
+test(
+  "Moving a scene swaps it with its neighbour and renumbers ties",
+  { todo: true },
+  async () => {
+    const { moveInOrder } = await import("../lib/catalog-admin.ts");
+    const items = [
+      { slug: "a", sortOrder: 0 },
+      { slug: "b", sortOrder: 1 },
+      { slug: "c", sortOrder: 2 },
+    ];
+    assert.deepEqual(moveInOrder(items, "b", "up"), [
+      { slug: "b", sortOrder: 0 },
+      { slug: "a", sortOrder: 1 },
+    ]);
+    assert.deepEqual(moveInOrder(items, "b", "down"), [
+      { slug: "c", sortOrder: 1 },
+      { slug: "b", sortOrder: 2 },
+    ]);
+    assert.deepEqual(moveInOrder(items, "a", "up"), []);
+    assert.deepEqual(moveInOrder(items, "c", "down"), []);
+    assert.deepEqual(moveInOrder(items, "zzz", "up"), []);
+    // Equal and gappy sort orders: the order is (sortOrder, slug).
+    const messy = [
+      { slug: "x", sortOrder: 5 },
+      { slug: "y", sortOrder: 5 },
+      { slug: "z", sortOrder: 9 },
+    ];
+    assert.deepEqual(moveInOrder(messy, "y", "up"), [
+      { slug: "y", sortOrder: 0 },
+      { slug: "x", sortOrder: 1 },
+      { slug: "z", sortOrder: 2 },
+    ]);
+  },
+);
+
+test(
+  "The list filter accepts known statuses and category slugs only",
+  { todo: true },
+  async () => {
+    const { parseCatalogFilter } = await import("../lib/catalog-admin.ts");
+    assert.deepEqual(parseCatalogFilter({}), { status: null, category: null });
+    assert.deepEqual(
+      parseCatalogFilter({ status: "LIVE", category: "nature" }),
+      { status: "LIVE", category: "nature" },
+    );
+    assert.deepEqual(
+      parseCatalogFilter({ status: "bogus", category: "x y;drop" }),
+      { status: null, category: null },
+    );
+    assert.deepEqual(parseCatalogFilter({ status: ["DRAFT", "LIVE"] }), {
+      status: "DRAFT",
+      category: null,
+    });
+  },
+);
