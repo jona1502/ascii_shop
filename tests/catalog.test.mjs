@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
+import { asDbRows } from "./helpers/db-rows.mjs";
 
 // order.json fixes the listing order and with it the sort order in the DB.
 const order = JSON.parse(
@@ -22,25 +23,6 @@ const categoryNames = {
   football: "Football",
 };
 const row = (rows, slug) => rows.products.find((p) => p.slug === slug);
-
-/** Shapes import rows like the database loader returns them. */
-function asDbRows(imported, pick = () => true) {
-  return imported.products.filter(pick).map((product) => ({
-    slug: product.slug,
-    name: product.name,
-    description: product.description,
-    status: product.status,
-    price: product.price,
-    currency: product.currency,
-    groupName: product.groupName,
-    variantLabel: product.variantLabel,
-    sortOrder: product.sortOrder,
-    featured: product.featured,
-    category: { slug: product.category },
-    primary: product.variantOf ? { slug: product.variantOf } : null,
-    files: product.files.map((key, sortOrder) => ({ key, sortOrder })),
-  }));
-}
 
 test(
   "Import maps every JSON scene to one product row",
