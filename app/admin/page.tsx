@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
@@ -186,6 +187,7 @@ export default async function AdminPage({
               <thead className="border-b border-line text-ink-mute">
                 <tr>
                   <th className="py-2 pr-4 font-medium">Date</th>
+                  <th className="py-2 pr-4 font-medium">Order</th>
                   <th className="py-2 pr-4 font-medium">Email</th>
                   <th className="py-2 pr-4 font-medium">Items</th>
                   <th className="py-2 pr-4 font-medium">Status</th>
@@ -197,6 +199,14 @@ export default async function AdminPage({
                   <tr key={order.id} className="border-b border-line">
                     <td className="py-3 pr-4 whitespace-nowrap">
                       {date.format(order.createdAt)}
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-xs">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="underline"
+                      >
+                        {order.id}
+                      </Link>
                     </td>
                     <td className="py-3 pr-4">{order.email}</td>
                     <td className="py-3 pr-4 font-mono text-xs">
