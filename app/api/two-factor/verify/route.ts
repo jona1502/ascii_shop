@@ -3,6 +3,7 @@ import { getAuth, getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import {
   auditTwoFactor,
+  bestEffort,
   claimCode,
   clearCodeAttempts,
   discardUnconfirmedFactor,
@@ -67,6 +68,19 @@ export const POST = twoFactorRoute(async (request, body) => {
   if (setup && method !== "totp") {
     return fail("Confirm the setup with a code from your app.", 400);
   }
+  const { api } = getAuth();
+  const storedCodes = async () =>
+    (await api.viewBackupCodes({ body: { userId: user.id } })).backupCodes;
+  // Read before the confirmation: it cannot be repeated, so a failure after it
+  // would lose the codes for good.
+  let backupCodes: string[] | undefined;
+  if (setup) {
+    const pending = await prisma.twoFactor.count({
+      where: { userId: user.id },
+    });
+    if (!pending) return fail("Start the setup again.", 409);
+    backupCodes = await storedCodes();
+  }
 
   const attempt = await takeCodeAttempt(user.id);
   if (!attempt.inWindow) {
@@ -93,7 +107,6 @@ export const POST = twoFactorRoute(async (request, body) => {
   }
 
   const input = { body: { code }, headers: request.headers, asResponse: true } as const;
-  const { api } = getAuth();
   const response = await (method === "totp"
     ? api.verifyTOTP(input)
     : api.verifyBackupCode(input));
@@ -106,30 +119,31 @@ export const POST = twoFactorRoute(async (request, body) => {
     ];
     return failed(message, status);
   }
-  await clearCodeAttempts(user.id);
-
-  if (session) {
-    // At the setup the plugin replaces this session with a marked one.
+  if (session && !setup) {
     await prisma.session.updateMany({
       where: { id: session.session.id },
       data: { twoFactorVerifiedAt: new Date() },
     });
   }
-  let backupCodes: string[] | undefined;
+  await bestEffort("clearing the limits", () => clearCodeAttempts(user.id));
   if (setup) {
-    // Sessions from before the setup never saw the code.
-    await prisma.session.deleteMany({
-      where: { userId: user.id, twoFactorVerifiedAt: null },
-    });
-    await auditTwoFactor(request, user, "enabled");
-    const stored = await api.viewBackupCodes({ body: { userId: user.id } });
-    backupCodes = stored.backupCodes;
+    // The plugin has replaced this session with a marked one. Sessions from
+    // before the setup never saw the code; the guards refuse them anyway.
+    await bestEffort("ending other sessions", () =>
+      prisma.session.deleteMany({
+        where: { userId: user.id, twoFactorVerifiedAt: null },
+      }),
+    );
+    await bestEffort("the audit entry", () =>
+      auditTwoFactor(request, user, "enabled"),
+    );
   }
   if (method === "backup") {
-    const stored = await api.viewBackupCodes({ body: { userId: user.id } });
-    await auditTwoFactor(request, user, "backup-code", {
-      remainingBackupCodes: stored.backupCodes.length,
-    });
+    await bestEffort("the audit entry", async () =>
+      auditTwoFactor(request, user, "backup-code", {
+        remainingBackupCodes: (await storedCodes()).length,
+      }),
+    );
   }
 
   const result = Response.json({ ok: true, backupCodes });

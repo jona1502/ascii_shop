@@ -142,6 +142,21 @@ export async function discardUnconfirmedFactor(userId: string) {
   });
 }
 
+/**
+ * Bookkeeping after an accepted code. The code cannot be taken back, so a
+ * failure here is logged and must not swallow the answer.
+ */
+export async function bestEffort(task: string, run: () => Promise<unknown>) {
+  try {
+    await run();
+  } catch (error) {
+    console.error(
+      `[two-factor] ${task} failed`,
+      error instanceof Error ? error.message : "Unknown error",
+    );
+  }
+}
+
 export async function auditTwoFactor(
   request: Request,
   user: { id: string; email: string },
