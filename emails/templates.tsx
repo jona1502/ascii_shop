@@ -89,11 +89,13 @@ export function OrderEmail({
   links,
   renewed,
   renewUrl,
+  installUrl,
 }: {
   orderId: string;
   links: SignedLink[];
   renewed: boolean;
   renewUrl: string;
+  installUrl: string;
 }) {
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
@@ -138,6 +140,16 @@ export function OrderEmail({
           </li>
         ))}
       </ul>
+      <Text>
+        Not sure how to use the files? Read{" "}
+        <Link
+          href={installUrl}
+          style={{ color: "#111111", textDecoration: "underline" }}
+        >
+          how to install your wallpapers
+        </Link>
+        .
+      </Text>
       <Text>
         With your order number and purchase email you can{" "}
         <Link

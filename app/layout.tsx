@@ -59,6 +59,9 @@ export default async function RootLayout({
                 </Link>
               ))}
             </nav>
+            <nav aria-label="Help">
+              <Link href="/install">How to install</Link>
+            </nav>
           </div>
         </footer>
       </body>

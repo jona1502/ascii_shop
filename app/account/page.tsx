@@ -99,6 +99,11 @@ export default async function AccountPage() {
                     </ul>
                   )}
                   <ResendLinks orderId={order.id} email={order.email} />
+                  <p className="text-sm">
+                    <Link className="underline" href="/install">
+                      How to install
+                    </Link>
+                  </p>
                 </>
               )}
             </section>
