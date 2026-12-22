@@ -39,6 +39,9 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
   const to = Prisma.sql`(${period.to}::timestamptz AT TIME ZONE 'UTC')`;
   const inPeriod = Prisma.sql`"createdAt" >= ${from} AND "createdAt" < ${to}`;
 
+  // Older orders have no recorded visitors to compare with.
+  const sinceRecording = Prisma.sql`"createdAt" >= (SELECT min("createdAt") FROM "PageView")`;
+
   const [totals, days, pages, products, orders] = await Promise.all([
     prisma.$queryRaw<{ views: bigint; visitors: bigint }[]>`
       SELECT count(*) AS views, count(DISTINCT "visitorHash") AS visitors
@@ -80,7 +83,7 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
         LEFT JOIN "Product" scene ON scene."slug" = item."scene"
         LEFT JOIN "Product" main ON main."id" = scene."primaryId"
         WHERE o."createdAt" >= ${from} AND o."createdAt" < ${to}
-          AND o."status" <> 'PENDING'
+          AND o."status" <> 'PENDING' AND o.${sinceRecording}
         GROUP BY 1
       )
       SELECT viewed.slug, COALESCE(product."groupName", product."name") AS name,
@@ -89,12 +92,11 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
       LEFT JOIN sold ON sold.slug = viewed.slug
       LEFT JOIN "Product" product ON product."slug" = viewed.slug
       ORDER BY viewed.views DESC, viewed.slug`,
-    // Orders from before the first recorded view have no visitors to match.
     prisma.$queryRaw<{ orders: bigint }[]>`
       SELECT count(*) AS orders
       FROM "Order"
       WHERE ${inPeriod} AND "status" <> 'PENDING'
-        AND "createdAt" >= (SELECT min("createdAt") FROM "PageView")`,
+        AND ${sinceRecording}`,
   ]);
 
   return {
