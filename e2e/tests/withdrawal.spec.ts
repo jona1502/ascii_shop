@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { baseURL } from "../env.ts";
 import { signInAsAdmin } from "../support/auth";
 import { createAdmin, db, setShopSettings, unique } from "../support/database";
 import { expect, test } from "../support/fixtures";
@@ -161,4 +162,26 @@ test("the admin sees a declaration and marks it handled", async ({ page }) => {
       where: { action: "withdrawal.handle", targetId: id },
     }),
   ).toBe(1);
+});
+
+test("no confirmation goes to an anonymized address", async ({ page }) => {
+  const email = `deleted-${unique()}@anonymized.invalid`;
+  const { id } = await db.withdrawal.create({
+    data: { name: "", email, orderNumber: "1", orderKey: "1" },
+  });
+  await signInAsAdmin(page, await createAdmin());
+  await page.goto("/admin/withdrawals");
+  const card = page.getByRole("listitem").filter({ hasText: email });
+  await expect(
+    card.getByRole("button", { name: "Mark as handled" }),
+  ).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: "Send confirmation" }),
+  ).toHaveCount(0);
+  const response = await page.request.post(
+    `/api/admin/withdrawals/${id}/confirmation`,
+    { headers: { origin: baseURL }, data: {} },
+  );
+  expect(response.status()).toBe(409);
+  expect(await db.emailLog.count({ where: { to: email } })).toBe(0);
 });
