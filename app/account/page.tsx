@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import {
   canDownload,
   hasDownloads,
-  statusLabels,
+  statusLabel,
 } from "@/lib/order-status";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { getActiveSignedLinks } from "@/lib/r2";
@@ -63,7 +63,7 @@ export default async function AccountPage() {
                 Order {order.id}
               </h2>
               <p className="text-sm text-ink-mute">
-                {date.format(order.createdAt)} · {statusLabels[order.status]}
+                {date.format(order.createdAt)} · {statusLabel(order)}
                 <span className="price ml-3 text-ink">
                   {money.format(order.total / 100)}
                 </span>
@@ -82,6 +82,13 @@ export default async function AccountPage() {
                   );
                 })}
               </ul>
+              {order.status === "PENDING" && (
+                <p className="text-sm text-ink-mute">
+                  {order.paymentFailedAt
+                    ? "The payment did not go through, so there is nothing to download."
+                    : "Your downloads appear here once the payment is confirmed."}
+                </p>
+              )}
               {testPurchase && (
                 <p className="text-sm text-ink-mute">
                   This was a test purchase without a real payment, so it has no

@@ -37,8 +37,32 @@ export function downloadableWhere(env: StripeEnv = process.env) {
   } satisfies Prisma.OrderWhereInput;
 }
 
+/**
+ * Orders whose checkout is done: with downloads, or waiting for the payment.
+ * Their items leave the cart.
+ */
+export function orderedWhere(env: StripeEnv = process.env) {
+  return {
+    OR: [
+      { status: { in: [...downloadStatuses] } },
+      { status: "PENDING", paymentFailedAt: null },
+    ],
+    ...revenueWhere(env),
+  } satisfies Prisma.OrderWhereInput;
+}
+
+/** `statusLabels`, but telling a failed payment from a waiting one. */
+export function statusLabel(order: {
+  status: OrderStatus;
+  paymentFailedAt: Date | null;
+}) {
+  return order.status === "PENDING" && order.paymentFailedAt
+    ? "Payment failed"
+    : statusLabels[order.status];
+}
+
 export const statusLabels: Record<OrderStatus, string> = {
-  PENDING: "Pending",
+  PENDING: "Payment pending",
   PAID: "Paid",
   PARTIALLY_REFUNDED: "Partially refunded",
   REFUNDED: "Refunded",

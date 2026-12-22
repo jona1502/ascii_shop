@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 const load = () => import("../lib/checkout-rules.ts");
 const loadRefunds = () => import("../lib/refund-rules.ts");
 const loadStatus = () => import("../lib/order-status.ts");
-const todo = { todo: true };
 
 const completed = "checkout.session.completed";
 const succeeded = "checkout.session.async_payment_succeeded";
@@ -158,7 +157,7 @@ test("a bank return after delivery ends the access", async () => {
   assert.equal(result.delivered, 1);
 });
 
-test("pending and failed payments have their own label", todo, async () => {
+test("pending and failed payments have their own label", async () => {
   const { statusLabel } = await loadStatus();
   const label = (status, paymentFailedAt = null) => statusLabel({ status, paymentFailedAt });
   assert.equal(label("PENDING"), "Payment pending");
@@ -167,7 +166,7 @@ test("pending and failed payments have their own label", todo, async () => {
   assert.equal(label("REFUNDED"), "Refunded");
 });
 
-test("the cart of a checkout is emptied when paid or pending, not when failed", todo, async () => {
+test("the cart of a checkout is emptied when paid or pending, not when failed", async () => {
   const { orderedWhere } = await loadStatus();
   const where = orderedWhere({ STRIPE_SECRET_KEY: "sk_test_x" });
   assert.deepEqual(where.OR, [
