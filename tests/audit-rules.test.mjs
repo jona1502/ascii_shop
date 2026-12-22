@@ -7,7 +7,7 @@ const load = () => import("../lib/audit-rules.ts");
 
 const none = { from: null, to: null, action: null, target: null, id: null };
 
-test("the filter reads valid values from the address", { todo: true }, async () => {
+test("the filter reads valid values from the address", async () => {
   const { parseAuditFilter } = await load();
   assert.deepEqual(
     parseAuditFilter({
@@ -31,7 +31,7 @@ test("the filter reads valid values from the address", { todo: true }, async () 
   );
 });
 
-test("invalid filter values are ignored", { todo: true }, async () => {
+test("invalid filter values are ignored", async () => {
   const { parseAuditFilter } = await load();
   assert.deepEqual(
     parseAuditFilter({
@@ -52,7 +52,7 @@ test("invalid filter values are ignored", { todo: true }, async () => {
   assert.equal(parseAuditFilter({ action: ["order.note", "x"] }).filter.action, "order.note");
 });
 
-test("the query uses Berlin days", { todo: true }, async () => {
+test("the query uses Berlin days", async () => {
   const { buildAuditWhere } = await load();
   assert.deepEqual(buildAuditWhere(none), {});
   assert.deepEqual(
@@ -74,7 +74,7 @@ test("the query uses Berlin days", { todo: true }, async () => {
   });
 });
 
-test("links keep the filter", { todo: true }, async () => {
+test("links keep the filter", async () => {
   const { auditHref, targetHistoryHref } = await load();
   assert.equal(auditHref(none, 1), "/admin/audit");
   assert.equal(
@@ -84,7 +84,7 @@ test("links keep the filter", { todo: true }, async () => {
   assert.equal(targetHistoryHref("user", "u1"), "/admin/audit?target=user&id=u1");
 });
 
-test("changed fields are listed with old and new value", { todo: true }, async () => {
+test("changed fields are listed with old and new value", async () => {
   const { describeChanges } = await load();
   assert.deepEqual(
     describeChanges(
@@ -99,7 +99,7 @@ test("changed fields are listed with old and new value", { todo: true }, async (
   );
 });
 
-test("values on one side only are not shown as changes", { todo: true }, async () => {
+test("values on one side only are not shown as changes", async () => {
   const { describeChanges } = await load();
   assert.deepEqual(
     describeChanges(
@@ -118,7 +118,7 @@ test("values on one side only are not shown as changes", { todo: true }, async (
   assert.deepEqual(describeChanges("two-factor.enable", null, null), { rows: [], more: 0 });
 });
 
-test("equal values are kept when nothing else differs", { todo: true }, async () => {
+test("equal values are kept when nothing else differs", async () => {
   const { describeChanges } = await load();
   assert.deepEqual(
     describeChanges("order.note", { noteLength: 4 }, { noteLength: 4 }).rows,
@@ -126,7 +126,15 @@ test("equal values are kept when nothing else differs", { todo: true }, async ()
   );
 });
 
-test("unknown shapes stay readable and bounded", { todo: true }, async () => {
+test("stored timestamps are shown in Berlin time", async () => {
+  const { describeChanges } = await load();
+  const shown = (text) => describeChanges("x.y", null, { at: text }).rows[0].after;
+  assert.equal(shown("2026-12-22T23:30:00.000Z"), "Dec 23, 2026, 12:30 AM");
+  assert.equal(shown("2026-12-22"), "2026-12-22");
+  assert.equal(shown("2026-99-99T99:99:00Z"), "2026-99-99T99:99:00Z");
+});
+
+test("unknown shapes stay readable and bounded", async () => {
   const { describeChanges } = await load();
   assert.deepEqual(describeChanges("x.y", null, "plain").rows, [
     { field: "Value", kind: "added", before: null, after: "plain" },
@@ -160,7 +168,7 @@ test("unknown shapes stay readable and bounded", { todo: true }, async () => {
   assert.equal(hostile.rows.length, 2);
 });
 
-test("new actions and targets get a name without a code change", { todo: true }, async () => {
+test("new actions and targets get a name without a code change", async () => {
   const { actionLabel, targetLabel, targetPath } = await load();
   assert.equal(actionLabel("order.revoke_links"), "Order · revoke links");
   assert.equal(actionLabel("two-factor.backup-code"), "Two factor · backup code");
