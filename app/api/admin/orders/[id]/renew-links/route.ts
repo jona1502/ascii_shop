@@ -23,7 +23,7 @@ export const POST = adminRoute(async ({ request, audit }) => {
     });
     return orderError(
       "New links could not be created. Check the storage setup and the order's files.",
-      502,
+      503,
     );
   }
 

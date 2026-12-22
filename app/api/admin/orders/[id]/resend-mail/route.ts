@@ -29,7 +29,7 @@ export const POST = adminRoute(async ({ request, audit }) => {
     });
     return orderError(
       "The email could not be sent. Check the mail and storage setup, then try again.",
-      502,
+      503,
     );
   }
   // The status can change between the check above and the delivery.

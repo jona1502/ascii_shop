@@ -31,6 +31,8 @@ function useOrderAction(id: string) {
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
+      // A failed mail is logged too: show it.
+      router.refresh();
       return null;
     }
     setNotice(success(result.data));
