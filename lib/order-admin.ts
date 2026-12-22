@@ -5,6 +5,7 @@ import {
   unsentMailWhere,
   type OrderFilter,
 } from "@/lib/order-admin-rules";
+import { getActiveSignedLinks } from "@/lib/r2";
 
 export async function listOrders(filter: OrderFilter, requestedPage: number) {
   const where = buildOrderWhere(filter);
@@ -47,4 +48,46 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
     /** Country codes that occur in any order, without "unknown". */
     countries: countries.flatMap((row) => (row.country ? [row.country] : [])),
   };
+}
+
+/** Everything the detail page shows from the database. */
+export async function getOrder(id: string) {
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      user: { select: { id: true, email: true } },
+      items: { orderBy: { id: "asc" } },
+    },
+  });
+  if (!order) return null;
+
+  const [emails, history] = await Promise.all([
+    prisma.emailLog.findMany({
+      where: { orderId: id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    }),
+    prisma.auditLog.findMany({
+      where: { targetType: "order", targetId: id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { id: true, createdAt: true, actorEmail: true, action: true },
+    }),
+  ]);
+
+  return { order, emails, history };
+}
+
+/**
+ * The active download links, or null when they cannot be signed (R2 not
+ * configured or failing), so the page still renders.
+ */
+export async function getOrderDownloads(orderId: string) {
+  try {
+    return await getActiveSignedLinks(orderId);
+  } catch (error) {
+    console.error("[admin] could not sign download links", {
+      orderId,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+    return null;
+  }
 }
