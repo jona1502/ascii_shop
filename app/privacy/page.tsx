@@ -13,9 +13,9 @@ export default function LegalPage() {
       <h2 className="text-lg font-semibold">Visit statistics</h2>
       <p className="max-w-[70ch]">
         We count page views ourselves, without cookies and without an analytics
-        service. For each view we store the page, the time and a hash of your IP
-        address and browser identifier. The hash changes every day and cannot be
-        linked across days. Your IP address and browser identifier are not
+        service. For each view we store the page, the hour and a hash of your IP
+        address and browser identifier. The hash uses a random key that is replaced
+        every day, so we do not recognise you on another day. Your IP address and browser identifier are not
         stored in these statistics. The records are deleted after 25 months.
         Browsers that send Do Not Track or Global Privacy Control are not
         counted.

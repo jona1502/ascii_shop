@@ -5,6 +5,7 @@ import { getProduct } from "./catalog";
 import { prisma } from "./db";
 import {
   berlinDay,
+  hourOf,
   MAX_VIEWS_PER_NETWORK_PER_DAY,
   networkOf,
   productView,
@@ -92,6 +93,6 @@ export async function recordPageView({
   if (!(await withinDailyCap(salt, ip, userAgent, now))) return;
   const hash = visitorHash(salt, ip, userAgent);
   await prisma.pageView.create({
-    data: { createdAt: now, path, productSlug, visitorHash: hash },
+    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash },
   });
 }

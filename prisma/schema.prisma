@@ -278,6 +278,7 @@ model Setting {
 /// salt of the day, so a visitor cannot be recognised on another day.
 model PageView {
   id          String   @id @default(cuid())
+  /// Start of the hour, never the exact time.
   createdAt   DateTime @default(now())
   /// Normalised path without query string, e.g. "/product/aurora".
   path        String
@@ -289,8 +290,8 @@ model PageView {
   @@index([visitorHash, createdAt])
 }
 
-/// Random salt per Berlin calendar day. Older salts are deleted, which makes
-/// the hashes of past days impossible to link back to an IP address.
+/// Random salt per Berlin calendar day. Older salts are deleted, so the
+/// hashes of past days can no longer be recomputed from an IP address.
 model AnalyticsSalt {
   /// YYYY-MM-DD
   day  String @id

@@ -203,7 +203,7 @@ test("an IPv6 address is limited by its /64 network", async () => {
   assert.equal(networkOf("::ffff:203.0.113.7"), "203.0.113.7");
 });
 
-test("view times are stored by the hour", { todo: true }, async () => {
+test("view times are stored by the hour", async () => {
   const { hourOf } = await load();
   assert.equal(
     hourOf(new Date("2026-12-22T10:59:59.999Z")).toISOString(),

@@ -99,6 +99,16 @@ export function visitorHash(
 }
 
 /**
+ * Start of the hour. Exact times could be matched with orders or sign-ins,
+ * which would tie a visitor hash to a customer.
+ */
+export function hourOf(date: Date) {
+  const hour = new Date(date);
+  hour.setUTCMinutes(0, 0, 0);
+  return hour;
+}
+
+/**
  * What the daily cap counts by: the IPv4 address, or the /64 network of an
  * IPv6 address, since one client can use every address in it.
  */
