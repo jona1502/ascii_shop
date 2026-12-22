@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 // The message has to match the cause, or people think their password is wrong.
 const load = () => import("../lib/auth-failure.ts");
 
-test("the rate limit is named whatever the form", { todo: true }, async () => {
+test("the rate limit is named whatever the form", async () => {
   const { authFailure } = await load();
   assert.equal(
     authFailure({ status: 429 }, "Sign-up failed."),
@@ -12,7 +12,7 @@ test("the rate limit is named whatever the form", { todo: true }, async () => {
   );
 });
 
-test("a banned account gets its own message", { todo: true }, async () => {
+test("a banned account gets its own message", async () => {
   const { authFailure } = await load();
   assert.equal(
     authFailure({ status: 403, code: "BANNED_USER" }, "Sign-in failed."),
@@ -20,7 +20,7 @@ test("a banned account gets its own message", { todo: true }, async () => {
   );
 });
 
-test("every other error keeps the fallback", { todo: true }, async () => {
+test("every other error keeps the fallback", async () => {
   const { authFailure } = await load();
   assert.equal(
     authFailure(

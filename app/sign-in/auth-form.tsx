@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { authFailure } from "@/lib/auth-failure";
 
 import { Toast } from "@/components/toast";
 
@@ -50,7 +51,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             callbackURL,
           });
           if (error?.status === 429) {
-            setFailure("Please wait before trying again.");
+            setFailure(authFailure(error, ""));
             setCanResend(true);
             return;
           }
@@ -66,7 +67,10 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             setCanResend(true);
           } else {
             setFailure(
-              "Sign-in failed. Check your email address and password.",
+              authFailure(
+                error,
+                "Sign-in failed. Check your email address and password.",
+              ),
             );
           }
         }
@@ -78,9 +82,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           callbackURL,
         });
         if (error)
-          setFailure(
-            "Sign-up failed. Check your details.",
-          );
+          setFailure(authFailure(error, "Sign-up failed. Check your details."));
         else
           setMessage(
             "If a confirmation is pending for this address, you'll receive a link by email.",
@@ -92,7 +94,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "The request failed. Please try again later.",
+            authFailure(error, "The request failed. Please try again later."),
           );
         else
           setMessage(
@@ -105,7 +107,10 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "Your password could not be changed. Request a new link if needed.",
+            authFailure(
+              error,
+              "Your password could not be changed. Request a new link if needed.",
+            ),
           );
         else router.replace("/sign-in?password=1");
       }
