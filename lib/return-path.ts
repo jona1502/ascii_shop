@@ -39,5 +39,9 @@ export function safeReturnPath(value: unknown, fallback = "/account") {
   if (typeof value !== "string" || !/^[\x21-\x7e]{1,512}$/.test(value))
     return fallback;
   if (!decodings(value)?.every(isInternal)) return fallback;
-  return new URL(value, base).origin === base ? value : fallback;
+  // Browsers also resolve encoded dot segments, so check where it really leads.
+  const target = new URL(value, base);
+  return target.origin === base && decodings(target.pathname)?.every(isInternal)
+    ? value
+    : fallback;
 }

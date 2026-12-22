@@ -83,6 +83,10 @@ test("API, sign-in and dot segments fall back", async () => {
     "/cart/%2e%2e/api/cart",
     "/./sign-in",
     "/cart//evil.example",
+    // An encoded "?" or "#" must not hide the dot segments behind it.
+    "/a%3F/%2e%2e/api/cart",
+    "/a%23/%2E%2E/api/cart",
+    "/a%3F/.%2e/sign-in",
   ])
     assert.equal(safeReturnPath(value), "/account", value);
 });
