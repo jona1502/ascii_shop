@@ -195,3 +195,25 @@ test("a preview can try periods, and nothing else, from the address", async () =
     { CLEANUP_MAIL_LOG_DAYS: "30", ADMIN_EMAIL: "admin@example.com" },
   );
 });
+
+test("the account rule is off while a log that protects accounts is kept shorter", { todo: true }, async () => {
+  const { cleanupConfig } = await load();
+  const config = (extra) =>
+    cleanupConfig({ CLEANUP_UNCONFIRMED_ACCOUNT_DAYS: "30", ...extra });
+  for (const name of ["CLEANUP_MAIL_LOG_DAYS", "CLEANUP_AUDIT_LOG_DAYS"]) {
+    const shorter = config({ [name]: "29" });
+    assert.equal(shorter.days.unconfirmedAccounts, null, name);
+    assert.equal(shorter.problems.length, 1, name);
+    assert.match(shorter.problems[0], /CLEANUP_UNCONFIRMED_ACCOUNT_DAYS/);
+    assert.match(shorter.problems[0], new RegExp(name));
+    for (const value of ["30", "31"]) {
+      const kept = config({ [name]: value });
+      assert.equal(kept.days.unconfirmedAccounts, 30, value);
+      assert.deepEqual(kept.problems, []);
+    }
+  }
+  // The log periods themselves still apply.
+  assert.equal(config({ CLEANUP_MAIL_LOG_DAYS: "1" }).days.mailLog, 1);
+  const invalid = config({ CLEANUP_MAIL_LOG_DAYS: "x" });
+  assert.equal(invalid.days.unconfirmedAccounts, 30, "an off log deletes nothing");
+});

@@ -99,6 +99,7 @@ const old = new Date("2020-01-01T00:00:00.000Z");
 
 const run = async (fake, extra = {}) => {
   const { runDailyCleanup } = await daily();
+  fake.options.databaseNow ??= now;
   return runDailyCleanup(fake.db, {
     env: {},
     clock: () => now,
@@ -153,6 +154,7 @@ test("a run that was taken over writes no result", async () => {
     },
   });
   const { runDailyCleanup } = await daily();
+  fake.options.databaseNow = now;
   const result = await runDailyCleanup(stolen, {
     env: {},
     clock: () => now,
@@ -176,4 +178,41 @@ test("the operator is mailed at most once a day", async () => {
   assert.match(mail.subject, /cleanup/i);
   assert.match(mail.lines.join("\n"), /sessions \(P2010\)/);
   assert.equal(mail.url, "https://shop.example/admin/settings/health");
+});
+
+test("a lease or a failure from the future does not block the runs", { todo: true }, async () => {
+  const { runDue, leaseMs, retryMs } = await load();
+  const running = (silent) =>
+    done("2026-12-21", {
+      run: { id: "x", startedAt: ago(silent), aliveAt: ago(silent) },
+    });
+  assert.equal(runDue(running(-(leaseMs - 1)), now), false);
+  assert.equal(runDue(running(-leaseMs), now), true);
+  assert.equal(runDue(running(-30 * 24 * HOUR), now), true);
+  const failed = (since) =>
+    done("2026-12-21", { lastResult: "failed", lastAttemptAt: ago(since) });
+  assert.equal(runDue(failed(-(retryMs - 1)), now), false);
+  assert.equal(runDue(failed(-retryMs), now), true);
+});
+
+test("a clock that differs from the database deletes nothing", { todo: true }, async () => {
+  const { maxClockSkewMs } = await load();
+  const { readCleanupStatus } = await daily();
+  assert.equal(maxClockSkewMs, 5 * MINUTE);
+  for (const skew of [-maxClockSkewMs - 1, maxClockSkewMs + 1]) {
+    const fake = fakeDb({ session: [{ id: "s", expiresAt: old }] });
+    fake.options.databaseNow = new Date(now.getTime() + skew);
+    const result = await run(fake);
+    assert.deepEqual(result.failed, [{ rule: "clock", error: "CLOCK_SKEW" }], `${skew}`);
+    assert.equal(fake.table("session").length, 1);
+    const status = await readCleanupStatus(fake.db);
+    assert.equal(status.error, "clock (CLOCK_SKEW)");
+    assert.equal(status.doneDay, undefined);
+    assert.equal(status.run, undefined);
+  }
+  for (const skew of [-maxClockSkewMs, maxClockSkewMs]) {
+    const fake = fakeDb({ session: [{ id: "s", expiresAt: old }] });
+    fake.options.databaseNow = new Date(now.getTime() + skew);
+    assert.equal((await run(fake)).deleted.sessions, 1, `${skew}`);
+  }
 });

@@ -255,3 +255,52 @@ test("the preview counts and changes nothing", async () => {
   assert.equal(byRule.auditLog, null, "off");
   assert.deepEqual(fake.writes(), []);
 });
+
+const accounts30 = { CLEANUP_UNCONFIRMED_ACCOUNT_DAYS: "30" };
+const oldMail = (userId, extra = {}) => ({
+  id: `mail-${userId}`,
+  userId,
+  orderId: null,
+  createdAt: old,
+  ...extra,
+});
+const token = (userId) => ({
+  id: `token-${userId}`,
+  value: userId,
+  identifier: `reset-password:${userId}`,
+  expiresAt: later,
+});
+const ids = (fake, table) => fake.table(table).map((row) => row.id);
+
+test("a short mail log period cannot strip an account of its recent mail", { todo: true }, async () => {
+  const { previewCleanup } = await load();
+  const { cleanupConfig } = await rules();
+  const env = { ...accounts30, CLEANUP_MAIL_LOG_DAYS: "1" };
+  const fake = fakeDb({
+    user: [account("mailed")],
+    emailLog: [oldMail("mailed", { createdAt: new Date(now.getTime() - 2 * DAY) })],
+  });
+  const preview = await previewCleanup(fake.db, { now, config: cleanupConfig(env), env });
+  assert.equal(preview.find((row) => row.id === "unconfirmedAccounts").rows, null);
+  await run(fake, env);
+  await run(fake, env);
+  assert.deepEqual(ids(fake, "user"), ["mailed"]);
+});
+
+test("a trace that arrives after the read protects the account", { todo: true }, async () => {
+  const fake = fakeDb({
+    user: ["orders", "audited", "mailed", "plain"].map((id) => account(id)),
+    emailLog: [oldMail("orders"), oldMail("audited")],
+    verification: [token("orders"), token("plain")],
+  });
+  fake.before.set("$transaction", () => {
+    fake.table("order").push({ id: "o", email: "ORDERS@example.com" });
+    fake.table("auditLog").push({ id: "a", targetType: "user", targetId: "audited", createdAt: now });
+    fake.table("emailLog").push(oldMail("mailed", { createdAt: recent }));
+  });
+  const result = await run(fake, accounts30);
+  assert.equal(result.deleted.unconfirmedAccounts, 1);
+  assert.deepEqual(ids(fake, "user"), ["orders", "audited", "mailed"]);
+  assert.deepEqual(ids(fake, "emailLog"), ["mail-orders", "mail-audited", "mail-mailed"]);
+  assert.deepEqual(ids(fake, "verification"), ["token-orders"]);
+});

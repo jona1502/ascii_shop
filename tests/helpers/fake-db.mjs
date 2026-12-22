@@ -41,6 +41,9 @@ const primaryKey = (model) =>
 export function fakeDb(tables = {}) {
   const calls = [];
   const fail = new Map();
+  // Called before a "model.method" or a "$transaction", to change data in between.
+  const before = new Map();
+  const options = { databaseNow: undefined };
   const rows = (model) => (tables[model] ??= []);
 
   const methods = (model) => ({
@@ -80,10 +83,17 @@ export function fakeDb(tables = {}) {
     {
       get(_, name) {
         if (name === "then") return undefined;
-        if (name === "$transaction") return async (run) => run(db);
+        if (name === "$transaction")
+          return async (run) => {
+            before.get(name)?.();
+            return run(db);
+          };
         if (name.startsWith("$"))
-          return async () => {
-            calls.push({ model: name, method: name });
+          return async (strings) => {
+            calls.push({ model: name, method: name, sql: strings.join("?") });
+            // The only raw read is the time of the database.
+            if (name === "$queryRaw")
+              return [{ now: options.databaseNow ?? new Date() }];
           };
         const own = methods(name);
         return new Proxy(
@@ -94,6 +104,7 @@ export function fakeDb(tables = {}) {
                 calls.push({ model: name, method, args });
                 const error = fail.get(`${name}.${method}`);
                 if (error) throw error;
+                before.get(`${name}.${method}`)?.();
                 if (!own[method]) throw new Error(`fakeDb has no ${name}.${method}`);
                 return own[method](args);
               };
@@ -108,6 +119,8 @@ export function fakeDb(tables = {}) {
     db,
     calls,
     fail,
+    before,
+    options,
     table: rows,
     writes: () => calls.filter((call) => !reads.includes(call.method)),
   };
