@@ -14,7 +14,7 @@ import {
   paidBlocker,
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel } from "@/lib/order-status";
 import { targetHistoryHref } from "@/lib/audit-rules";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
 import { isVoidTestOrder, otherModeBlocker } from "@/lib/stripe-mode";
@@ -120,7 +120,12 @@ export default async function AdminOrderPage({
         "guest"
       ),
     ],
-    ["Status", statusLabels[order.status]],
+    ["Status", statusLabel(order)],
+    ...(order.paymentFailedAt
+      ? ([
+          ["Payment failed", dateTime.format(order.paymentFailedAt)],
+        ] satisfies [string, ReactNode][])
+      : []),
     ["Created", dateTime.format(order.createdAt)],
     ["Consent", dateTime.format(order.consentAt)],
     ["Mail sent", order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent"],

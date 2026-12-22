@@ -1,10 +1,18 @@
+import type { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
+import {
+  checkoutOutcome,
+  orderStep,
+  type CheckoutOutcome,
+} from "@/lib/checkout-rules";
 import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
+import { isAnonymizedAddress } from "@/lib/order-admin-rules";
 import { deliverOrderMail } from "@/lib/order-delivery";
 import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
 import { canDownload } from "@/lib/order-status";
+import { paymentStatusOf } from "@/lib/refund-rules";
 import { checkoutSource, currency } from "@/lib/stripe";
 import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
@@ -62,18 +70,73 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
   };
 }
 
-async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
+/**
+ * Stores what a checkout event says about its order and mails the downloads
+ * once the payment is there. A delayed payment is stored as PENDING first.
+ */
+async function recordCheckout(
+  checkout: Stripe.Checkout.Session,
+  outcome: CheckoutOutcome,
+) {
   const purchase = purchaseDetails(checkout);
   // A scene archived while the customer was paying is still a valid order.
   const products = await getProductsAnyStatus(
     purchase.items.map((item) => item.scene),
   );
+  const payment = {
+    paymentIntentId: purchase.paymentIntentId,
+    country: purchase.country,
+    tax: purchase.tax,
+    subtotal: purchase.subtotal,
+  };
+
+  /**
+   * Also for a payment that is still pending: with the items left in the cart,
+   * a customer would easily pay for them a second time.
+   */
+  async function emptyCart(tx: Prisma.TransactionClient) {
+    const userId = checkout.metadata?.user_id;
+    if (!userId) return;
+    await tx.cartItem.deleteMany({
+      where: {
+        cart: { userId },
+        OR: purchase.items.map(({ scene, package: packageId }) => ({
+          scene,
+          package: packageId,
+        })),
+      },
+    });
+  }
+
   const order = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkout.id}, 0))`;
+    // Refunds and disputes write the same row, see order-payment-events.
+    await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "stripeSessionId" = ${checkout.id} FOR UPDATE`;
     const existing = await tx.order.findUnique({
       where: { stripeSessionId: checkout.id },
     });
-    if (existing) return existing;
+    if (existing) {
+      const step = orderStep(existing, outcome);
+      const where = { id: existing.id };
+      if (step === "fail")
+        return tx.order.update({
+          where,
+          data: { paymentFailedAt: new Date() },
+        });
+      if (step !== "confirm") return existing;
+      if (existing.paymentFailedAt) await emptyCart(tx);
+      return tx.order.update({
+        where,
+        data: {
+          ...payment,
+          status: paymentStatusOf(existing),
+          paymentFailedAt: null,
+          // An order counts from the day its money arrived, as a card order
+          // does. So a period that was already reported does not change.
+          createdAt: new Date(),
+        },
+      });
+    }
 
     const account = await tx.user.findFirst({
       where: {
@@ -84,17 +147,15 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
     });
     const saved = await tx.order.create({
       data: {
+        ...payment,
         stripeSessionId: checkout.id,
-        status: "PAID",
+        status: outcome === "paid" ? "PAID" : "PENDING",
+        paymentFailedAt: outcome === "failed" ? new Date() : null,
         email: purchase.email,
         total: purchase.total,
         consentAt: purchase.consentAt,
         consentText: purchase.consentText,
         userId: account?.id,
-        paymentIntentId: purchase.paymentIntentId,
-        country: purchase.country,
-        tax: purchase.tax,
-        subtotal: purchase.subtotal,
         currency: purchase.currency,
         items: {
           create: purchase.items.map((item) => ({
@@ -104,39 +165,44 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
         },
       },
     });
-
-    const checkoutUserId = checkout.metadata?.user_id;
-    if (checkoutUserId) {
-      await tx.cartItem.deleteMany({
-        where: {
-          cart: { userId: checkoutUserId },
-          OR: purchase.items.map(({ scene, package: packageId }) => ({
-            scene,
-            package: packageId,
-          })),
-        },
-      });
-    }
+    if (outcome !== "failed") await emptyCart(tx);
     return saved;
   });
   notifyNewOrder(order.id);
 
-  // A replay must not mail an order that was refunded or disputed since.
-  if (!canDownload(order) || order.mailedAt) return;
+  // A replay must not mail an order that was refunded or disputed since, and
+  // a customer anonymized while the payment was pending has no address left.
+  if (
+    !canDownload(order) ||
+    order.mailedAt ||
+    isAnonymizedAddress(order.email)
+  )
+    return;
   // Throws when the mail could not be sent, so that Stripe retries.
   await deliverOrderMail(order.id);
 }
 
+/** The session and outcome of a checkout event of this shop, or null. */
+function shopCheckout(event: Stripe.Event) {
+  if (
+    event.type !== "checkout.session.completed" &&
+    event.type !== "checkout.session.async_payment_succeeded" &&
+    event.type !== "checkout.session.async_payment_failed"
+  )
+    return null;
+  const checkout = event.data.object;
+  if (
+    checkout.mode !== "payment" ||
+    checkout.metadata?.source !== checkoutSource
+  )
+    return null;
+  const outcome = checkoutOutcome(event.type, checkout.payment_status);
+  return outcome && { checkout, outcome };
+}
+
 function isHandled(event: Stripe.Event) {
   // Refunds and disputes are matched to an order by their payment intent.
-  if (isPaymentEvent(event)) return true;
-  if (event.type !== "checkout.session.completed") return false;
-  const checkout = event.data.object;
-  return (
-    checkout.mode === "payment" &&
-    checkout.payment_status === "paid" &&
-    checkout.metadata?.source === checkoutSource
-  );
+  return isPaymentEvent(event) || shopCheckout(event) !== null;
 }
 
 /** Keeps an event that was not applied visible on the health page. */
@@ -209,8 +275,9 @@ export async function POST(request: Request) {
       // "not applied" when a later step fails.
       update: { refusedLivemode: null },
     });
-    if (event.type === "checkout.session.completed") {
-      await fulfillCheckout(event.data.object);
+    const checkoutEvent = shopCheckout(event);
+    if (checkoutEvent) {
+      await recordCheckout(checkoutEvent.checkout, checkoutEvent.outcome);
     } else if (
       isPaymentEvent(event) &&
       (await applyPaymentEvent(event)) === "retry"

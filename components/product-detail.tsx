@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import type { PreviewMedia } from "@/lib/preview-files";
 import type { Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
@@ -11,6 +12,7 @@ import { OwnedNotice } from "./owned-notice";
 import { MotionToggle } from "./motion-toggle";
 import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
 import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
+import { descriptionParagraphs } from "@/lib/description";
 
 // Shown instead of the internal pack id, which orders keep.
 const packFolder = "wallpaper-pack";
@@ -31,7 +33,7 @@ export function ProductDetail({
   variants?: VariantEntry[];
   initialVariant?: string;
   /** Preview media per variant (keyed by scene slug). */
-  sources: Record<string, Partial<Record<PreviewFormat, string>>>;
+  sources: Record<string, Partial<Record<PreviewFormat, PreviewMedia>>>;
   /** Notice shown instead of the buy button while checkout is paused. */
   checkoutClosed?: string;
   /** Scenes (or variants) the signed-in customer has bought already. */
@@ -94,8 +96,9 @@ export function ProductDetail({
         <div className="shop-product-media">
           <Preview
             name={product.name}
-            src={sources[product.slug]?.[format]}
+            media={sources[product.slug]?.[format]}
             format={format}
+            priority
           />
         </div>
         <fieldset className="shop-formats">
@@ -150,7 +153,11 @@ export function ProductDetail({
             ))}
           </fieldset>
         )}
-        <p className="text-ink-mute">{product.description}</p>
+        {descriptionParagraphs(product.description).map((paragraph, index) => (
+          <p key={index} className="whitespace-pre-line text-ink-mute">
+            {paragraph}
+          </p>
+        ))}
         <div className="shop-pack">
           <span className="font-medium">{selected.name}</span>
           <small>{packSummary(selected.files)}</small>

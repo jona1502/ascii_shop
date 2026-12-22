@@ -16,6 +16,7 @@ Inhalt:
 - [Störungen](#störungen)
 - [Kunde bekommt keine Dateien](#kunde-bekommt-keine-dateien)
 - [Stripe scharfschalten und zurück](#stripe-scharfschalten-und-zurück)
+- [Zahlungsarten](#zahlungsarten)
 - [Offene Punkte](#offene-punkte)
 
 ## Aufbau auf dem Server
@@ -89,6 +90,7 @@ Bevor man weit zurückgeht:
 - Kein Stand ohne Livebetrieb (vor Pull Request [#78](https://github.com/jona1502/ascii_shop/pull/78)), solange der Live-Webhook aktiv ist: Ältere Versionen beantworten Live-Ereignisse mit 204, und Stripe sendet sie dann nicht erneut.
 - Kein Stand ohne die Download-Route (vor Pull Request [#81](https://github.com/jona1502/ascii_shop/pull/81)), sobald Links der Form `/download/…` verschickt wurden. Sie würden ins Leere führen.
 - Stände vor Pull Request [#79](https://github.com/jona1502/ascii_shop/pull/79) machen keine Backups. Der Dienst `backup` wartet dann nur.
+- Kein Stand ohne verzögerte Zahlungen, solange Zahlungen ausstehen oder eine Zahlungsart außer Karte eingeschaltet war: Ältere Versionen beantworten die `async_payment`-Ereignisse mit 204, und Stripe sendet sie dann nicht erneut. Siehe [Zahlungsarten](#zahlungsarten).
 
 ## Konfiguration ändern
 
@@ -270,7 +272,7 @@ Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.
    Die Antwort muss `{"ok":true}` sein.
 9. In GitHub `SERVER_HOST` (bei Bedarf auch `SERVER_PORT`, `SERVER_USER`, `SSH_PRIVATE_KEY`) auf den neuen Server setzen und in Cloudflare den DNS-Eintrag umstellen.
 10. Prüfen: Anmeldung als Admin, `/admin/settings/health`, eine Bestellung im Admin, ein Download.
-11. **Die Lücke schließen.** Alles seit dem letzten Backup fehlt. Im Stripe-Dashboard die Zahlungen seit diesem Zeitpunkt ansehen und die Ereignisse dazu (`checkout.session.completed`, danach Erstattungen und Streitfälle) erneut an den Endpunkt senden. Der Shop legt die Bestellungen neu an und verschickt die Mail mit neuer Bestellnummer. Die alte Bestellnummer und alte Links dieser Käufe gelten nicht mehr. Konten, Passwortänderungen und Katalog-Änderungen aus der Lücke sind verloren.
+11. **Die Lücke schließen.** Alles seit dem letzten Backup fehlt. Im Stripe-Dashboard die Zahlungen seit diesem Zeitpunkt ansehen und die Ereignisse dazu (`checkout.session.completed`, bei verzögerten Zahlungsarten auch `checkout.session.async_payment_succeeded`, danach Erstattungen und Streitfälle) erneut an den Endpunkt senden. Der Shop legt die Bestellungen neu an und verschickt die Mail mit neuer Bestellnummer. Die alte Bestellnummer und alte Links dieser Käufe gelten nicht mehr. Konten, Passwortänderungen und Katalog-Änderungen aus der Lücke sind verloren.
 
 Ist beim Schritt 7 schon etwas in der Datenbank (`Die Zieldatenbank ist nicht leer`), ist `web` zu früh gestartet. **Nur auf dem neuen Server**, niemals auf einem mit echten Daten: `docker compose down -v` löscht das Volume, danach Schritt 7 wiederholen.
 
@@ -306,6 +308,7 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 |---|---|---|
 | Database | Abfrage schlägt fehl oder dauert über 3 Sekunden | [Datenbank](#datenbank) |
 | Payments | Checkout nicht verfügbar, der Text nennt den Grund (Schlüssel, `STRIPE_LIVE_MODE`, `NODE_ENV`, `BETTER_AUTH_URL`). Sonst steht dort „Test mode“ oder „Live mode“ | [Konfiguration ändern](#konfiguration-ändern) |
+| Configured payment methods | Ein unbekannter Eintrag in `STRIPE_PAYMENT_METHODS`, oder eine Zahlung steht seit über 21 Tagen aus. Sonst zeigt die Zeile, was eingestellt ist und wie viele Zahlungen ausstehen. Ob Stripe eine Methode wirklich anbietet, zeigt sie nicht: Das meldet erst die Mail an den Betreiber nach einem Checkout | [Zahlungsarten](#zahlungsarten) |
 | Stripe | Abfrage des Kontostands schlägt fehl: Stripe gestört, Schlüssel ungültig oder ohne Leserecht auf Balance | [Stripe](#stripe) |
 | Storage (R2) | Privater Bucket nicht erreichbar oder Variable fehlt | [R2](#r2-ausfall) |
 | Email (Resend) | Nur ob `RESEND_API_KEY` und `EMAIL_FROM` gesetzt sind. Ein OK sagt nichts über die Zustellung | [Mail](#mail-resend) |
@@ -326,6 +329,7 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | `[ascii_shop] Order mail failed` | eine pro Stunde | Die verlinkte Bestellung und den Filter „Mail not sent“ prüfen, siehe [Mail](#mail-resend) |
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
 | `[ascii_shop] Data cleanup needs attention` | eine pro Tag | Zeile „Data cleanup“, `docker compose logs web` (`[cleanup]`), siehe [Aufräumlauf](#aufräumlauf) |
+| `[ascii_shop] A payment method is not offered` | eine pro Tag je Art des Problems, bei weggelassenen Methoden je Methode | Ein Eintrag in der Einstellung ist unbekannt, oder ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
 | `[ascii_shop] New order` | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus) |
 
 Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird frühestens nach fünf Minuten beim nächsten Anlass erneut gesendet, der Fehler steht im Log (`[notify]`). Ist Resend kaputt oder die Datenbank weg, kommt keine Mail. Ein abgewiesenes Webhook-Ereignis (Antwort 400 oder 503) löst ebenfalls keine aus. Dafür sind der Uptime-Dienst, die Dashboards von Stripe und Resend und der Filter „Mail not sent“ da.
@@ -444,13 +448,14 @@ In dieser Reihenfolge:
 
 1. **Bestellung suchen:** `/admin/orders`, Suche nach E-Mail-Adresse oder Stripe-ID.
 2. **Keine Bestellung da:** Im Stripe-Dashboard die Zahlung suchen. Ist sie bezahlt, die Zustellung des Webhooks prüfen und erneut senden. Health-Seite: „Refused webhook“ und „Last webhook“. Im Log: `Stripe webhook rejected` (falsches Secret), `Stripe event was not applied` (falscher Modus), `Stripe event could not be processed` (Fehler im Shop, zum Beispiel eine Szene ohne Dateien).
-3. **Status `REFUNDED` oder `DISPUTED`:** Gesperrt mit Absicht. Ebenso Testbestellungen, sobald ein Live-Key eingetragen ist.
-4. **Mail nie versendet:** Fehler im Mail-Log der Bestellung lesen, beheben, „Send order email“.
-5. **Mail versendet, nicht angekommen:** Spam-Ordner, dann im Resend-Dashboard den Zustellstatus ansehen. „Resend email“ schickt neue Links.
-6. **Links funktionieren nicht:** Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
-7. **„Download not available right now“:** Datenbank oder Konfiguration, siehe Log (`[download] failed`).
-8. **R2 zeigt einen XML-Fehler wie `NoSuchKey`:** Die Datei fehlt im privaten Bucket. Im Admin unter Catalog bei der Szene steht „Missing in storage“. Datei hochladen.
-9. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse lässt sich im Admin nicht ändern. Auf der Bestellseite stehen die aktiven Links. Ob und nach welcher Prüfung man sie an eine andere Adresse weitergibt, ist noch nicht entschieden.
+3. **„Payment pending“ oder „Payment failed“:** Die Zahlung ist nicht oder noch nicht da, geliefert wird nichts. Steht sie laut Stripe auf erfolgreich, das Ereignis `checkout.session.async_payment_succeeded` dort erneut senden und prüfen, ob der Endpunkt es abonniert.
+4. **Status `REFUNDED` oder `DISPUTED`:** Gesperrt mit Absicht. Ebenso Testbestellungen, sobald ein Live-Key eingetragen ist.
+5. **Mail nie versendet:** Fehler im Mail-Log der Bestellung lesen, beheben, „Send order email“.
+6. **Mail versendet, nicht angekommen:** Spam-Ordner, dann im Resend-Dashboard den Zustellstatus ansehen. „Resend email“ schickt neue Links.
+7. **Links funktionieren nicht:** Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
+8. **„Download not available right now“:** Datenbank oder Konfiguration, siehe Log (`[download] failed`).
+9. **R2 zeigt einen XML-Fehler wie `NoSuchKey`:** Die Datei fehlt im privaten Bucket. Im Admin unter Catalog bei der Szene steht „Missing in storage“. Datei hochladen.
+10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse lässt sich im Admin nicht ändern. Auf der Bestellseite stehen die aktiven Links. Ob und nach welcher Prüfung man sie an eine andere Adresse weitergibt, ist noch nicht entschieden.
 
 ## Stripe scharfschalten und zurück
 
@@ -463,7 +468,7 @@ Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Se
 1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung bei Stripe einschalten.
 2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
 3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
-4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen vier Ereignissen: `checkout.session.completed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
+4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen sechs Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
 5. Im Admin unter Einstellungen den Checkout ausschalten.
 6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
 7. Health-Seite prüfen: „Payments“ zeigt `Live mode · STRIPE_LIVE_MODE is on`, „Stripe“ ist OK, „Refused webhook“ fehlt.
@@ -482,6 +487,31 @@ Zurück in den Testmodus nur, wenn es nötig ist:
 Danach nimmt der Shop keine Live-Ereignisse mehr an. Erstattungen echter Bestellungen gehen dann nur im Stripe-Dashboard, und die Ereignisse muss man nach dem erneuten Umstellen dort noch einmal senden. Übersicht und Exporte zählen Testbestellungen wieder mit, Steuerexporte also vorher ziehen.
 
 Kein Rollback des Images auf eine Version ohne Livebetrieb, solange der Live-Webhook aktiv ist, siehe [Rollback](#rollback).
+
+## Zahlungsarten
+
+Ohne Einstellung bietet der Checkout nur Karte an, mit Apple Pay und Google Pay, soweit Gerät und Stripe-Konto es zulassen. Weitere Arten stehen mit Komma getrennt in `STRIPE_PAYMENT_METHODS`, erlaubt sind `paypal`, `link`, `sepa_debit` und `klarna`. Die Karte bleibt immer dabei. Gebühren, Empfehlung und das Verhalten bei Fehlern stehen in [Zahlungsarten und verzögerte Zahlungen](decisions/2026-12-22-zahlungsarten.md).
+
+**Bekannte Grenzen bei verzögerten Zahlungsarten** (`sepa_debit`), vor dem Einschalten lesen:
+
+- **Bestelldatum:** Bestellmail („Order date“), Konto, Admin und CSV-Export nennen den Tag, an dem das Geld einging, nicht den Tag des Checkouts. Den Zeitpunkt der Zustimmung nennt die Mail weiterhin richtig.
+- **Doppelt kaufen:** Solange eine Zahlung aussteht, hindert nichts daran, dasselbe Paket noch einmal zu kaufen. Gehen beide Zahlungen ein, eine davon erstatten.
+- **Warenkorb von Gästen:** Er wird erst auf der Erfolgsseite geleert, in demselben Browser, innerhalb von 24 Stunden und nur für den letzten Checkout. Ist der Webhook beim Aufruf noch nicht angekommen oder kommt man nicht auf die Seite zurück, bleiben die Pakete im Warenkorb und lassen sich ein zweites Mal bezahlen.
+- **Keine Mail** über eine ausstehende oder fehlgeschlagene Zahlung. Gäste sehen den Stand nur auf der Erfolgsseite.
+
+Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
+
+1. Einen Stand mit dieser Funktion ausspielen. Die Migration läuft beim Start.
+2. Am Webhook-Endpunkt in Stripe `checkout.session.async_payment_succeeded` und `checkout.session.async_payment_failed` abonnieren, im Testmodus und im Livemodus. Ohne sie zahlt man und bekommt nichts. Für Kartenzahlungen braucht es sie nicht.
+3. Gebühren lesen und die Methode im Stripe-Dashboard unter den Zahlungsmethoden aktivieren. PayPal verlangt zusätzlich die Verbindung zum PayPal-Konto.
+4. Mit Test-Key lokal durchspielen: kaufen, Bestellmail, erstatten.
+5. `STRIPE_PAYMENT_METHODS` in der `.env` auf dem Server setzen, dann `docker compose up -d --wait web`.
+6. Health-Seite prüfen („Configured payment methods“). Sie zeigt nur die Einstellung. Deshalb den Checkout öffnen und nachsehen, ob die Methode erscheint.
+7. Die Datenschutzerklärung muss die Zahlungsart nennen, am besten schon vor Schritt 5.
+
+Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. Die beiden Ereignisse bleiben abonniert, sonst gehen offene Zahlungen verloren.
+
+Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
 
 ## Offene Punkte
 

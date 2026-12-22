@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/admin";
 import { targetHistoryHref } from "@/lib/audit-rules";
 import { isAnonymizedEmail } from "@/lib/customer-rules";
 import { getCustomer } from "@/lib/customers";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel } from "@/lib/order-status";
 import { CustomerActions } from "./customer-actions";
 
 export const metadata: Metadata = {
@@ -137,7 +137,7 @@ export default async function AdminCustomerPage({
                         .map((item) => item.name ?? `${item.scene}/${item.package}`)
                         .join(", ")}
                     </td>
-                    <td className="py-3 pr-4">{statusLabels[order.status]}</td>
+                    <td className="py-3 pr-4">{statusLabel(order)}</td>
                     <td className="py-3 text-right tabular-nums">
                       {priceText(order.total)}
                       {order.refundedAmount > 0 && (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { loadHealth } from "@/lib/health";
 import type { CheckResult } from "@/lib/health-rules";
+import { paymentMethodsLabel } from "@/lib/payment-methods";
 
 export const metadata: Metadata = { title: "Admin · Health" };
 export const dynamic = "force-dynamic";
@@ -83,6 +84,9 @@ export default async function AdminHealthPage() {
         <CheckRow label="Database" result={health.database} />
         <Row label="Payments" status={payments.status}>
           {payments.detail}
+        </Row>
+        <Row label={paymentMethodsLabel} status={health.methods.status}>
+          {health.methods.detail}
         </Row>
         <CheckRow label="Stripe" result={health.stripe} />
         <CheckRow label="Storage (R2)" result={health.r2} />

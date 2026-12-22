@@ -59,11 +59,32 @@ test("the admin learns why a test order gets no links or mail", async () => {
 test("test orders are not listed as waiting for a mail when live", async () => {
   const { unsentMailWhere } = await loadAdmin();
   const { downloadableWhere } = await loadStatus();
-  for (const env of [testEnv, liveEnv])
-    assert.deepEqual(unsentMailWhere(env), {
+  for (const env of [testEnv, liveEnv]) {
+    const where = unsentMailWhere(env);
+    assert.deepEqual(where, {
       ...downloadableWhere(env),
       mailedAt: null,
+      AND: where.AND,
     });
+  }
+});
+
+test("an anonymized order is not waiting for a mail", async () => {
+  const { unsentMailWhere } = await loadAdmin();
+  const { downloadableWhere } = await loadStatus();
+  for (const env of [testEnv, liveEnv]) {
+    const where = unsentMailWhere(env);
+    assert.deepEqual(where.AND, [
+      {
+        NOT: {
+          email: { endsWith: "@anonymized.invalid", mode: "insensitive" },
+        },
+      },
+    ]);
+    // The test order filter of a live shop has to survive next to it.
+    for (const [key, value] of Object.entries(downloadableWhere(env)))
+      assert.deepEqual(where[key], value);
+  }
 });
 
 test("a refused live event is shown before any test event", async () => {

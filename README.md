@@ -94,7 +94,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 |---|---|
 | `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro sichtbarer Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung (Leerzeilen trennen Absätze), Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
@@ -116,7 +116,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
-- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
+- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, Zeitpunkt einer fehlgeschlagenen Zahlung, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
@@ -178,7 +178,7 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
 2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten). Der Wortlaut steht an einer Stelle (`lib/consent.ts`) und wird mit der Bestellung gespeichert. Eine Warenkorbseite, die noch einen älteren Wortlaut zeigt, muss vor dem Kauf neu geladen werden.
-4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
+4. Stripe meldet den abgeschlossenen Checkout per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres. Ist die Zahlung noch nicht bestätigt, etwa bei einer Lastschrift, bleibt die Bestellung ausstehend, und erst `checkout.session.async_payment_succeeded` löst Schritt 5 aus, siehe [Zahlungsarten](docs/betrieb.md#zahlungsarten).
 5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
 6. Die Links laufen nach 7 Tagen ab. Mit Bestellnummer und E-Mail-Adresse oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
@@ -214,6 +214,8 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 
 | Stand | Status | Downloads, neue Links, Bestellmail |
 |---|---|---|
+| Zahlung ausstehend | `PENDING` | nein |
+| Zahlung fehlgeschlagen | `PENDING` mit `paymentFailedAt` | nein |
 | bezahlt | `PAID` | ja |
 | teilweise erstattet | `PARTIALLY_REFUNDED` | ja |
 | voll erstattet | `REFUNDED` | nein |
@@ -229,6 +231,8 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse abonnieren:
 
 - `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
 - `charge.refunded`
 - `charge.dispute.created`
 - `charge.dispute.closed`
@@ -291,6 +295,42 @@ Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 - Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen in der Datenbank. `scripts/sync-assets` liest die Szenen von dort. Ist die Datenbank nicht erreichbar oder mit `--from-json`, nimmt es `content/products/`.
 
 Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorher müssen die Videos in `ascii_art` auf Git LFS oder Releases umgestellt werden, weil die Git-Historie sonst sehr groß wird.
+
+## Vorschauen und Ladezeit
+
+`scripts/sync-assets` erzeugt je Szene und Format, mit unverändertem Ausschnitt und Wasserzeichen:
+
+| Datei | Inhalt |
+|---|---|
+| `desktop.mp4`, `desktop.jpg` | wie bisher, H.264 und JPEG mit 960 px, eine Stunde Speicherzeit |
+| `desktop.<prüfsumme>.mp4` und `.jpg` | dieselben Dateien unter einem Namen, der sich mit dem Inhalt ändert |
+| `desktop-av1.<prüfsumme>.mp4` | AV1, nur wenn kleiner als das MP4 |
+| `desktop-card.<prüfsumme>.mp4`, `desktop-card-av1.<prüfsumme>.mp4` | 768 px für die Karten, jeweils nur wenn kleiner als die größere Fassung. Nur Format Desktop |
+| `desktop-480.<prüfsumme>.avif`, `desktop-960.<prüfsumme>.avif` | Poster für `srcset`, JPEG bleibt der Rückfall |
+| `manifest.json` (im Wurzelverzeichnis) | welche dieser Dateien es gibt |
+
+Dateien mit Prüfsumme bekommen `Cache-Control: public, max-age=31536000, immutable`. `quadrat` entsteht genauso, ohne Kartenfassung.
+
+Der Shop rät keine Dateinamen: Der Server liest `manifest.json` aus dem Vorschau-Bucket (`R2_PUBLIC_URL`), lokal aus `public/previews/`, und behält es fünf Minuten im Speicher. Was dort nicht steht, wird nicht angefragt. Ohne Manifest, also mit den bisherigen Dateien, nutzt der Shop `desktop.mp4` und `desktop.jpg`. Neue Dateien brauchen deshalb kein Deployment. Das Skript schreibt das Manifest erst nach den Dateien, die es nennt, und behält die Einträge anderer Szenen. Lässt es sich nicht lesen, bricht es ab, statt es zu überschreiben. Zwei Läufe gleichzeitig darf es nicht geben, der spätere würde Einträge des früheren verlieren.
+
+### Neue Vorschauen erzeugen und hochladen
+
+1. `ffmpeg` mit `libx264`, `libsvtav1`, `libaom-av1` und `drawtext` installiert haben, dazu den Checkout von `ascii_art` mit den fertigen Renderings.
+2. Die `R2_`-Werte in `.env.local` eintragen und `DATABASE_URL` auf die Datenbank mit den Szenen zeigen lassen (sonst `--from-json`).
+3. `scripts/sync-assets --dry-run <pfad/zu/ascii_art>` zeigt, was entsteht, und prüft, ob alle Dateien da sind.
+4. Zuerst eine Szene: `scripts/sync-assets <pfad/zu/ascii_art> aurora`. Der Aufruf lädt auch die Vollversionen dieser Szene erneut in den privaten Bucket.
+5. Nach fünf Minuten die Seite dieser Szene ansehen, vor allem die Schärfe der Zeichen.
+6. Danach alle: `scripts/sync-assets <pfad/zu/ascii_art>`. Das dauert einige Minuten.
+
+Zurück zum alten Stand: `manifest.json` im Vorschau-Bucket löschen. Alte Dateien mit Prüfsumme bleiben im Bucket liegen und können bei Bedarf von Hand entfernt werden.
+
+Ob der Shop-Stand mit diesem Verhalten ausgerollt ist, spielt für das Hochladen keine Rolle, ältere Stände nutzen weiter `desktop.mp4` und `desktop.jpg`.
+
+### Was der Browser lädt
+
+- Auf Touch-Geräten spielt höchstens ein Video, das am besten sichtbare, und erst nach 0,3 Sekunden.
+- Bei Datensparmodus oder einer Verbindung unterhalb von 4G gibt es nur Bilder. Safari und Firefox melden beides nicht, dort bleibt es bei Videos.
+- Videos werden erst geladen, wenn die Vorschau sichtbar ist. Bilder unterhalb des sichtbaren Bereichs werden verzögert geladen, das erste große Bild einer Kategorie- oder Produktseite mit Vorrang.
 
 ## Ordnerstruktur
 
@@ -400,6 +440,9 @@ Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `h
 - Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
+- Meta-Beschreibungen sind auf 160 Zeichen gekürzt, möglichst am Satzende (`lib/description.ts`).
+- Strukturierte Daten (JSON-LD, `lib/structured-data.ts`): `Product` mit `Offer` auf Produktseiten, bei Varianten `ProductGroup`, `BreadcrumbList` auf Produkt- und Kategorieseiten, `WebSite` und `OnlineStore` auf der Startseite. Szenen ohne Kaufmöglichkeit haben keine Produktdaten, bei Wartungsmodus oder Checkout-Stopp steht `OutOfStock`. Gründe: [Entscheidung](docs/decisions/2026-12-22-strukturierte-daten.md).
+- Die Produktbilder der strukturierten Daten sind `desktop.jpg` und `quadrat.jpg`. Eine Szene erst auf Live stellen, wenn `scripts/sync-assets` beide hochgeladen hat.
 - Öffentliche Seiten bauen Canonical, OpenGraph und Twitter-Karte mit `pageMetadata`. Produktseiten teilen das Poster `desktop.jpg` (960x540) der gewählten Variante, alle anderen Seiten `public/og-default.png` (1200x630).
 - Icons: `app/icon.svg`, `app/favicon.ico` und `app/apple-icon.png`.
 - Cloudflare kann eine eigene `robots.txt` ausliefern („Managed robots.txt“). Nach dem Deploy prüfen, dass die Datei des Shops ankommt.
@@ -434,6 +477,7 @@ BETTER_AUTH_URL=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_LIVE_MODE=
+STRIPE_PAYMENT_METHODS=
 DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
