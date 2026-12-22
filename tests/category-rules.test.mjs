@@ -147,7 +147,7 @@ test("A slug never collides with a static admin route", async () => {
     assert.match(categorySlugError(name) ?? "", /reserved/, name);
 });
 
-test("A stored cover stays selectable while it is not visible", { todo: true }, async () => {
+test("A stored cover stays selectable while it is not visible", async () => {
   const { coverChoices } = await rules();
   const scenes = [
     { slug: "aurora", name: "Aurora", status: "LIVE" },

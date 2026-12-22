@@ -3,6 +3,7 @@
 // runs in the browser and on the server.
 
 import type { SceneParse } from "./catalog-admin";
+import { isVisibleStatus } from "./catalog-rules.ts";
 import { listingProducts } from "./variants.ts";
 import type { Product } from "./types";
 
@@ -80,6 +81,29 @@ export function coverSceneOf(
       (scene) => scene.category === category.slug,
     )
   )?.slug;
+}
+
+/**
+ * The cover options of the edit form: the visible scenes of the category, plus
+ * the stored cover while it still belongs to it. The form sends every value,
+ * so a cover that is not offered would be cleared by the next save.
+ */
+export function coverChoices(
+  scenes: readonly { slug: string; name: string; status: string }[],
+  stored: string | null,
+) {
+  const options = scenes
+    .filter(
+      (scene) => isVisibleStatus(scene.status) || scene.slug === stored,
+    )
+    .map(({ slug, name, status }) => ({
+      slug,
+      label: `${name} (${slug})${isVisibleStatus(status) ? "" : ", not visible"}`,
+    }));
+  return {
+    options,
+    selected: options.some((option) => option.slug === stored) ? stored! : "",
+  };
 }
 
 /** Why a category cannot be deleted, or null. */

@@ -34,7 +34,7 @@ export function CategoryForm({
   mode: "create" | "edit";
   initial: CategoryFormValues;
   /** Scenes of this category that can be its cover. */
-  scenes: { slug: string; name: string }[];
+  scenes: { slug: string; label: string }[];
 }) {
   const router = useRouter();
   const create = mode === "create";
@@ -153,7 +153,7 @@ export function CategoryForm({
             <option value="">First scene of the category</option>
             {scenes.map((scene) => (
               <option key={scene.slug} value={scene.slug}>
-                {scene.name} ({scene.slug})
+                {scene.label}
               </option>
             ))}
           </select>

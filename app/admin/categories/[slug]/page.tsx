@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { CategoryDelete } from "@/components/admin-category-delete";
 import { CategoryForm } from "@/components/admin-category-form";
 import { requireAdmin } from "@/lib/admin";
-import { visibleStatuses } from "@/lib/catalog-rules";
-import { categoryDeleteBlocker } from "@/lib/category-rules";
+import { categoryDeleteBlocker, coverChoices } from "@/lib/category-rules";
 import { prisma } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Admin · Edit category" };
@@ -30,13 +29,7 @@ export default async function EditCategoryPage({ params }: Props) {
     },
   });
   if (!category) notFound();
-  // Only scenes the shop shows have a picture there.
-  const covers = category.products.filter((scene) =>
-    (visibleStatuses as readonly string[]).includes(scene.status),
-  );
-  const coverScene = covers.some((scene) => scene.slug === category.coverScene)
-    ? category.coverScene!
-    : "";
+  const covers = coverChoices(category.products, category.coverScene);
 
   return (
     <main className="space-y-10">
@@ -54,9 +47,9 @@ export default async function EditCategoryPage({ params }: Props) {
           name: category.name,
           description: category.description,
           hidden: category.hidden,
-          coverScene,
+          coverScene: covers.selected,
         }}
-        scenes={covers}
+        scenes={covers.options}
       />
       <CategoryDelete
         slug={category.slug}
