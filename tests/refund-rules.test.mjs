@@ -175,3 +175,89 @@ test("another dispute opens again after a closed one", async () => {
     "DISPUTED",
   );
 });
+
+const order = {
+  status: "PAID",
+  paymentIntentId: "pi_1",
+  total: 900,
+  refundedAmount: 0,
+};
+
+test("the admin can refund what is left of a paid order", { todo: true }, async () => {
+  const { refundBlocker, remainingRefund } = await load();
+  assert.equal(remainingRefund({ total: 900, refundedAmount: 300 }), 600);
+  assert.equal(refundBlocker(order), null);
+  assert.equal(
+    refundBlocker({
+      ...order,
+      status: "PARTIALLY_REFUNDED",
+      refundedAmount: 300,
+    }),
+    null,
+  );
+});
+
+test("some orders cannot be refunded", { todo: true }, async () => {
+  const { refundBlocker } = await load();
+  assert.match(
+    refundBlocker({ ...order, paymentIntentId: null }),
+    /no Stripe payment/,
+  );
+  assert.match(refundBlocker({ ...order, status: "DISPUTED" }), /disputed/);
+  assert.match(refundBlocker({ ...order, status: "REFUNDED" }), /refunded/);
+  assert.match(
+    refundBlocker({ ...order, refundedAmount: 900 }),
+    /refunded/,
+  );
+  assert.match(refundBlocker({ ...order, status: "PENDING" }), /not paid/);
+});
+
+test("a typed euro amount becomes cents", { todo: true }, async () => {
+  const { parseEuroAmount } = await load();
+  assert.equal(parseEuroAmount("3"), 300);
+  assert.equal(parseEuroAmount(" 3.5 "), 350);
+  assert.equal(parseEuroAmount("3,05"), 305);
+  assert.equal(parseEuroAmount("0.29"), 29);
+  for (const bad of ["", "0", "0.00", "-1", "1.234", "1e3", "abc", "1.000,00"])
+    assert.equal(parseEuroAmount(bad), null, bad);
+});
+
+test("a refund request is checked against what remains", { todo: true }, async () => {
+  const { parseRefundRequest } = await load();
+  const partly = {
+    ...order,
+    status: "PARTIALLY_REFUNDED",
+    refundedAmount: 300,
+  };
+  assert.deepEqual(
+    parseRefundRequest({ amount: 600, refundedAmount: 300 }, partly),
+    { ok: true, amount: 600 },
+  );
+  for (const amount of [601, 0, -1, 1.5, "600", undefined]) {
+    const result = parseRefundRequest({ amount, refundedAmount: 300 }, partly);
+    assert.equal(result.ok, false, String(amount));
+    assert.equal(result.status, 400, String(amount));
+  }
+});
+
+test("a request made on an outdated page is refused", { todo: true }, async () => {
+  const { parseRefundRequest } = await load();
+  const partly = { ...order, refundedAmount: 300 };
+  const result = parseRefundRequest({ amount: 300, refundedAmount: 0 }, partly);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 409);
+});
+
+test("the same request has the same key until something changes", { todo: true }, async () => {
+  const { refundIdempotencyKey } = await load();
+  const key = refundIdempotencyKey("o1", 0, 300, 0);
+  assert.equal(refundIdempotencyKey("o1", 0, 300, 0), key);
+  for (const other of [
+    refundIdempotencyKey("o2", 0, 300, 0),
+    refundIdempotencyKey("o1", 300, 300, 0),
+    refundIdempotencyKey("o1", 0, 200, 0),
+    // Stripe repeats a rejection for its key, so a new try needs a new one.
+    refundIdempotencyKey("o1", 0, 300, 1),
+  ])
+    assert.notEqual(other, key);
+});
