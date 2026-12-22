@@ -226,7 +226,7 @@ BACKUP_R2_SECRET_ACCESS_KEY=
 docker compose run --rm --no-deps backup node scripts/backup-db
 ```
 
-Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.env` gehört in den Passwortmanager. Die verkauften Dateien entstehen aus dem Repo `ascii_art` und lassen sich mit `scripts/sync-assets` erneut hochladen.
+Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.env` gehört in den Passwortmanager. Die verkauften Dateien entstehen aus dem Repo `ascii_art` und lassen sich mit `scripts/sync-assets` erneut hochladen. `scripts/sync-assets --check` zeigt, welche Dateien im privaten Bucket fehlen, und lädt dabei nichts hoch.
 
 ## Wiederherstellung
 
