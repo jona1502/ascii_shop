@@ -225,7 +225,7 @@ export default async function AdminOrderPage({
           <p className="text-ink-mute">Downloads are currently unavailable.</p>
         )}
         {downloads.rows.length === 0 ? (
-          <p className="text-ink-mute">No download links yet.</p>
+          <p className="text-ink-mute">No download links on record.</p>
         ) : (
           <>
             <Table head={["File", "Downloads", "Link"]}>
