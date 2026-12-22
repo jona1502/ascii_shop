@@ -11,6 +11,7 @@ import { OwnedNotice } from "./owned-notice";
 import { MotionToggle } from "./motion-toggle";
 import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
 import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
+import { descriptionParagraphs } from "@/lib/description";
 
 // Shown instead of the internal pack id, which orders keep.
 const packFolder = "wallpaper-pack";
@@ -150,7 +151,11 @@ export function ProductDetail({
             ))}
           </fieldset>
         )}
-        <p className="text-ink-mute">{product.description}</p>
+        {descriptionParagraphs(product.description).map((paragraph, index) => (
+          <p key={index} className="whitespace-pre-line text-ink-mute">
+            {paragraph}
+          </p>
+        ))}
         <div className="shop-pack">
           <span className="font-medium">{selected.name}</span>
           <small>{packSummary(selected.files)}</small>

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { MotionToggle } from "@/components/motion-toggle";
 import { ProductCard } from "@/components/product-card";
+import { metaDescriptionLength, summaryText } from "@/lib/description";
 import { getListedCategories } from "@/lib/categories";
 import { getProducts } from "@/lib/catalog";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { breadcrumbData } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -27,7 +30,7 @@ export async function generateMetadata(props: Props) {
     path: `/category/${slug}`,
     title: name,
     description:
-      description ||
+      summaryText(description, metaDescriptionLength) ||
       `Animated ASCII wallpapers for your desktop: ${name} scenes.`,
   });
 }
@@ -37,6 +40,12 @@ export default async function CategoryPage(props: Props) {
   const products = await getProducts(category.slug);
   return (
     <main className="wrap shop-subpage">
+      <JsonLd
+        data={breadcrumbData(siteUrl(process.env.BETTER_AUTH_URL), [
+          { name: "Home", path: "/" },
+          { name: category.name, path: `/category/${category.slug}` },
+        ])}
+      />
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
