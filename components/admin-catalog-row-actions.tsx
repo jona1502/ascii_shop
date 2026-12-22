@@ -7,17 +7,19 @@ import { adminApi } from "./admin-api";
 const small =
   "inline-flex h-8 min-w-8 items-center justify-center rounded-sm border border-line-strong px-2 text-sm hover:bg-surface disabled:text-ink-faint disabled:hover:bg-canvas";
 
-/** Up and down buttons that move a scene one step in the catalog order. */
+/** Up and down buttons that move a scene, or a category, one step. */
 export function ReorderButtons({
   slug,
   name,
   canMoveUp,
   canMoveDown,
+  endpoint = "/api/admin/catalog/reorder",
 }: {
   slug: string;
   name: string;
   canMoveUp: boolean;
   canMoveDown: boolean;
+  endpoint?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,7 @@ export function ReorderButtons({
   async function move(direction: "up" | "down") {
     setBusy(true);
     setFailure("");
-    const result = await adminApi("POST", "/api/admin/catalog/reorder", {
+    const result = await adminApi("POST", endpoint, {
       slug,
       direction,
     });
