@@ -7,8 +7,7 @@ export const metadata: Metadata = {
   robots: noindex,
 };
 
-// Change to "/help#new-links" once the help page exists.
-const newLinksPath = "/checkout/success";
+const newLinksPath = "/help#new-links";
 
 /** Where the download route sends every link it refuses. */
 export default async function DownloadUnavailablePage({
