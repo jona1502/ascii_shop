@@ -44,6 +44,7 @@ test("The sitemap lists home, used categories, primary scenes and install", asyn
     "/product/cologne",
     "/product/arminia",
     "/install",
+    "/help",
   ]);
 });
 
@@ -54,8 +55,9 @@ test("Categories without a visible scene stay out of the sitemap", async () => {
     "/category/nature",
     "/product/aurora",
     "/install",
+    "/help",
   ]);
-  assert.deepEqual(sitemapPaths([]), ["/", "/install"]);
+  assert.deepEqual(sitemapPaths([]), ["/", "/install", "/help"]);
 });
 
 test("A public page gets one canonical address and full share tags", async () => {

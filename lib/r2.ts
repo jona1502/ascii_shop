@@ -3,7 +3,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
 import { getProductsAnyStatus } from "./catalog";
 import { isValidFileKey } from "./catalog-import";
-import { downloadStatuses, hasDownloads } from "./order-status";
+import { canDownload, downloadableWhere } from "./order-status";
 import type { SignedLink } from "./types";
 
 const lifetime = 7 * 24 * 60 * 60;
@@ -74,7 +74,7 @@ export async function createSignedLinks(
       where: { id: orderId },
       include: { items: { orderBy: { id: "asc" } } },
     });
-    if (!hasDownloads(order.status))
+    if (!canDownload(order))
       throw new Error("The order has no download access.");
 
     // Keep retries of the initial email identical, including the signed URLs.
@@ -138,7 +138,7 @@ export async function getActiveSignedLinks(
 ): Promise<SignedLink[]> {
   const links = await prisma.downloadLink.findMany({
     where: {
-      orderItem: { orderId, order: { status: { in: [...downloadStatuses] } } },
+      orderItem: { orderId, order: downloadableWhere() },
       expiresAt: { gt: new Date() },
     },
     select: { file: true, expiresAt: true },

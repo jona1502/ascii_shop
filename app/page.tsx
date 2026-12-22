@@ -21,7 +21,10 @@ const steps = [
     "Pick a scene",
     "Browse the wallpapers in the previews and find your favorite.",
   ],
-  ["Buy a package", "One wallpaper pack per scene: desktop and square videos plus stills."],
+  [
+    "Buy the wallpaper pack",
+    "One pack per scene: desktop and square videos plus stills.",
+  ],
   ["Download instantly", "After payment, you get the download links by email."],
 ] as const;
 
@@ -61,9 +64,13 @@ export default async function Home() {
         }
       />
       <div className="wrap shop-home">
-        <ProductSection id="neu" title="New" products={fresh} />
-        <section className="shop-section" aria-labelledby="kategorien">
-          <h2 id="kategorien">Categories</h2>
+        <ProductSection id="new" title="New" products={fresh} />
+        <section
+          id="categories"
+          className="shop-section"
+          aria-labelledby="categories-title"
+        >
+          <h2 id="categories-title">Categories</h2>
           <div className="shop-category-grid">
             {(Object.keys(categories) as Category[]).map((category) => {
               const scene = categoryScenes[category];
@@ -83,8 +90,12 @@ export default async function Home() {
             })}
           </div>
         </section>
-        <section className="shop-section" aria-labelledby="ablauf">
-          <h2 id="ablauf">How it works</h2>
+        <section
+          id="how-it-works"
+          className="shop-section"
+          aria-labelledby="how-it-works-title"
+        >
+          <h2 id="how-it-works-title">How it works</h2>
           <ol className="shop-steps">
             {steps.map(([title, detail], index) => (
               <li key={title}>
@@ -95,7 +106,7 @@ export default async function Home() {
             ))}
           </ol>
         </section>
-        <ProductSection id="beliebt" title="Popular" products={popular} />
+        <ProductSection id="popular" title="Popular" products={popular} />
       </div>
     </main>
   );

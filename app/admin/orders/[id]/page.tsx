@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/order-admin-rules";
 import { statusLabels } from "@/lib/order-status";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
+import { isVoidTestOrder, otherModeBlocker } from "@/lib/stripe-mode";
 import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
@@ -155,7 +157,10 @@ export default async function AdminOrderPage({
             orders
           </Link>
         </p>
-        <h1 className="break-words">Order {order.id}</h1>
+        <h1 className="break-words">
+          Order {order.id}
+          <TestLabel sessionId={order.stripeSessionId} />
+        </h1>
       </header>
 
       <Section id="details-title" title="Details">
@@ -177,7 +182,10 @@ export default async function AdminOrderPage({
         linkBlocker={paidBlocker(order)}
         refundedAmount={order.refundedAmount}
         refundable={remainingRefund(order)}
-        refundBlocker={refundBlocker(order)}
+        refundBlocker={
+          otherModeBlocker(order.stripeSessionId, process.env) ??
+          refundBlocker(order)
+        }
         inquiry={order.disputeState === "inquiry"}
       />
 
@@ -203,7 +211,11 @@ export default async function AdminOrderPage({
         {downloads === null ? (
           <p className="text-ink-mute">Downloads are currently unavailable.</p>
         ) : downloads.length === 0 ? (
-          <p className="text-ink-mute">No active download links.</p>
+          <p className="text-ink-mute">
+            {isVoidTestOrder(order.stripeSessionId, process.env)
+              ? "Test orders have no downloads while the shop takes live payments."
+              : "No active download links."}
+          </p>
         ) : (
           <Table head={["File", "Expires", "Link"]}>
             {downloads.map((link) => (

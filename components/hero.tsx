@@ -130,7 +130,7 @@ export function Hero({
 }: {
   /**
    * Scene the second button points at. Without one (no live scene) both
-   * buttons are left out: "#neu" would lead nowhere.
+   * buttons are left out: "#new" would lead nowhere.
    */
   target?: { slug: string; name: string; featured: boolean };
 }) {
@@ -163,7 +163,7 @@ export function Hero({
       </p>
       {target && (
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="#neu" className="btn max-sm:px-4">
+          <Link href="#new" className="btn max-sm:px-4">
             Browse the shop
           </Link>
           <Link

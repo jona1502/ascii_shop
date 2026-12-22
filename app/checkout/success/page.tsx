@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { hasDownloads } from "@/lib/order-status";
+import { canDownload } from "@/lib/order-status";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ClearGuestCart } from "@/components/ClearGuestCart";
 import { ResendForm } from "./resend-form";
 import { noindex } from "@/lib/seo";
+import { isSuccessSessionId } from "@/lib/stripe-mode";
 
 export const metadata = { title: "Order confirmation", robots: noindex };
 
@@ -17,9 +18,7 @@ export default async function CheckoutSuccessPage({
   searchParams: Promise<{ session_id?: string | string[] }>;
 }) {
   const { session_id: sessionId } = await searchParams;
-  const validSessionId =
-    typeof sessionId === "string" &&
-    /^cs_test_[a-z0-9_]{1,200}$/i.test(sessionId);
+  const validSessionId = isSuccessSessionId(sessionId, process.env);
   const order = validSessionId
     ? await prisma.order.findUnique({
         where: { stripeSessionId: sessionId },
@@ -30,7 +29,10 @@ export default async function CheckoutSuccessPage({
   const ownsOrder = Boolean(
     session?.user.emailVerified && session.user.id === order?.userId,
   );
-  const paid = order !== null && hasDownloads(order.status);
+  const paid =
+    validSessionId &&
+    order !== null &&
+    canDownload({ status: order.status, stripeSessionId: sessionId });
   const links =
     paid && ownsOrder
       ? await getActiveSignedLinks(order.id).catch(() => null)

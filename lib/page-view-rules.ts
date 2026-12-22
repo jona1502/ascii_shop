@@ -18,6 +18,7 @@ const pages = new Set([
   "/",
   "/cart",
   "/install",
+  "/help",
   "/sign-in",
   "/sign-up",
   "/forgot-password",

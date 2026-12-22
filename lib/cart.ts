@@ -4,7 +4,7 @@ import { getSession } from "./auth";
 import { prisma } from "./db";
 import { getCatalog } from "./catalog";
 import { resolveEntries } from "./catalog-rules";
-import { downloadStatuses } from "./order-status";
+import { downloadableWhere } from "./order-status";
 import type { Prisma } from "@prisma/client";
 import type { CartEntry } from "./types";
 
@@ -139,7 +139,7 @@ export async function mergeGuestCart() {
 
 export async function addToCart(entry: CartEntry) {
   if (!(await resolveCartEntry(entry)))
-    throw new CartError("This package is not available.");
+    throw new CartError("This wallpaper pack is not available.");
   const session = await getSession();
   if (session) {
     await mergeGuestCart();
@@ -193,7 +193,7 @@ export async function completeGuestCheckout(sessionId: string) {
   const jar = await cookies();
   if (!sessionId || jar.get("shop-checkout")?.value !== sessionId) return false;
   const order = await prisma.order.findUnique({
-    where: { stripeSessionId: sessionId, status: { in: [...downloadStatuses] } },
+    where: { stripeSessionId: sessionId, ...downloadableWhere() },
     select: { items: { select: { scene: true, package: true } } },
   });
   if (!order) return false;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { isAnonymizedEmail } from "@/lib/customer-rules";
@@ -118,6 +119,7 @@ export default async function AdminCustomerPage({
                       >
                         {order.id}
                       </Link>
+                      <TestLabel sessionId={order.stripeSessionId} />
                       {!order.userId && (
                         <span className="ml-2 font-sans text-ink-mute">
                           guest

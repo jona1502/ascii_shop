@@ -34,6 +34,7 @@ export function sitemapPaths(catalog: Product[]) {
     ...used.map((category) => `/category/${category}`),
     ...scenes.map((scene) => `/product/${scene.slug}`),
     "/install",
+    "/help",
   ];
 }
 

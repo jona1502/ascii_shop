@@ -214,6 +214,9 @@ model StripeEvent {
   type        String
   createdAt   DateTime  @default(now())
   processedAt DateTime?
+  /// Set when the event was not applied because of the shop's Stripe mode:
+  /// the `livemode` of the event.
+  refusedLivemode Boolean?
 }
 
 enum ProductStatus {

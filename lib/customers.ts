@@ -7,6 +7,7 @@ import {
   shapeCustomerExport,
   spentStatuses,
 } from "@/lib/customer-rules";
+import { revenueWhere } from "@/lib/stripe-mode";
 
 /** Orders of a customer: linked by user, or guest orders with the same email. */
 function ordersOf(user: { id: string; email: string }): Prisma.OrderWhereInput {
@@ -53,6 +54,7 @@ export async function listCustomers(query: string, requestedPage: number) {
     where: {
       userId: { in: users.map((user) => user.id) },
       status: { in: [...spentStatuses] },
+      ...revenueWhere(process.env),
     },
     _sum: { total: true, refundedAmount: true },
   });
@@ -112,6 +114,7 @@ export async function getCustomer(id: string) {
       select: {
         id: true,
         createdAt: true,
+        stripeSessionId: true,
         status: true,
         total: true,
         refundedAmount: true,

@@ -4,6 +4,7 @@ import { AuthForm } from "./auth-form";
 import { getSession } from "@/lib/auth";
 import { safeReturnPath } from "@/lib/return-path";
 import { redirect } from "next/navigation";
+import { supportEmail } from "@/lib/support";
 import { noindex } from "@/lib/seo";
 
 export const metadata = { title: "Sign in", robots: noindex };
@@ -45,7 +46,11 @@ export default async function SignInPage({
               : ""
         }
       />
-      <AuthForm mode="login" next={next} />
+      <AuthForm
+        mode="login"
+        next={next}
+        support={supportEmail(process.env.SUPPORT_EMAIL)}
+      />
     </AuthShell>
   );
 }

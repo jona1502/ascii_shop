@@ -1,0 +1,119 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ResendForm } from "@/app/checkout/success/resend-form";
+import { pageMetadata } from "@/lib/seo";
+import { supportEmail } from "@/lib/support";
+
+export const metadata = pageMetadata({
+  path: "/help",
+  title: "Help",
+  description:
+    "Get new download links and find answers about delivery, payment and file formats.",
+});
+
+// SUPPORT_EMAIL is only known at runtime.
+export const dynamic = "force-dynamic";
+
+const link = "underline underline-offset-4";
+
+function Answer({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <h3 className="font-semibold">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+export default function HelpPage() {
+  const support = supportEmail(process.env.SUPPORT_EMAIL);
+  return (
+    <main className="wrap max-w-3xl space-y-10 py-16">
+      <header className="space-y-3">
+        <h1>Help</h1>
+        <p className="text-ink-mute">
+          Get new download links and find short answers about your order. You
+          do not need an account.
+        </p>
+      </header>
+
+      <section
+        id="new-links"
+        aria-labelledby="new-links-title"
+        className="scroll-mt-24 space-y-4"
+      >
+        <h2 id="new-links-title">Request new download links</h2>
+        <p className="text-ink-mute">
+          Enter your order number and the email address you used for the
+          purchase. You find the order number in your order confirmation.
+        </p>
+        <div className="max-w-[400px]">
+          <ResendForm />
+        </div>
+      </section>
+
+      <section aria-labelledby="answers" className="space-y-6">
+        <h2 id="answers">Questions and answers</h2>
+        <Answer title="How do I get my files?">
+          <p>
+            After payment you receive an email with download links. The links
+            are valid for 7 days. Check your spam folder if the email does not
+            show up.
+          </p>
+        </Answer>
+        <Answer title="My links have expired or do not work.">
+          <p>
+            Use the form above to have new links sent to your purchase email.
+            With an account you also find your orders under{" "}
+            <Link className={link} href="/account">
+              Orders
+            </Link>
+            . Purchases made without an account are added to it once you sign up
+            with the same email address and confirm it.
+          </p>
+        </Answer>
+        <Answer title="How can I pay?">
+          <p>By card. The payment is handled by Stripe.</p>
+        </Answer>
+        <Answer title="Which file fits my screen?">
+          <p>
+            Videos come in 1920x1080, 2560x1440 and 3840x2160, plus a square
+            1080x1080 version. Each product page lists the files in the pack.
+            See{" "}
+            <Link className={link} href="/install">
+              How to install
+            </Link>{" "}
+            for choosing and setting up your wallpaper.
+          </p>
+        </Answer>
+        <Answer title="What about withdrawal, refunds and the right of use?">
+          <p>
+            See{" "}
+            <Link className={link} href="/withdrawal">
+              Right of Withdrawal
+            </Link>{" "}
+            and{" "}
+            <Link className={link} href="/terms">
+              Terms and Conditions
+            </Link>
+            .
+          </p>
+        </Answer>
+      </section>
+
+      {support && (
+        <section aria-labelledby="contact" className="space-y-3">
+          <h2 id="contact">Contact</h2>
+          <p>
+            Something else, or a typo in your email address at checkout? Write
+            to{" "}
+            <a className={link} href={`mailto:${support}`}>
+              {support}
+            </a>
+            .
+          </p>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -98,6 +98,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
+| `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
 
 ### Warenkorb und Konto
@@ -106,6 +107,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - Der Warenkorb eines Gastes liegt in einem Cookie. Beim Anmelden wird er mit dem Warenkorb des Kontos zusammengeführt.
 - Registriert sich jemand später mit der E-Mail-Adresse eines Gastkaufs, wird die Bestellung nach der E-Mail-Verifizierung dem Konto zugeordnet.
 - Dieselbe Szene im selben Paket kann nur einmal im Warenkorb liegen.
+- Angemeldete Kunden mit bestätigter Adresse sehen auf der Produktseite und im Warenkorb „You already own this“, wenn eine bezahlte Bestellung die Szene enthält (`lib/ownership.ts`). Erneut kaufen geht trotzdem. Gäste sehen nie einen Hinweis.
 
 ### Datenmodell (Prisma)
 
@@ -192,7 +194,7 @@ Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse ab
 - `charge.dispute.created`
 - `charge.dispute.closed`
 
-Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds sowie Leserecht auf Payment Intents und Charges. Das Leserecht auf Charges ist für die Erstattung im Admin nötig: Sie liest vorher bei Stripe, was schon erstattet ist.
+Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds sowie Leserecht auf Payment Intents und Charges. Das Leserecht auf Charges ist für die Erstattung im Admin nötig: Sie liest vorher bei Stripe, was schon erstattet ist. Die Health-Seite fragt zusätzlich den Kontostand ab und braucht dafür Leserecht auf Balance. Ohne dieses Recht zeigt nur ihre Zeile „Stripe“ ein Problem.
 
 Ist eine Bestellung nach der Rückfrage oder dem Streitfall wieder ladbar und wurde die Bestellmail noch nie versendet, geht sie dann raus.
 
@@ -203,6 +205,66 @@ Ist eine Bestellung nach der Rückfrage oder dem Streitfall wieder ladbar und wu
 - Fehlgeschlagene Erstattung (`refund.failed`): Schlägt eine Erstattung erst nachträglich fehl, bleibt der Betrag im Shop erstattet. Die Bestellung muss man von Hand korrigieren, bis dahin lehnt der Admin weitere Erstattungen ab. Dann direkt in Stripe erstatten.
 - Ereignisse von vor dem Abonnement werden nicht nachgeladen. Zeigt Stripe mehr erstattet als der Shop, lehnt der Admin die Erstattung ab. Die fehlenden Ereignisse im Stripe-Dashboard erneut senden, solange Stripe das anbietet, sonst die Bestellung von Hand korrigieren.
 - Entscheidet die Bank einen verlorenen Streitfall nachträglich doch zugunsten des Shops, bleibt die Bestellung `REFUNDED`.
+
+## Stripe-Livebetrieb
+
+Ob der Shop echtes Geld annimmt, entscheidet allein `lib/stripe-mode.ts` aus dem Präfix von `STRIPE_SECRET_KEY`. Ein Live-Key gilt nur, wenn zugleich `STRIPE_LIVE_MODE=true`, `NODE_ENV=production` und `BETTER_AUTH_URL` eine https-Adresse ist, die nicht auf den eigenen Rechner zeigt. `NODE_ENV` allein genügt nicht, weil auch die lokalen Container damit laufen.
+
+| Key | `STRIPE_LIVE_MODE` | Ergebnis |
+|---|---|---|
+| Test | leer oder `false` | Testmodus, unabhängig von `NODE_ENV` und Adresse |
+| Test | `true` | Checkout nicht verfügbar, damit Produktion nie gegen Testzahlungen liefert |
+| Live | `true`, Produktion, https | Livemodus |
+| Live | alles andere | Checkout nicht verfügbar |
+| fehlt oder unbekannt | egal | Checkout nicht verfügbar |
+
+Jeder andere Wert des Schalters (etwa `1`) sperrt den Checkout ebenfalls. Den Grund nennt das Log beim Checkout (`Stripe checkout failed`) und die Zeile „Payments“ der Health-Seite, ohne Teile des Keys. Solange der Key gesperrt ist, sind auch Erstattungen aus dem Admin nicht möglich.
+
+### Webhook und Modus
+
+Angewendet wird ein Ereignis nur, wenn sein `livemode` zum Modus des Shops passt. Sonst schreibt der Shop `Stripe event was not applied` ins Log, merkt sich das Ereignis und zeigt es sieben Tage lang auf der Health-Seite als „Refused webhook“, Live-Ereignisse vor Testereignissen.
+
+| Fall | Antwort | Grund |
+|---|---|---|
+| Testereignis, Shop hat einen Live-Key | 204 | Es ist kein Geld geflossen, Wiederholungen bringen nichts |
+| Live-Ereignis, Shop im Testmodus oder Key gesperrt | 503 | Jemand hat bezahlt. Stripe sendet bis zu drei Tage lang erneut, nach der Korrektur kommt die Bestellung an |
+| Testereignis, Key gesperrt und kein Live-Key | 503 | Falsche Einstellung, nach der Korrektur wird nachgeholt |
+| Signatur passt nicht zu `STRIPE_WEBHOOK_SECRET` | 400 | Stripe wiederholt, im Log steht `Stripe webhook rejected` |
+
+Ein Endpunkt im Testmodus, der zusätzlich auf den Live-Shop zeigt, hat ein eigenes Secret und scheitert schon an der Signatur. Stripe versucht es im Testmodus nur dreimal innerhalb weniger Stunden. Kommt dagegen ein Testereignis mit gültiger Signatur beim Live-Shop an, steht im Shop das Secret des Test-Endpunkts, und echte Ereignisse würden abgewiesen. Deshalb erscheint auch dieser Fall auf der Health-Seite.
+
+### Testbestellungen
+
+Der Modus einer Bestellung ergibt sich aus der gespeicherten Session-ID (`cs_test_` oder `cs_live_`). Im Admin tragen Testbestellungen das Etikett „Test“. Sobald ein Live-Key eingetragen ist, zählen sie nicht mehr in Übersicht, Exporten, Kundenumsatz und Besucherstatistik, auch dann nicht, wenn der Schalter aus ist. Im Testmodus zählen alle Bestellungen. Erstatten lässt sich eine Bestellung nur mit einem Key ihres Modus.
+
+Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Bereits verschickte Links lassen sich nicht zurückziehen und bleiben bis zu 7 Tage gültig. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
+
+### Checkliste zum Scharfschalten
+
+Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Server muss eine Version mit dieser Funktion ausführen.
+
+1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung einschalten.
+2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
+3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
+4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen vier Ereignissen: `checkout.session.completed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
+5. Im Admin unter Einstellungen den Checkout ausschalten.
+6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
+7. Health-Seite prüfen: „Payments“ zeigt `Live mode · STRIPE_LIVE_MODE is on`, „Stripe“ ist OK, „Refused webhook“ fehlt.
+8. Checkout einschalten und mit einer echten Karte selbst kaufen. Prüfen: Erfolgsseite, Bestellmail, Download, Bestellung im Admin ohne „Test“, „Last webhook“ verarbeitet, Zustellung im Stripe-Dashboard erfolgreich.
+9. Den Testkauf im Admin erstatten und prüfen, dass der Status auf „Refunded“ wechselt. Die Gebühren von Stripe kommen dabei in der Regel nicht zurück.
+
+### Zurück
+
+Um den Verkauf anzuhalten, reicht der Schalter „Checkout“ in den Einstellungen. Key und Webhook bleiben, offene Zahlungen, Erstattungen und Streitfälle laufen weiter. Das ist der normale Weg.
+
+Zurück in den Testmodus nur, wenn es nötig ist:
+
+1. Checkout ausschalten und 24 Stunden warten, bis offene Zahlungsseiten abgelaufen sind.
+2. Test-Key, Secret des Test-Endpunkts und `STRIPE_LIVE_MODE=false` setzen, dann `docker compose up -d --wait web`.
+
+Danach nimmt der Shop keine Live-Ereignisse mehr an. Erstattungen echter Bestellungen gehen dann nur im Stripe-Dashboard, und die Ereignisse muss man nach dem erneuten Umstellen dort noch einmal senden. Übersicht und Exporte zählen Testbestellungen wieder mit, Steuerexporte also vorher ziehen.
+
+Kein Rollback des Images auf eine Version ohne Livebetrieb, solange der Live-Webhook aktiv ist: Ältere Versionen beantworten Live-Ereignisse mit 204, und Stripe sendet sie dann nicht erneut.
 
 ## Verbindung zum ascii_art-Repo
 
@@ -250,7 +312,7 @@ Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lese
 
 Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
 
-- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen und `/install`.
+- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen, `/install` und `/help`.
 - Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
@@ -360,6 +422,7 @@ BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+STRIPE_LIVE_MODE=
 DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
@@ -368,6 +431,7 @@ R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
 RESEND_API_KEY=
 EMAIL_FROM=
+SUPPORT_EMAIL=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
 OPERATOR_EMAIL=
@@ -376,6 +440,8 @@ BACKUP_R2_BUCKET=
 BACKUP_R2_ACCESS_KEY_ID=
 BACKUP_R2_SECRET_ACCESS_KEY=
 ```
+
+`SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 

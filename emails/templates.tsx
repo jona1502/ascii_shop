@@ -90,12 +90,14 @@ export function OrderEmail({
   renewed,
   renewUrl,
   installUrl,
+  supportEmail,
 }: {
   orderId: string;
   links: SignedLink[];
   renewed: boolean;
   renewUrl: string;
   installUrl: string;
+  supportEmail?: string;
 }) {
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
@@ -160,6 +162,18 @@ export function OrderEmail({
         </Link>
         .
       </Text>
+      {supportEmail && (
+        <Text>
+          Questions about your order? Write to{" "}
+          <Link
+            href={`mailto:${supportEmail}`}
+            style={{ color: "#111111", textDecoration: "underline" }}
+          >
+            {supportEmail}
+          </Link>
+          .
+        </Text>
+      )}
     </Frame>
   );
 }
