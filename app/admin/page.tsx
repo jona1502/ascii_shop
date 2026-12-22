@@ -52,7 +52,12 @@ function GroupTable<K>({
       {rows.length === 0 ? (
         <p className="text-ink-mute">No orders in this period.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={title}
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-ink-mute">
               <tr>
@@ -149,7 +154,12 @@ export default async function AdminPage({
         {summary.scenes.length === 0 ? (
           <p className="text-ink-mute">No sales in this period.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Top scenes"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>
