@@ -1,0 +1,43 @@
+# Version updates as pull requests, once a month. Minor and patch updates come
+# grouped, every major update in a pull request of its own. Security updates are
+# not scheduled here: they are switched on in the repository settings.
+#
+# No "docker-compose" entry on purpose: the only foreign image there is
+# "postgres:17-alpine", and a new major cannot read the existing data directory.
+# Moving Postgres is a manual step with dump and restore.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(app)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci(ci)"
+
+  # The Node base image of the Dockerfile. A new major has to match the
+  # "node-version" in ci.yml and "@types/node".
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      docker:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "build(docker)"
