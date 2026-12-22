@@ -180,7 +180,7 @@ test("the operator is mailed at most once a day", async () => {
   assert.equal(mail.url, "https://shop.example/admin/settings/health");
 });
 
-test("a lease or a failure from the future does not block the runs", { todo: true }, async () => {
+test("a lease or a failure from the future does not block the runs", async () => {
   const { runDue, leaseMs, retryMs } = await load();
   const running = (silent) =>
     done("2026-12-21", {

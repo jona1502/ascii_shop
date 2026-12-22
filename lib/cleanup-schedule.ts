@@ -34,6 +34,13 @@ export function parseCleanupStatus(value: unknown): CleanupStatus | null {
 }
 
 /**
+ * True while less than `ms` lies between the two, in either direction: a stamp
+ * from a clock that was ahead must not block the runs until time catches up.
+ */
+const within = (now: Date, stamp: string, ms: number) =>
+  Math.abs(now.getTime() - Date.parse(stamp)) < ms;
+
+/**
  * True once per Berlin day: not after a complete run, not while another process
  * is running and not right after a failure.
  */
@@ -41,13 +48,12 @@ export function runDue(status: CleanupStatus | null, now: Date) {
   if (!status) return true;
   const today = berlinDay(now);
   if (status.doneDay === today) return false;
-  if (status.run && now.getTime() - Date.parse(status.run.aliveAt) < leaseMs)
-    return false;
+  if (status.run && within(now, status.run.aliveAt, leaseMs)) return false;
   const failedAt = status.lastResult === "failed" && status.lastAttemptAt;
   return !(
     failedAt &&
     berlinDay(new Date(failedAt)) === today &&
-    now.getTime() - Date.parse(failedAt) < retryMs
+    within(now, failedAt, retryMs)
   );
 }
 
