@@ -105,17 +105,48 @@ test("the run never touches orders or a model that may not be deleted", async ()
   assert.equal(fake.table("orderItem").length, 1);
 });
 
+/**
+ * The foreign keys that the database follows when a parent is deleted. Without
+ * `onDelete`, Prisma clears an optional relation and blocks a required one.
+ */
+function cascades(schema) {
+  const found = [];
+  for (const [, child, body] of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm))
+    for (const [, field, parent, optional, relation] of body.matchAll(
+      /^\s+(\w+)\s+(\w+)(\??)\s+@relation\(([^)]*)\)/gm,
+    )) {
+      // Only the side with the foreign key is followed.
+      if (!relation.includes("fields:")) continue;
+      const action =
+        /onDelete:\s*(\w+)/.exec(relation)?.[1] ?? (optional ? "SetNull" : "Restrict");
+      if (["Cascade", "SetNull"].includes(action))
+        found.push({ child, field, parent, action });
+    }
+  return found;
+}
+
+test("an optional relation without onDelete counts as clearing", () => {
+  const schema = [
+    "model Child {",
+    "  a Parent? @relation(fields: [aId], references: [id])",
+    "  b Parent  @relation(fields: [bId], references: [id])",
+    '  c Parent  @relation("c", fields: [cId], references: [id], onDelete: Cascade)',
+    "  d Parent? @relation(fields: [dId], references: [id], onDelete: Restrict)",
+    "}",
+  ].join("\n");
+  assert.deepEqual(
+    cascades(schema).map(({ field, action }) => `${field} ${action}`),
+    ["a SetNull", "c Cascade"],
+  );
+});
+
 test("no database cascade reaches a kept row except the guarded one", async () => {
   const { modelRetention, cleanupRules } = await rules();
   const schema = readFileSync(new URL("../prisma/schema.prisma", import.meta.url), "utf8");
   const deleted = new Set(Object.values(cleanupRules).map((rule) => rule.model));
-  const reached = [];
-  for (const [, child, body] of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm))
-    for (const [, field, parent] of body.matchAll(
-      /^\s+(\w+)\s+(\w+)\??\s+@relation\([^)]*onDelete: (?:Cascade|SetNull)/gm,
-    ))
-      if (deleted.has(parent) && modelRetention[child].handling === "kept")
-        reached.push(`${child}.${field} -> ${parent}`);
+  const reached = cascades(schema)
+    .filter(({ child, parent }) => deleted.has(parent) && modelRetention[child].handling === "kept")
+    .map(({ child, field, parent }) => `${child}.${field} -> ${parent}`);
   // Guarded by `orders: { none: {} }` on the accounts.
   assert.deepEqual(reached, ["Order.user -> User"]);
 });
