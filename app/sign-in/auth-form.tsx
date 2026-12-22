@@ -192,7 +192,7 @@ export function AuthForm({
       </button>
       {canResend && (
         <button
-          className="block text-sm disabled:text-ink-faint hover:underline"
+          className="block min-h-11 text-sm disabled:text-ink-faint hover:underline"
           name="intent"
           value="resend"
           formNoValidate
@@ -203,7 +203,7 @@ export function AuthForm({
       )}
       <Toast message={message} />
       {login && (
-        <Link className="block text-sm" href="/forgot-password">
+        <Link className="block py-1 text-sm" href="/forgot-password">
           Forgot password?
         </Link>
       )}

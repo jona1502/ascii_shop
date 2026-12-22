@@ -53,6 +53,11 @@
     outline: 2px solid var(--color-ink);
     outline-offset: 4px;
   }
+  /* Links in tables and fact lists stay easy to hit on a phone. */
+  :is(td, dd) a {
+    display: inline-block;
+    min-height: 24px;
+  }
   a:hover {
     text-decoration: underline;
   }

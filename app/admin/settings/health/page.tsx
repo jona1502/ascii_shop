@@ -59,7 +59,7 @@ export default async function AdminHealthPage() {
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>System health</h1>
         <p>
-          <Link href="/admin/settings">Back to settings</Link>
+          <Link href="/admin/settings" className="inline-block py-1">Back to settings</Link>
         </p>
       </div>
       <dl className="max-w-3xl divide-y divide-line border-y border-line">

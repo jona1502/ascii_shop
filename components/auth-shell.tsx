@@ -54,7 +54,7 @@ export function AuthShell({
           className="mx-auto mt-8 flex w-full max-w-[400px] gap-4 text-xs text-ink-mute"
         >
           {legalLinks.map(([slug, label]) => (
-            <Link key={slug} href={`/${slug}`} className="hover:text-ink">
+            <Link key={slug} href={`/${slug}`} className="inline-flex min-h-6 items-center hover:text-ink">
               {label}
             </Link>
           ))}

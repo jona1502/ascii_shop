@@ -103,7 +103,7 @@ export function CartControls({
               <div className="min-w-0">
                 <Link
                   href={`/product/${item.scene}`}
-                  className="break-words font-medium"
+                  className="inline-block min-h-6 break-words font-medium"
                 >
                   {item.title}
                 </Link>
@@ -113,7 +113,7 @@ export function CartControls({
                   type="button"
                   disabled={busy}
                   onClick={() => remove(item)}
-                  className="mt-2 text-sm text-ink hover:underline disabled:text-ink-faint"
+                  className="block min-h-11 text-sm text-ink hover:underline disabled:text-ink-faint"
                 >
                   Remove
                   <span className="sr-only">
@@ -165,7 +165,7 @@ export function CartControls({
         </label>
         <Link
           href="/withdrawal"
-          className="w-fit text-sm text-ink underline underline-offset-4"
+          className="inline-block min-h-6 w-fit text-sm text-ink underline underline-offset-4"
         >
           Right of withdrawal
         </Link>

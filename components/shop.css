@@ -478,6 +478,23 @@
   }
 }
 
+/* Links that stand on their own are at least 24px tall, in the header 44px. */
+.shop-footer a,
+.shop-breadcrumb a,
+.shop-product-category,
+.shop-pack a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.shop-nav .shop-brand,
+.shop-desktop-account > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* Keep the link as the hit target while the poster swaps with a video. */
 a .shop-preview {
   pointer-events: none;
