@@ -19,8 +19,11 @@ model User {
   banned        Boolean   @default(false)
   banReason     String?
   banExpires    DateTime?
+  /// Set by the Better Auth two-factor plugin once the first code was confirmed.
+  twoFactorEnabled Boolean @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  twoFactor     TwoFactor?
   sessions      Session[]
   accounts      Account[]
   cart          Cart?
@@ -37,10 +40,25 @@ model Session {
   userAgent      String?
   /// Used by the admin plugin for impersonation. Unused, there is no UI.
   impersonatedBy String?
+  /// When this session last passed the second factor. Null: password only.
+  twoFactorVerifiedAt DateTime?
   userId         String
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// Authenticator secret and backup codes, both encrypted with BETTER_AUTH_SECRET.
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// False until the first code from the app was confirmed.
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
 }
 
 model Account {

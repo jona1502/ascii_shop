@@ -17,4 +17,4 @@ export const POST = adminRoute(async ({ request, admin, body, audit }) => {
   if (result === "mismatch")
     return customerError("Confirmation does not match the email.", 400);
   return { ok: true, ...result };
-});
+}, { freshCode: true });

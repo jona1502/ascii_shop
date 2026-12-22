@@ -27,7 +27,8 @@ function isInternal(value: string) {
   const segments = path.toLowerCase().split("/").slice(1);
   if (segments.some((segment) => segment === "." || segment === ".."))
     return false;
-  return segments[0] !== "api" && segments[0] !== "sign-in";
+  // Returning to a sign-in step would go in circles.
+  return !["api", "sign-in", "two-factor"].includes(segments[0]);
 }
 
 /**

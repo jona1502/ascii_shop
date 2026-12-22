@@ -120,4 +120,4 @@ export const POST = adminRoute(async ({ request, body, audit }) => {
       409,
     );
   return { ok: true, replayed, status };
-});
+}, { freshCode: true });

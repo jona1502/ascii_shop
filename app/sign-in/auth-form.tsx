@@ -11,7 +11,7 @@ import { Toast } from "@/components/toast";
 
 type Mode = "login" | "register" | "request" | "reset";
 
-async function finishLogin(next?: string) {
+export async function finishLogin(next?: string) {
   await fetch("/api/cart/merge", { method: "POST" }).catch(() => undefined);
   // Reload the shared layout with the new session and merged cart.
   window.location.assign(safeReturnPath(next));
@@ -71,8 +71,16 @@ export function AuthForm({
             "If a confirmation is pending for this address, you'll receive a new link.",
           );
         } else {
-          const { error } = await authClient.signIn.email({ email, password });
-          if (!error) {
+          const { data, error } = await authClient.signIn.email({
+            email,
+            password,
+          });
+          if (data && "twoFactorRedirect" in data) {
+            // No session yet: it is created once the code is right.
+            router.push(
+              `/two-factor?next=${encodeURIComponent(safeReturnPath(next))}`,
+            );
+          } else if (!error) {
             await finishLogin(next);
           } else if (error.code === "EMAIL_NOT_VERIFIED") {
             setFailure("Confirm your email address first.");
