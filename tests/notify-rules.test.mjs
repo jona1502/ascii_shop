@@ -47,3 +47,17 @@ test("the new order mail names the order only", async () => {
   assert.match(mail.lines.join("\n"), /order123/);
   assert.equal(mail.url, "https://shop.example/admin/orders/order123");
 });
+
+test("a payment method problem is mailed once a day", { todo: true }, async () => {
+  const { alertMail, alertWindowMs } = await load();
+  assert.equal(alertWindowMs["payment-methods"], 24 * 60 * 60 * 1000);
+  const mail = alertMail(
+    "payment-methods",
+    { methods: "paypal" },
+    "https://shop.example",
+  );
+  assert.match(mail.subject, /payment method/i);
+  assert.match(mail.lines.join("\n"), /paypal/);
+  assert.match(mail.lines.join("\n"), /STRIPE_PAYMENT_METHODS/);
+  assert.equal(mail.url, "https://shop.example/admin/settings/health");
+});
