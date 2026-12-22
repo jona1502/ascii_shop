@@ -9,6 +9,7 @@ import {
 import { prisma } from "@/lib/db";
 import { maxPercent, settlePayment } from "@/lib/discount-rules";
 import { promotionCodeOf } from "@/lib/promotion-code";
+import { sameEmail } from "@/lib/email-match";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { isAnonymizedAddress } from "@/lib/order-admin-rules";
 import { deliverOrderMail } from "@/lib/order-delivery";
@@ -167,7 +168,7 @@ async function recordCheckout(
     const account = await tx.user.findFirst({
       where: {
         emailVerified: true,
-        email: { equals: purchase.email, mode: "insensitive" },
+        email: sameEmail(purchase.email),
       },
       select: { id: true },
     });
