@@ -7,6 +7,11 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # Documentation only, nothing to ship. A push that also changes anything
+    # else still deploys.
+    paths-ignore:
+      - '*.md'
+      - 'docs/**'
 
 concurrency:
   group: deploy-asciishop
