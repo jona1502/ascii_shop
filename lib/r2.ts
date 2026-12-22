@@ -3,7 +3,11 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
 import { getProductsAnyStatus } from "./catalog";
 import { isValidFileKey } from "./catalog-import";
-import { storageUrlSeconds } from "./download-rules";
+import {
+  downloadUrl,
+  maxDownloadsPerLink,
+  storageUrlSeconds,
+} from "./download-rules";
 import { canDownload, downloadableWhere } from "./order-status";
 import type { SignedLink } from "./types";
 
@@ -60,26 +64,31 @@ export async function presignDownload(file: string) {
   });
 }
 
-async function signFiles(
-  files: { file: string; expiresAt: Date }[],
-): Promise<SignedLink[]> {
-  if (!files.length) return [];
-  const { s3, bucket } = storage();
-  const distinct = new Map<string, { file: string; expiresAt: Date }>();
-  for (const entry of files) {
-    const current = distinct.get(entry.file);
-    if (!current || current.expiresAt < entry.expiresAt)
-      distinct.set(entry.file, entry);
+type LinkRow = { id: string; file: string; expiresAt: Date };
+
+const linkFields = { id: true, file: true, expiresAt: true } as const;
+// Older rows first, so the same query always picks the same link per file.
+const ageOrder = [{ createdAt: "asc" }, { id: "asc" }] as const;
+
+/** The addresses of the shop's download route, one per file. */
+function shopLinks(rows: LinkRow[]): SignedLink[] {
+  if (!rows.length) return [];
+  const { BETTER_AUTH_URL: shopUrl, BETTER_AUTH_SECRET: secret } = process.env;
+  if (!shopUrl || !secret)
+    throw new Error("BETTER_AUTH_URL and BETTER_AUTH_SECRET are required.");
+  // A broken storage setup has to fail here, not at the customer's click.
+  storage();
+  const distinct = new Map<string, LinkRow>();
+  for (const row of rows) {
+    const current = distinct.get(row.file);
+    if (!current || current.expiresAt < row.expiresAt)
+      distinct.set(row.file, row);
   }
-  return Promise.all(
-    Array.from(distinct.values(), async (entry) => {
-      const url = await getSignedUrl(s3, fileCommand(bucket, entry.file), {
-        signingDate: new Date(entry.expiresAt.getTime() - lifetime * 1000),
-        expiresIn: lifetime,
-      });
-      return { ...entry, url };
-    }),
-  );
+  return Array.from(distinct.values(), ({ id, file, expiresAt }) => ({
+    file,
+    expiresAt,
+    url: downloadUrl(shopUrl, id, secret),
+  }));
 }
 
 export async function createSignedLinks(
@@ -95,6 +104,13 @@ export async function createSignedLinks(
     if (!canDownload(order))
       throw new Error("The order has no download access.");
 
+    const batch = (expiresAt: Date) =>
+      tx.downloadLink.findMany({
+        where: { orderItem: { orderId }, expiresAt, revokedAt: null },
+        orderBy: [{ orderItemId: "asc" }, { file: "asc" }, ...ageOrder],
+        select: linkFields,
+      });
+
     // Keep retries of the initial email identical, including the signed URLs.
     // Later sends get new links, or they could arrive almost expired.
     const first = initial
@@ -103,18 +119,13 @@ export async function createSignedLinks(
             orderItem: { orderId },
             createdAt: { gt: new Date(Date.now() - retryWindow) },
             expiresAt: { gt: new Date() },
+            revokedAt: null,
           },
           orderBy: { expiresAt: "asc" },
           select: { expiresAt: true },
         })
       : null;
-    if (first) {
-      return tx.downloadLink.findMany({
-        where: { orderItem: { orderId }, expiresAt: first.expiresAt },
-        orderBy: [{ orderItemId: "asc" }, { file: "asc" }],
-        select: { file: true, expiresAt: true },
-      });
-    }
+    if (first) return batch(first.expiresAt);
 
     const expiresAt = new Date(
       (Math.floor(Date.now() / 1000) + lifetime) * 1000,
@@ -146,9 +157,9 @@ export async function createSignedLinks(
     if (!entries.length)
       throw new Error("The order contains no files.");
     await tx.downloadLink.createMany({ data: entries });
-    return entries.map(({ file, expiresAt }) => ({ file, expiresAt }));
+    return batch(expiresAt);
   });
-  return signFiles(links);
+  return shopLinks(links);
 }
 
 export async function getActiveSignedLinks(
@@ -158,9 +169,11 @@ export async function getActiveSignedLinks(
     where: {
       orderItem: { orderId, order: downloadableWhere() },
       expiresAt: { gt: new Date() },
+      revokedAt: null,
+      useCount: { lt: maxDownloadsPerLink },
     },
-    select: { file: true, expiresAt: true },
-    orderBy: { file: "asc" },
+    select: linkFields,
+    orderBy: [{ file: "asc" }, ...ageOrder],
   });
-  return signFiles(links);
+  return shopLinks(links);
 }
