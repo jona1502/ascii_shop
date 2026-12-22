@@ -176,7 +176,7 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 | bezahlt | `PAID` | ja |
 | teilweise erstattet | `PARTIALLY_REFUNDED` | ja |
 | voll erstattet | `REFUNDED` | nein |
-| Streitfall offen | `DISPUTED` | nein |
+| Rückfrage der Bank (Inquiry) oder Streitfall offen | `DISPUTED` | nein |
 | Streitfall ohne Verlust beendet | wie vor dem Streitfall, nach erstattetem Betrag | je nach Status |
 | Streitfall verloren | `REFUNDED` | nein |
 
@@ -192,7 +192,17 @@ Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse ab
 - `charge.dispute.created`
 - `charge.dispute.closed`
 
-Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds und Leserecht auf Payment Intents.
+Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds sowie Leserecht auf Payment Intents und Charges. Das Leserecht auf Charges ist für die Erstattung im Admin nötig: Sie liest vorher bei Stripe, was schon erstattet ist.
+
+Ist eine Bestellung nach der Rückfrage oder dem Streitfall wieder ladbar und wurde die Bestellmail noch nie versendet, geht sie dann raus.
+
+### Bekannte Grenzen
+
+- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie. Verschickte Links bleiben bis zu 7 Tage gültig.
+- Zwei Streitfälle zu einer Zahlung: Verfolgt wird nur einer. Das zuletzt empfangene Ereignis bestimmt, ob die Bestellung als strittig gilt.
+- Fehlgeschlagene Erstattung (`refund.failed`): Schlägt eine Erstattung erst nachträglich fehl, bleibt der Betrag im Shop erstattet. Die Bestellung muss man von Hand korrigieren, bis dahin lehnt der Admin weitere Erstattungen ab. Dann direkt in Stripe erstatten.
+- Ereignisse von vor dem Abonnement werden nicht nachgeladen. Zeigt Stripe mehr erstattet als der Shop, lehnt der Admin die Erstattung ab. Die fehlenden Ereignisse im Stripe-Dashboard erneut senden, solange Stripe das anbietet, sonst die Bestellung von Hand korrigieren.
+- Entscheidet die Bank einen verlorenen Streitfall nachträglich doch zugunsten des Shops, bleibt die Bestellung `REFUNDED`.
 
 ## Verbindung zum ascii_art-Repo
 
@@ -295,17 +305,17 @@ Aktionen, jede mit Eintrag im `AuditLog`:
 
 - Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte oder teilweise erstattete Bestellungen und nicht an anonymisierte Adressen.
 - Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte oder teilweise erstattete Bestellungen.
-- Erstatten (ganz oder teilweise): Der Server prüft den Betrag gegen den noch offenen Rest und ruft Stripe mit einem Idempotency-Key auf, ein Doppelklick erstattet also nur einmal. Den Status ändert erst der Webhook. Nicht möglich während eines Streitfalls.
+- Erstatten (ganz oder teilweise): Der Server prüft den Betrag gegen den noch offenen Rest, liest dann bei Stripe die Zahlung und erstattet nur, wenn dort genau so viel erstattet ist wie im Shop. Ist Stripe nicht lesbar, wird nichts erstattet. Der Aufruf trägt einen Idempotency-Key, ein Doppelklick erstattet also nur einmal. Den Status ändert erst der Webhook. Während einer Rückfrage der Bank möglich (nur eine volle Erstattung erledigt sie), während eines Streitfalls nicht.
 - Interne Notiz (höchstens 2000 Zeichen). Sie gehört zum DSGVO-Export und wird beim Anonymisieren gelöscht. Das Audit-Log hält nur die alte und neue Länge fest, nie den Text.
 
 Grenzen:
 
-- Zwei gleich hohe Teilerstattungen nacheinander gehen erst, wenn der Webhook die erste eingetragen hat. Vorher meldet der Admin, dass die Erstattung schon eingereicht ist.
+- Nach einer Erstattung geht die nächste erst, wenn der Webhook die erste eingetragen hat.
 - Bereits verschickte Links bleiben gültig, bis sie ablaufen (7 Tage). Widerrufen lassen sie sich noch nicht.
 
 ### Kundenverwaltung
 
-`/admin/customers` listet Konten mit Suche (E-Mail, Name), Seiten, Bestellanzahl und Umsatz. Die Detailseite bietet: E-Mail als verifiziert markieren, Passwort-Reset-Mail senden (der normale Better-Auth-Ablauf), sperren und entsperren mit Grund, alle Sitzungen beenden, DSGVO-Export als JSON (ohne Passwort-Hashes und Tokens) und Anonymisieren.
+`/admin/customers` listet Konten mit Suche (E-Mail, Name), Seiten, Bestellanzahl und Umsatz. Der Umsatz zählt wie die Berichte alle bezahlten Bestellungen, auch strittige, abzüglich der Erstattungen. Die Detailseite bietet: E-Mail als verifiziert markieren, Passwort-Reset-Mail senden (der normale Better-Auth-Ablauf), sperren und entsperren mit Grund, alle Sitzungen beenden, DSGVO-Export als JSON (ohne Passwort-Hashes und Tokens) und Anonymisieren.
 
 - Anonymisieren löscht nicht: Die E-Mail wird zu `deleted-<id>@anonymized.invalid`, der Name wird geleert, das Konto bleibt dauerhaft gesperrt, Sitzungen, Zugänge (Passwort-Hashes) und offene Tokens werden gelöscht. Bestellungen bleiben wegen der Aufbewahrungspflicht erhalten, ihre E-Mail-Adresse wird ersetzt. Der Vorgang ist nicht umkehrbar. Der Audit-Eintrag enthält nur IDs und Zahlen, nie die alte Adresse.
 - Das Better-Auth-Admin-Plugin ist nur für den Sperrstatus und die Anmeldeprüfung aktiv. Seine eigenen HTTP-Endpunkte (`/api/auth/admin/*`) sind abgeschaltet. Alle Aktionen laufen über `/api/admin/customers/[id]/...` mit Origin-Prüfung und Audit-Eintrag. Impersonation ist nicht erreichbar.
