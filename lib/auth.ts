@@ -4,7 +4,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
-import { adminPluginPaths } from "@/lib/admin-paths";
+import { adminPluginPaths, unusedSessionPaths } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
 import { clientIpOptions } from "@/lib/security-rules";
@@ -16,7 +16,7 @@ function configureAuth() {
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
-    disabledPaths: adminPluginPaths,
+    disabledPaths: [...adminPluginPaths, ...unusedSessionPaths],
     plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" })],
     advanced: {
       ipAddress: clientIpOptions,

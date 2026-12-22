@@ -20,7 +20,7 @@ test(
 
 // Better Auth lists and ends sessions on endpoints of its own, past the audit
 // log, and the list hands session tokens to the browser.
-test("the session endpoints of better-auth are disabled", { todo: true }, async () => {
+test("the session endpoints of better-auth are disabled", async () => {
   const { unusedSessionPaths } = await import("../lib/admin-paths.ts");
   const { betterAuth } = await import("better-auth");
   const auth = betterAuth({

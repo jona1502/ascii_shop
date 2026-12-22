@@ -91,7 +91,7 @@ test("two sessions ending each other one by one leave one signed in", async () =
   }
 });
 
-test.fail("the session endpoints of the auth library are off", async () => {
+test("the session endpoints of the auth library are off", async () => {
   const admin = await createAdmin();
   const client = await signedIn(admin);
   expect((await client.get("/api/auth/list-sessions")).status()).toBe(404);

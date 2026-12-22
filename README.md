@@ -466,7 +466,7 @@ Grenzen:
 
 `/admin/audit` zeigt alle Einträge aus dem `AuditLog`, neueste zuerst, mit 25 pro Seite. Filter gibt es nach Aktion, Art des Ziels, Ziel-ID (Konto-ID, Bestell-ID oder Slug der Szene) und Zeitraum (Kalendertage in Europe/Berlin). Alle Filter stehen in der URL, ungültige Werte werden ignoriert. Vorher und Nachher erscheinen Feld für Feld. Ein Wert, der nur auf einer Seite erfasst wurde, gilt nicht als Änderung. Unbekannte Aktionen und Formen werden ohne Codeänderung dargestellt. Das Ziel ist verlinkt, solange es noch existiert. Kunden-, Bestell- und Szenenseite verlinken auf ihre Einträge.
 
-`/admin/sessions` zeigt die laufenden Sitzungen des angemeldeten Admins mit Browser, IP-Adresse, Beginn, letzter Verlängerung (höchstens einmal am Tag, also nicht der letzte Klick) und Ablauf. Einzelne oder alle anderen Sitzungen lassen sich beenden, das wirkt ab der nächsten Anfrage und steht im Audit-Log. Die eigene Sitzung endet über „Sign out“.
+`/admin/sessions` zeigt die laufenden Sitzungen des angemeldeten Admins mit Browser, IP-Adresse, Beginn, letzter Verlängerung (höchstens einmal am Tag, also nicht der letzte Klick) und Ablauf. Einzelne oder alle anderen Sitzungen lassen sich beenden, das wirkt ab der nächsten Anfrage und steht im Audit-Log. Die eigene Sitzung endet über „Sign out“. Die Sitzungs-Endpunkte von Better Auth (`list-sessions`, `revoke-session`, `revoke-sessions`, `revoke-other-sessions`) sind abgeschaltet: Der erste gibt Sitzungs-Tokens an den Browser, die anderen beenden Sitzungen ohne Audit-Eintrag.
 
 Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund eines Kunden bleibt auch nach dem Anonymisieren sichtbar, weil das Log nur angefügt wird.
 
