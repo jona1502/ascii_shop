@@ -2,6 +2,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { Toast } from "@/components/toast";
 import { AuthForm } from "./auth-form";
 import { getSession } from "@/lib/auth";
+import { safeReturnPath } from "@/lib/return-path";
 import { redirect } from "next/navigation";
 import { noindex } from "@/lib/seo";
 
@@ -14,11 +15,18 @@ export default async function SignInPage({
     verified?: string;
     password?: string;
     error?: string;
+    next?: string | string[];
   }>;
 }) {
-  const { verified: verifiedParam, password, error } = await searchParams;
+  const {
+    verified: verifiedParam,
+    password,
+    error,
+    next: nextParam,
+  } = await searchParams;
+  const next = safeReturnPath(nextParam);
   const session = await getSession();
-  if (session?.user.emailVerified) redirect("/account");
+  if (session?.user.emailVerified) redirect(next);
   const verified = verifiedParam === "1" && !error;
 
   return (
@@ -37,7 +45,7 @@ export default async function SignInPage({
               : ""
         }
       />
-      <AuthForm mode="login" />
+      <AuthForm mode="login" next={next} />
     </AuthShell>
   );
 }
