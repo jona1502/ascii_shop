@@ -184,7 +184,7 @@ Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet d
 
 Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
 
-Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert.
+Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert. Sieben Tage nach dem Deploy können dieser Absatz, der Punkt „Übergang“ unter „Bestellungen im Admin“ und der zweite Absatz im Widerrufs-Dialog (`order-actions.tsx`) weg.
 
 ## Erstattungen und Streitfälle
 
@@ -395,7 +395,7 @@ Aktionen, jede mit Eintrag im `AuditLog`:
 Grenzen:
 
 - Nach einer Erstattung geht die nächste erst, wenn der Webhook die erste eingetragen hat.
-- Links aus Mails von vor der Download-Route lassen sich nicht widerrufen, siehe „Downloads“.
+- Übergang: Der Widerruf erfasst keine direkten R2-Adressen aus Mails von vor der Download-Route. Sie gelten noch bis zu 7 Tage, der Dialog weist darauf hin.
 
 ### Kundenverwaltung
 

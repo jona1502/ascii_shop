@@ -218,9 +218,14 @@ export function OrderActions({
         onConfirm={revoke}
       >
         <p className="text-sm text-ink-mute">
-          All download links of this order stop working, also those in emails
-          already sent. A download that has just started can still finish. You
-          can create new links afterwards.
+          All download links of this order stop working, including shop links
+          in emails already sent. A download that has just started can still
+          finish. You can create new links afterwards.
+        </p>
+        {/* Remove 7 days after the download route went live. */}
+        <p className="text-sm">
+          Older emails hold direct storage addresses instead of shop links.
+          Those cannot be revoked and work for up to 7 days.
         </p>
       </ConfirmDialog>
 
