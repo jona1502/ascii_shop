@@ -10,7 +10,7 @@ export type PaymentState = {
   /** Cents the shop did not keep: Stripe refunds plus lost disputes. */
   refundedAmount: number;
   disputeId: string | null;
-  /** "open", "won" or "lost". */
+  /** "inquiry", "open", "won" or "lost". */
   disputeState: string | null;
   /** Cents taken back by lost disputes. */
   disputeLostAmount: number;
@@ -21,7 +21,8 @@ export type PaymentChange = Omit<PaymentState, "total"> & {
 };
 
 function statusOf(state: PaymentState): OrderStatus {
-  if (state.disputeState === "open") return "DISPUTED";
+  if (state.disputeState === "open" || state.disputeState === "inquiry")
+    return "DISPUTED";
   // A lost dispute ends the access, even if only part of the money is gone.
   if (state.disputeLostAmount > 0 || state.refundedAmount >= state.total)
     return "REFUNDED";
@@ -58,12 +59,24 @@ export function afterRefund(state: PaymentState, amountRefunded: number) {
   });
 }
 
-export function afterDisputeOpened(state: PaymentState, disputeId: string) {
-  const closed =
-    state.disputeId === disputeId && state.disputeState !== "open";
-  return closed
+/**
+ * An inquiry (status `warning_*`) is a question of the bank: no money is
+ * taken yet and the payment can still be refunded.
+ */
+export function afterDisputeOpened(
+  state: PaymentState,
+  disputeId: string,
+  inquiry = false,
+) {
+  // Closed or already escalated: an older event changes nothing.
+  const outdated =
+    state.disputeId === disputeId && state.disputeState !== "inquiry";
+  return outdated
     ? change(state)
-    : change(state, { disputeId, disputeState: "open" });
+    : change(state, {
+        disputeId,
+        disputeState: inquiry ? "inquiry" : "open",
+      });
 }
 
 /**
@@ -98,12 +111,14 @@ type RefundableOrder = {
   paymentIntentId: string | null;
   total: number;
   refundedAmount: number;
+  disputeState: string | null;
 };
 
 /** Why the admin may not refund the order, or null. */
 export function refundBlocker(order: RefundableOrder) {
   if (!order.paymentIntentId) return "This order has no Stripe payment.";
-  if (order.status === "DISPUTED")
+  // Stripe refuses this itself should an inquiry have escalated meanwhile.
+  if (order.status === "DISPUTED" && order.disputeState !== "inquiry")
     return "A disputed payment cannot be refunded.";
   if (order.status === "REFUNDED" || !remainingRefund(order))
     return "This order is already refunded.";

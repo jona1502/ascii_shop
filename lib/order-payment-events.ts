@@ -94,7 +94,11 @@ export async function applyPaymentEvent(
           lost: dispute.status === "lost",
           amount: dispute.amount,
         })
-      : afterDisputeOpened(state, dispute.id),
+      : afterDisputeOpened(
+          state,
+          dispute.id,
+          dispute.status.startsWith("warning_"),
+        ),
   );
   if (orderId) {
     // A dispute can hold back the confirmation. The change above is committed,

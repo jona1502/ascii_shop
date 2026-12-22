@@ -33,6 +33,7 @@ const mailKinds: Record<string, string> = {
 };
 
 const disputeLabels: Record<string, string> = {
+  inquiry: "Inquiry",
   open: "Open",
   won: "Closed without loss",
   lost: "Lost",
@@ -177,6 +178,7 @@ export default async function AdminOrderPage({
         refundedAmount={order.refundedAmount}
         refundable={remainingRefund(order)}
         refundBlocker={refundBlocker(order)}
+        inquiry={order.disputeState === "inquiry"}
       />
 
       <OrderNote id={order.id} note={order.note} />

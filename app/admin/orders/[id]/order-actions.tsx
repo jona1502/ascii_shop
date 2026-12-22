@@ -54,6 +54,7 @@ export function OrderActions({
   refundedAmount,
   refundable,
   refundBlocker,
+  inquiry,
 }: {
   id: string;
   email: string;
@@ -65,6 +66,8 @@ export function OrderActions({
   /** Cents that can still be refunded. */
   refundable: number;
   refundBlocker: string | null;
+  /** The bank is asking about the payment, which can still be refunded. */
+  inquiry: boolean;
 }) {
   const { busy, error, setError, notice, run } = useOrderAction(id);
   const [confirming, setConfirming] = useState(false);
@@ -197,6 +200,12 @@ export function OrderActions({
           The money goes back through Stripe and cannot be taken again. A full
           refund ends the downloads, a partial one keeps them.
         </p>
+        {inquiry && (
+          <p className="text-sm">
+            The bank has an open inquiry. Only a full refund settles it, after
+            a partial one it can still become a dispute.
+          </p>
+        )}
         <p className="text-sm">
           Already refunded: {priceText(refundedAmount)}
         </p>

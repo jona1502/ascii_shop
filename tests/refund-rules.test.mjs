@@ -262,7 +262,7 @@ test("the same request has the same key until something changes", async () => {
     assert.notEqual(other, key);
 });
 
-test("an inquiry blocks downloads like a dispute", { todo: true }, async () => {
+test("an inquiry blocks downloads like a dispute", async () => {
   const rules = await load();
   const state = rules.afterDisputeOpened(paid, "du_1", true);
   assert.equal(state.status, "DISPUTED");
@@ -271,7 +271,7 @@ test("an inquiry blocks downloads like a dispute", { todo: true }, async () => {
   assert.equal(won_.status, "PAID");
 });
 
-test("an escalated inquiry never goes back to being one", { todo: true }, async () => {
+test("an escalated inquiry never goes back to being one", async () => {
   const rules = await load();
   const inquiry = rules.afterDisputeOpened(paid, "du_1", true);
   const open = rules.afterDisputeOpened({ ...paid, ...inquiry }, "du_1");
@@ -287,7 +287,7 @@ test("an escalated inquiry never goes back to being one", { todo: true }, async 
   assert.equal(again.disputeState, "won");
 });
 
-test("an inquiry can be refunded, a dispute cannot", { todo: true }, async () => {
+test("an inquiry can be refunded, a dispute cannot", async () => {
   const { refundBlocker } = await load();
   const disputed = { ...order, status: "DISPUTED" };
   assert.equal(
