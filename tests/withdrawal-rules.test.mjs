@@ -59,6 +59,41 @@ test("a huge value is refused before any pattern runs over it", () => {
   assert.ok(performance.now() - started < 1000);
 });
 
+test("unusual but valid email addresses are accepted", () => {
+  for (const email of [
+    "o'brien@example.com",
+    "tom&jerry@example.com",
+    "no#1@example.com",
+    "50%off@example.com",
+    "why?@example.com",
+    "ada+shop.de@mail.example.co.uk",
+  ])
+    assert.deepEqual(errorsFor({ email }), [], email);
+});
+
+test("an email address cannot add recipients, markup or links", () => {
+  for (const email of [
+    "a@x.test\r\nBcc: b@x.test",
+    "a@x.test;b@x.test",
+    "Ada <a@x.test>",
+    '"a"@x.test',
+    "a@x.test?subject=hello",
+    "a@x.te&st",
+    "=?utf-8?q?b=40y=2Etest?=@x.test",
+    "ada+www.spam.example@x.test",
+    "ada+spam.example/win?id=1@x.test",
+    "a://b@x.test",
+    "a@b@x.test",
+    "a@.test",
+    "a@test.",
+  ]) {
+    const values = readValues((field) =>
+      field === "email" ? email : good[field],
+    );
+    assert.deepEqual(Object.keys(checkDeclaration(values)), ["email"], email);
+  }
+});
+
 test("links and web addresses are refused in free text", () => {
   for (const text of [
     "Win at https://spam.example",
@@ -125,6 +160,18 @@ test("the confirmation mail states content, date and time of receipt", async () 
     "ada@example.test",
   ])
     assert.ok(text.includes(part), part);
+});
+
+test("the confirmation mail escapes the address", async () => {
+  const { WithdrawalEmail } = await import("../emails/templates.tsx");
+  const email = "o'brien&co#1%?@example.com";
+  const element = createElement(WithdrawalEmail, {
+    withdrawal: { ...good, email, createdAt: new Date() },
+  });
+  const html = await render(element);
+  assert.ok(html.includes("o&#x27;brien&amp;co#1%?@example.com"));
+  assert.ok(!html.includes("href="));
+  assert.ok((await render(element, { plainText: true })).includes(email));
 });
 
 test("the operator gets one mail per order, one per hour without", () => {
