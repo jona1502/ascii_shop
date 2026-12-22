@@ -11,6 +11,8 @@ export const adminLinks = [
   { href: "/admin/catalog", label: "Catalog" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/exports", label: "Exports" },
+  { href: "/admin/audit", label: "Audit log" },
+  { href: "/admin/sessions", label: "Sessions" },
   { href: "/admin/settings", label: "Settings" },
 ] as const;
 
