@@ -76,7 +76,7 @@ test("niceMax rounds up to an even, clean axis maximum", async () => {
   assert.equal(niceMax(1000), 1000);
 });
 
-test("channel visitors are listed by day and only for known channels", { todo: true }, async () => {
+test("channel visitors are listed by day and only for known channels", async () => {
   const { channelTable } = await load();
   const rows = [
     { key: "2026-12-02", channel: "youtube", count: 1 },
