@@ -10,7 +10,7 @@ import { priceText } from "./price-text";
 import type { VariantEntry } from "@/lib/variants";
 
 const packContents =
-  "Desktop video in FHD, 2K and 4K · Square video · Still images";
+  "Desktop video in FHD, 2K, ultrawide and 4K · Still images in every size · Square video";
 
 export function ProductDetail({
   product: primary,
@@ -126,6 +126,9 @@ export function ProductDetail({
         <div className="shop-pack">
           <span className="font-medium">{selected.name}</span>
           <small>{packContents}</small>
+          <small>
+            <Link href="/install">How to install</Link>
+          </small>
         </div>
         {product.available ? (
           <div className="shop-purchase">

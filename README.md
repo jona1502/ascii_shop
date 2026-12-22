@@ -16,9 +16,10 @@ Jede Szene aus `ascii_art` ist ein Produkt. Jede Szene liegt in diesen Formaten 
 |---|---|---|
 | Desktop FHD | `<szene>-1920x1080.mp4` | 1920x1080 |
 | Desktop 2K | `<szene>-2560x1440.mp4` | 2560x1440 |
+| Desktop Ultrawide | `<szene>-3440x1440.mp4` | 3440x1440 |
 | Desktop 4K | `<szene>-3840x2160.mp4` | 3840x2160 |
 | Quadrat | `<szene>-art.mp4` | 1080x1080 |
-| Standbilder | `<szene>-art.png`, `<szene>-1920x1080.png` | wie oben |
+| Standbilder | `<szene>-1920x1080.png`, `<szene>-2560x1440.png`, `<szene>-3440x1440.png`, `<szene>-3840x2160.png`, `<szene>-art.png` | wie die Videos |
 
 Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
 
@@ -30,7 +31,9 @@ Hochformat (1080x1920) wird nicht verkauft. Die Hochformat-Videos entstehen nur 
 
 | Paket | Preis | Enthält |
 |---|---|---|
-| Wallpaper pack (`komplett`) | 3,00 € | FHD, 2K und 4K als Video, Standbild 1920x1080, Quadrat (`<szene>-art.mp4` und `-art.png`) |
+| Wallpaper pack (`komplett`) | 3,00 € | FHD, 2K, Ultrawide (3440x1440) und 4K als Video, Standbilder in 1920x1080, 2560x1440, 3440x1440 und 3840x2160, Quadrat (`<szene>-art.mp4` und `-art.png`) |
+
+Neue Paketdateien müssen vor dem Deploy der Migration nach R2 hochgeladen werden (`scripts/sync-assets --from-json`), sonst bekommen neue Bestellungen Links auf fehlende Dateien.
 
 ### Kategorien
 
