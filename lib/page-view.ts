@@ -2,6 +2,7 @@
 // agent go into the daily hash and are neither stored nor logged.
 import { randomBytes } from "node:crypto";
 import { getProduct } from "./catalog";
+import { getListedCategories } from "./categories";
 import { prisma } from "./db";
 import { eventCutoff } from "./download-rules";
 import {
@@ -14,7 +15,6 @@ import {
   visitorHash,
   type TrackedPath,
 } from "./page-view-rules";
-import { categories } from "./types";
 
 const LIMIT_PREFIX = "page-view:";
 const LIMIT_LIFETIME_MS = 48 * 60 * 60 * 1000;
@@ -73,8 +73,8 @@ async function saltOfDay(day: string, now: Date) {
 }
 
 /**
- * Records one view of a public page. Unknown categories and products the shop
- * does not show are ignored, as is everything above the daily cap of a network.
+ * Records one view of a public page. Categories and products the shop does
+ * not show are ignored, as is everything above the daily cap of a network.
  */
 export async function recordPageView({
   view,
@@ -88,7 +88,10 @@ export async function recordPageView({
   now?: Date;
 }) {
   let { path, productSlug } = view;
-  if (view.categorySlug && !Object.hasOwn(categories, view.categorySlug)) return;
+  if (view.categorySlug) {
+    const categories = await getListedCategories();
+    if (!categories.some(({ slug }) => slug === view.categorySlug)) return;
+  }
   if (productSlug) {
     const product = await getProduct(productSlug);
     if (!product) return;

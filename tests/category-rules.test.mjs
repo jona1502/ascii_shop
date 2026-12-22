@@ -115,7 +115,7 @@ test("Only a category without scenes can be deleted", async () => {
   assert.match(categoryDeleteBlocker(2), /2 scenes/);
 });
 
-test("The sitemap follows the category list, including new ones", { todo: true }, async () => {
+test("The sitemap follows the category list, including new ones", async () => {
   const { sitemapPaths } = await import("../lib/seo.ts");
   const catalog = [scene("aurora", "nature"), scene("comet", "space")];
   assert.deepEqual(sitemapPaths(catalog, ["space", "nature", "empty"]), [

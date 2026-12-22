@@ -1,6 +1,6 @@
 // Pure selection for sitemap, robots and page metadata. Only type imports and
 // relative .ts imports, so the tests can load this file directly.
-import { categories, type Category, type Product } from "./types.ts";
+import type { Product } from "./types.ts";
 import { listingProducts } from "./variants.ts";
 
 const fallbackOrigin = "https://asciishop.com";
@@ -20,13 +20,16 @@ export function siteUrl(shopUrl: string | undefined) {
 }
 
 /**
- * Paths of the public pages, from the visible catalog. Variant scenes live on
- * the page of their primary scene. The legal pages are placeholders and are
- * left out on purpose.
+ * Paths of the public pages, from the visible catalog and the slugs of the
+ * shown categories in their order. Variant scenes live on the page of their
+ * primary scene. The legal pages are placeholders and are left out on purpose.
  */
-export function sitemapPaths(catalog: Product[]) {
+export function sitemapPaths(
+  catalog: Product[],
+  categories: readonly string[],
+) {
   const scenes = listingProducts(catalog);
-  const used = (Object.keys(categories) as Category[]).filter((category) =>
+  const used = categories.filter((category) =>
     scenes.some((scene) => scene.category === category),
   );
   return [

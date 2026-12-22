@@ -1,9 +1,3 @@
-export const categories = {
-  nature: "Nature",
-  cities: "Cities",
-  football: "Football",
-} as const;
-export type Category = keyof typeof categories;
 export type Package = {
   id: "komplett";
   name: string;
@@ -15,7 +9,8 @@ export type Product = {
   slug: string;
   name: string;
   description: string;
-  category: Category;
+  /** Category slug; the categories live in the database. */
+  category: string;
   available: boolean;
   /** Set by the admin; drives the hero link and the Popular list on the home page. */
   featured?: boolean;

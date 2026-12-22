@@ -6,6 +6,7 @@ import { Brand, Navbar } from "@/components/navbar";
 import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
+import { getCategoryLinks } from "@/lib/categories";
 import { socialLinks } from "@/lib/social-links";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
@@ -45,10 +46,11 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const [session, count, settings] = await Promise.all([
+  const [session, count, settings, categories] = await Promise.all([
     getSession(),
     getCartCount(),
     getSettings(),
+    getCategoryLinks(),
   ]);
   const banner = bannerText(settings);
   return (
@@ -58,6 +60,7 @@ export default async function RootLayout({
           signedIn={Boolean(session)}
           admin={isAdmin(session?.user)}
           count={count}
+          categories={categories}
         />
         {!isAdmin(session?.user) && <PageViewTracker />}
         {banner && <MaintenanceBanner text={banner} />}

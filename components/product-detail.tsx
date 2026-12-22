@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { categories, type Product } from "@/lib/types";
+import type { Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
@@ -16,6 +16,7 @@ const packFolder = "wallpaper-pack";
 
 export function ProductDetail({
   product: primary,
+  category,
   variants = [],
   initialVariant,
   sources,
@@ -23,6 +24,8 @@ export function ProductDetail({
   owned = [],
 }: {
   product: Product;
+  /** Name of its category, with a link while the shop offers it. */
+  category: { name: string; href?: string };
   /** Day/night style variants of the primary product; empty if it has none. */
   variants?: VariantEntry[];
   initialVariant?: string;
@@ -108,12 +111,18 @@ export function ProductDetail({
         </fieldset>
       </section>
       <section className="shop-product-info">
-        <Link
-          className="shop-muted shop-product-category"
-          href={`/category/${product.category}`}
-        >
-          {categories[product.category]}
-        </Link>
+        {category.href ? (
+          <Link
+            className="shop-muted shop-product-category"
+            href={category.href}
+          >
+            {category.name}
+          </Link>
+        ) : (
+          <span className="shop-muted shop-product-category">
+            {category.name}
+          </span>
+        )}
         <h1>{product.name}</h1>
         {variants.length > 1 && (
           <fieldset className="shop-formats shop-variants">

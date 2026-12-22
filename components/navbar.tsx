@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { categories } from "@/lib/types";
 
 export function Brand() {
   return (
@@ -18,10 +17,12 @@ export function Navbar({
   count,
   signedIn,
   admin = false,
+  categories,
 }: {
   count: number;
   signedIn: boolean;
   admin?: boolean;
+  categories: { slug: string; name: string }[];
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -50,7 +51,7 @@ export function Navbar({
     }
   }
 
-  const categoryLinks = Object.entries(categories).map(([slug, name]) => {
+  const categoryLinks = categories.map(({ slug, name }) => {
     const href = `/category/${slug}`;
     return (
       <Link

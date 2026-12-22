@@ -9,7 +9,7 @@ import { getCatalog, getProduct, getVariants } from "@/lib/catalog";
 import { getOwnedScenes } from "@/lib/ownership";
 import { relatedScenes } from "@/lib/related";
 import { pageMetadata, posterImage } from "@/lib/seo";
-import { categories } from "@/lib/types";
+import { getCategories } from "@/lib/categories";
 import { pickVariant, variantParam } from "@/lib/variants";
 
 type Props = {
@@ -57,25 +57,35 @@ export default async function ProductPage(props: Props) {
   const scenes = variants.length
     ? variants.map((entry) => entry.product)
     : [product];
-  const [owned, catalog] = await Promise.all([
+  const [owned, catalog, categories] = await Promise.all([
     getOwnedScenes(scenes.map(({ slug }) => slug)),
     getCatalog(),
+    getCategories(),
   ]);
+  // Every scene has a category. A hidden one is named but not linked.
+  const category = categories.find(({ slug }) => slug === product.category)!;
+  const categoryLink = {
+    name: category.name,
+    href: category.listed ? `/category/${category.slug}` : undefined,
+  };
   const related = relatedScenes(catalog, product.slug);
   return (
     <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/category/${product.category}`}>
-          {categories[product.category]}
-        </Link>
+        {categoryLink.href ? (
+          <Link href={categoryLink.href}>{categoryLink.name}</Link>
+        ) : (
+          <span>{categoryLink.name}</span>
+        )}
         <span aria-hidden="true">/</span>
         <span>{product.groupName ?? product.name}</span>
       </nav>
       <ProductDetail
         key={product.slug}
         product={product}
+        category={categoryLink}
         variants={variants}
         initialVariant={selected?.param}
         checkoutClosed={

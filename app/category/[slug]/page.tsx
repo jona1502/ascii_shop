@@ -1,41 +1,56 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
-import { categories, type Category } from "@/lib/types";
+import { getListedCategories } from "@/lib/categories";
 import { getProducts } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
-function getCategory(slug: string): Category {
-  if (!Object.hasOwn(categories, slug)) notFound();
-  return slug as Category;
+/**
+ * Hidden and empty categories answer 404 like hidden scenes do. A redirect
+ * would outlive the moment the category comes back.
+ */
+async function resolveCategory({ params }: Props) {
+  const { slug } = await params;
+  const category = (await getListedCategories()).find(
+    (entry) => entry.slug === slug,
+  );
+  if (!category) notFound();
+  return category;
 }
 
-export async function generateMetadata({ params }: Props) {
-  const slug = getCategory((await params).slug);
+export async function generateMetadata(props: Props) {
+  const { slug, name, description } = await resolveCategory(props);
   return pageMetadata({
     path: `/category/${slug}`,
-    title: categories[slug],
-    description: `Animated ASCII wallpapers for your desktop: ${categories[slug]} scenes.`,
+    title: name,
+    description:
+      description ||
+      `Animated ASCII wallpapers for your desktop: ${name} scenes.`,
   });
 }
 
-export default async function CategoryPage({ params }: Props) {
-  const category = getCategory((await params).slug);
-  const products = await getProducts(category);
+export default async function CategoryPage(props: Props) {
+  const category = await resolveCategory(props);
+  const products = await getProducts(category.slug);
   return (
     <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <span>{categories[category]}</span>
+        <span>{category.name}</span>
       </nav>
       <header className="shop-catalog-header">
-        <h1 className="shop-title">{categories[category]}</h1>
+        <h1 className="shop-title">{category.name}</h1>
         <p className="shop-muted">
           {products.length} {products.length === 1 ? "scene" : "scenes"}
         </p>
+        {category.description && (
+          <p className="shop-muted whitespace-pre-line">
+            {category.description}
+          </p>
+        )}
       </header>
       <section className="shop-card-grid" aria-label="Scenes">
         {products.map((product) => (
