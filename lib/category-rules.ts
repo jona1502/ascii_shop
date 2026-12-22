@@ -38,6 +38,7 @@ const reservedSlugs: readonly string[] = [
   "sign-in",
   "sign-up",
   "terms",
+  "withdraw",
   "withdrawal",
 ];
 

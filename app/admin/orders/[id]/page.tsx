@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { TestLabel } from "@/components/admin-test-label";
+import { WithdrawalCard } from "@/components/admin-withdrawal";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { eventRetentionDays } from "@/lib/download-rules";
@@ -18,6 +19,7 @@ import { statusLabel } from "@/lib/order-status";
 import { targetHistoryHref } from "@/lib/audit-rules";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
 import { isVoidTestOrder, otherModeBlocker } from "@/lib/stripe-mode";
+import { orderWithdrawals } from "@/lib/withdrawal-admin";
 import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
@@ -34,6 +36,7 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
 const mailKinds: Record<string, string> = {
   order: "Order confirmation",
   order_renewed: "New download links",
+  withdrawal: "Withdrawal confirmation",
 };
 
 const disputeLabels: Record<string, string> = {
@@ -103,6 +106,7 @@ export default async function AdminOrderPage({
   if (!data) notFound();
   const { order, emails, history } = data;
   const downloads = await getOrderDownloads(order.id);
+  const withdrawals = await orderWithdrawals(order);
   const payment = stripePaymentUrl(
     order.stripeSessionId,
     order.paymentIntentId,
@@ -185,6 +189,16 @@ export default async function AdminOrderPage({
           ))}
         </dl>
       </Section>
+
+      {withdrawals.length > 0 && (
+        <Section id="withdrawals-title" title="Withdrawal declarations">
+          <ul className="max-w-2xl space-y-4">
+            {withdrawals.map((withdrawal) => (
+              <WithdrawalCard key={withdrawal.id} withdrawal={withdrawal} />
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <OrderActions
         id={order.id}
