@@ -245,6 +245,23 @@ ADMIN_PASSWORD=
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
+### Bestellungen im Admin
+
+`/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
+
+Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, aktive Download-Links, das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“
+
+Aktionen, jede mit Eintrag im `AuditLog`:
+
+- Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte Bestellungen und nicht an anonymisierte Adressen.
+- Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte Bestellungen.
+- Interne Notiz (höchstens 2000 Zeichen). Sie gehört zum DSGVO-Export und wird beim Anonymisieren gelöscht. Das Audit-Log hält nur die alte und neue Länge fest, nie den Text.
+
+Grenzen:
+
+- Erstattungen werden weiterhin direkt in Stripe gemacht und noch nicht in den Shop synchronisiert. Status und erstatteter Betrag ändern sich im Admin dadurch nicht. Nach einer Erstattung deshalb keine Links erneuern und keine Mail senden.
+- Bereits verschickte Links bleiben gültig, bis sie ablaufen (7 Tage). Widerrufen lassen sie sich noch nicht.
+
 ### Kundenverwaltung
 
 `/admin/customers` listet Konten mit Suche (E-Mail, Name), Seiten, Bestellanzahl und Umsatz. Die Detailseite bietet: E-Mail als verifiziert markieren, Passwort-Reset-Mail senden (der normale Better-Auth-Ablauf), sperren und entsperren mit Grund, alle Sitzungen beenden, DSGVO-Export als JSON (ohne Passwort-Hashes und Tokens) und Anonymisieren.

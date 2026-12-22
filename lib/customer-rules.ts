@@ -154,6 +154,7 @@ export type CustomerExportInput = {
     refundedAmount: number;
     stripeSessionId: string;
     paymentIntentId: string | null;
+    note: string | null;
     consentAt: Date;
     createdAt: Date;
     items: {
@@ -212,6 +213,7 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       refundedAmount: order.refundedAmount,
       stripeSessionId: order.stripeSessionId,
       paymentIntentId: order.paymentIntentId,
+      note: order.note,
       consentAt: iso(order.consentAt),
       createdAt: iso(order.createdAt),
       items: order.items.map((item) => ({

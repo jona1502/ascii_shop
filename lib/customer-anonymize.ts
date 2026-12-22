@@ -17,7 +17,8 @@ type Audit = AdminContext["audit"];
  * - sessions, accounts (password hashes, OAuth tokens), cart: deleted
  * - pending verification and reset tokens for the old address: deleted
  * - orders and mail log entries with the old address: address replaced,
- *   error texts of the rewritten mail log rows cleared
+ *   internal order notes and error texts of the rewritten mail log rows
+ *   cleared
  *
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
@@ -63,7 +64,8 @@ export async function anonymizeCustomer(
     const orderIds = ownOrders.map((order) => order.id);
     const orders = await tx.order.updateMany({
       where: { id: { in: orderIds } },
-      data: { email: replacement },
+      // Notes are free text and may name the person.
+      data: { email: replacement, note: null },
     });
     const mails = await tx.emailLog.updateMany({
       where: {

@@ -34,7 +34,7 @@ const ZONE = "Europe/Berlin";
 const DEFAULT_KEY = "30d";
 const MAX_CUSTOM_DAYS = 366 * 5;
 
-type Day = { y: number; m: number; d: number };
+export type Day = { y: number; m: number; d: number };
 
 const partsFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: ZONE,
@@ -68,7 +68,7 @@ function berlinDay(date: Date): Day {
 }
 
 /** The instant at which the Berlin calendar day starts. */
-function startOfDay({ y, m, d }: Day) {
+export function startOfDay({ y, m, d }: Day) {
   const guess = Date.UTC(y, m - 1, d);
   let start = guess - offsetMs(new Date(guess));
   const corrected = guess - offsetMs(new Date(start));
@@ -76,16 +76,16 @@ function startOfDay({ y, m, d }: Day) {
   return new Date(start);
 }
 
-function addDays({ y, m, d }: Day, days: number): Day {
+export function addDays({ y, m, d }: Day, days: number): Day {
   const date = new Date(Date.UTC(y, m - 1, d + days));
   return { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate() };
 }
 
-function dayString({ y, m, d }: Day) {
+export function dayString({ y, m, d }: Day) {
   return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-function parseDay(value: unknown): Day | null {
+export function parseDay(value: unknown): Day | null {
   if (typeof value !== "string") return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return null;
