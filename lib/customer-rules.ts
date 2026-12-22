@@ -105,10 +105,15 @@ export function pageCount(total: number) {
   return Math.max(1, Math.ceil(total / pageSize));
 }
 
-/** Orders whose money counts as spent. Refunds are subtracted in netSpent. */
+/**
+ * Orders whose money counts as spent: every paid one, as in the reports.
+ * Refunds are subtracted in netSpent, so a fully refunded order adds nothing.
+ */
 export const spentStatuses = [
   "PAID",
   "PARTIALLY_REFUNDED",
+  "REFUNDED",
+  "DISPUTED",
 ] as const satisfies readonly OrderStatus[];
 
 export function netSpent(
