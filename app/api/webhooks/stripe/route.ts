@@ -3,6 +3,7 @@ import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { deliverOrderMail } from "@/lib/order-delivery";
+import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
 import { hasDownloads } from "@/lib/order-status";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
@@ -120,6 +121,18 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
   await deliverOrderMail(order.id);
 }
 
+function isHandled(event: Stripe.Event) {
+  // Refunds and disputes are matched to an order by their payment intent.
+  if (isPaymentEvent(event)) return true;
+  if (event.type !== "checkout.session.completed") return false;
+  const checkout = event.data.object;
+  return (
+    checkout.mode === "payment" &&
+    checkout.payment_status === "paid" &&
+    checkout.metadata?.source === checkoutSource
+  );
+}
+
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -137,14 +150,7 @@ export async function POST(request: Request) {
   } catch {
     return new Response("Invalid Stripe signature.", { status: 400 });
   }
-  if (event.livemode || event.type !== "checkout.session.completed")
-    return new Response(null, { status: 204 });
-  const checkout = event.data.object;
-  if (
-    checkout.mode !== "payment" ||
-    checkout.payment_status !== "paid" ||
-    checkout.metadata?.source !== checkoutSource
-  )
+  if (event.livemode || !isHandled(event))
     return new Response(null, { status: 204 });
   try {
     const known = await prisma.stripeEvent.findUnique({
@@ -157,18 +163,26 @@ export async function POST(request: Request) {
       create: { id: event.id, type: event.type },
       update: {},
     });
-    await fulfillCheckout(checkout);
+    if (event.type === "checkout.session.completed") {
+      await fulfillCheckout(event.data.object);
+    } else if (
+      isPaymentEvent(event) &&
+      (await applyPaymentEvent(event)) === "retry"
+    ) {
+      // Left unprocessed: the order is created by the checkout event.
+      return new Response("The order is not stored yet.", { status: 503 });
+    }
     await prisma.stripeEvent.update({
       where: { id: event.id },
       data: { processedAt: new Date() },
     });
     return new Response(null, { status: 204 });
   } catch (error) {
-    console.error("Shop order could not be processed", {
+    console.error("Stripe event could not be processed", {
       stripeEventId: event.id,
       error: error instanceof Error ? error.message : "Unknown error",
     });
-    return new Response("Order could not be processed.", {
+    return new Response("Event could not be processed.", {
       status: 500,
     });
   }

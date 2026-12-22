@@ -39,7 +39,7 @@ test("downloads stay for paid and partially refunded orders only", async () => {
     assert.equal(hasDownloads(status), false, status);
 });
 
-test("a partial and then a full refund follow the cumulative amount", { todo: true }, async () => {
+test("a partial and then a full refund follow the cumulative amount", async () => {
   const rules = await load();
   const partial = replay(rules, [["refund", 300]]);
   assert.equal(partial.status, "PARTIALLY_REFUNDED");
@@ -52,7 +52,7 @@ test("a partial and then a full refund follow the cumulative amount", { todo: tr
   assert.equal(full.refundedAmount, 900);
 });
 
-test("replayed and older refund events never lower the amount", { todo: true }, async () => {
+test("replayed and older refund events never lower the amount", async () => {
   const rules = await load();
   const state = replay(rules, [
     ["refund", 900],
@@ -63,12 +63,12 @@ test("replayed and older refund events never lower the amount", { todo: true }, 
   assert.equal(state.refundedAmount, 900);
 });
 
-test("a refund is capped at the order total", { todo: true }, async () => {
+test("a refund is capped at the order total", async () => {
   const rules = await load();
   assert.equal(replay(rules, [["refund", 5000]]).refundedAmount, 900);
 });
 
-test("an open dispute blocks, a won one restores the refund status", { todo: true }, async () => {
+test("an open dispute blocks, a won one restores the refund status", async () => {
   const rules = await load();
   assert.equal(replay(rules, [["opened", "du_1"]]).status, "DISPUTED");
   assert.equal(
@@ -95,7 +95,7 @@ test("an open dispute blocks, a won one restores the refund status", { todo: tru
   );
 });
 
-test("a lost dispute counts as refunded money", { todo: true }, async () => {
+test("a lost dispute counts as refunded money", async () => {
   const rules = await load();
   const state = replay(rules, [
     ["opened", "du_1"],
@@ -106,7 +106,7 @@ test("a lost dispute counts as refunded money", { todo: true }, async () => {
   assert.equal(state.disputeLostAmount, 900);
 });
 
-test("a lost dispute after a partial refund adds up in any order", { todo: true }, async () => {
+test("a lost dispute after a partial refund adds up in any order", async () => {
   const rules = await load();
   const rest = { ...lost, amount: 600 };
   for (const events of [
@@ -129,14 +129,14 @@ test("a lost dispute after a partial refund adds up in any order", { todo: true 
   }
 });
 
-test("a partly lost dispute still ends the access", { todo: true }, async () => {
+test("a partly lost dispute still ends the access", async () => {
   const rules = await load();
   const state = replay(rules, [["closed", { ...lost, amount: 300 }]]);
   assert.equal(state.status, "REFUNDED");
   assert.equal(state.refundedAmount, 300);
 });
 
-test("a late dispute event does not reopen a closed dispute", { todo: true }, async () => {
+test("a late dispute event does not reopen a closed dispute", async () => {
   const rules = await load();
   assert.equal(
     replay(rules, [
@@ -155,7 +155,7 @@ test("a late dispute event does not reopen a closed dispute", { todo: true }, as
   );
 });
 
-test("an inquiry closed without loss can still be lost later", { todo: true }, async () => {
+test("an inquiry closed without loss can still be lost later", async () => {
   const rules = await load();
   const state = replay(rules, [
     ["opened", "du_1"],
@@ -165,7 +165,7 @@ test("an inquiry closed without loss can still be lost later", { todo: true }, a
   assert.equal(state.status, "REFUNDED");
 });
 
-test("another dispute opens again after a closed one", { todo: true }, async () => {
+test("another dispute opens again after a closed one", async () => {
   const rules = await load();
   assert.equal(
     replay(rules, [
