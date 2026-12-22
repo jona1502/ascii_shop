@@ -64,7 +64,7 @@ export default async function AdminCustomerPage({
           <p className="text-ink-mute">This account has been anonymized.</p>
         )}
         <p className="text-sm">
-          <Link href={targetHistoryHref("user", user.id)} className="underline">
+          <Link href={targetHistoryHref("user", user.id)} className="inline-block py-1 underline">
             Audit log of this account
           </Link>
         </p>

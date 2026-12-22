@@ -308,7 +308,7 @@ export default async function AdminOrderPage({
         <p className="text-sm">
           <Link
             href={targetHistoryHref("order", order.id)}
-            className="underline"
+            className="inline-block py-1 underline"
           >
             Details in the audit log
           </Link>

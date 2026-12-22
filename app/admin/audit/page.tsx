@@ -34,7 +34,7 @@ function Value({ text, other }: { text: string; other?: string }) {
     <>
       {preview(text, other)}
       <details>
-        <summary className="cursor-pointer underline">Full text</summary>
+        <summary className="min-h-6 cursor-pointer underline">Full text</summary>
         <span className="block">{text}</span>
       </details>
     </>
@@ -205,7 +205,12 @@ export default async function AdminAuditPage({
         <p className="text-ink-mute">No entries found.</p>
       ) : (
         // Positioned, so the screen reader text scrolls with the table.
-        <div className="relative overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Table: Date, Actor, Action, Target, Changes"
+          className="relative overflow-x-auto"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-ink-mute">
               <tr>

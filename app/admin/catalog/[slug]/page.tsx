@@ -80,7 +80,12 @@ export default async function EditScenePage({ params }: Props) {
             </>
           )}
           {" · "}
-          <Link href={targetHistoryHref("Product", slug)}>Audit log</Link>
+          <Link
+            href={targetHistoryHref("Product", slug)}
+            className="inline-block py-1"
+          >
+            Audit log
+          </Link>
         </p>
         {scene._count.variants > 0 && scene.status !== "LIVE" && (
           <p className="text-sm text-ink-mute">

@@ -56,7 +56,12 @@ export function SessionList({ sessions }: { sessions: Row[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Table: Browser, IP, Started, Last renewed, Expires"
+        className="overflow-x-auto"
+      >
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-ink-mute">
             <tr>
