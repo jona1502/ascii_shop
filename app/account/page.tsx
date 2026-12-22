@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { statusLabels } from "@/lib/order-status";
+import { hasDownloads, statusLabels } from "@/lib/order-status";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
@@ -41,10 +41,10 @@ export default async function AccountPage() {
       {orders.length === 0 && <p>You have no orders yet.</p>}
       {await Promise.all(
         orders.map(async (order) => {
-          const links =
-            order.status === "PAID"
-              ? await getActiveSignedLinks(order.id).catch(() => null)
-              : [];
+          const downloadable = hasDownloads(order.status);
+          const links = downloadable
+            ? await getActiveSignedLinks(order.id).catch(() => null)
+            : [];
           return (
             <section
               className="space-y-4 border-t border-line pt-6"
@@ -73,7 +73,7 @@ export default async function AccountPage() {
                   );
                 })}
               </ul>
-              {order.status === "PAID" && (
+              {downloadable && (
                 <>
                   {links === null ? (
                     <p className="text-sm">

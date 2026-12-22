@@ -1,9 +1,11 @@
 import { prisma } from "./db";
 import { sendOrderMail } from "./email";
+import { hasDownloads } from "./order-status";
 
 /**
  * "sent": the confirmation went out now. "already": it had been sent before.
- * "unpaid": the order is not in status PAID, nothing was sent.
+ * "unpaid": the order has no download access (unpaid, refunded or disputed),
+ * nothing was sent.
  */
 export type DeliveryResult = "sent" | "already" | "unpaid";
 
@@ -27,7 +29,7 @@ export async function deliverOrderMail(
         where: { id: orderId },
         select: { status: true, mailedAt: true },
       });
-      if (current.status !== "PAID") return "unpaid";
+      if (!hasDownloads(current.status)) return "unpaid";
       if (current.mailedAt) return "already";
       await sendOrderMail(orderId);
       await tx.order.update({

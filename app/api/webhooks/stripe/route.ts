@@ -3,6 +3,7 @@ import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { deliverOrderMail } from "@/lib/order-delivery";
+import { hasDownloads } from "@/lib/order-status";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
 
@@ -113,7 +114,8 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
     return saved;
   });
 
-  if (order.status !== "PAID" || order.mailedAt) return;
+  // A replay must not mail an order that was refunded or disputed since.
+  if (!hasDownloads(order.status) || order.mailedAt) return;
   // Throws when the mail could not be sent, so that Stripe retries.
   await deliverOrderMail(order.id);
 }

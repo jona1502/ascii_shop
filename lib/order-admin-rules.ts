@@ -6,7 +6,11 @@ import {
   parsePage,
   parseSearch,
 } from "./customer-rules.ts";
-import { statusLabels } from "./order-status.ts";
+import {
+  downloadStatuses,
+  hasDownloads,
+  statusLabels,
+} from "./order-status.ts";
 import { addDays, dayString, parseDay, startOfDay } from "./report-period.ts";
 
 /** Value of the country filter for orders without a country. */
@@ -69,9 +73,9 @@ export function isFiltered(filter: OrderFilter) {
   return Object.values(filter).some(Boolean);
 }
 
-/** Paid orders whose confirmation mail never went out. */
+/** Downloadable orders whose confirmation mail never went out. */
 export const unsentMailWhere = {
-  status: "PAID",
+  status: { in: [...downloadStatuses] },
   mailedAt: null,
 } satisfies Prisma.OrderWhereInput;
 
@@ -153,9 +157,9 @@ export function orderIdFromPath(pathname: string) {
 
 /** Why no download links may be created for the order, or null. */
 export function paidBlocker(order: { status: OrderStatus }) {
-  return order.status === "PAID"
+  return hasDownloads(order.status)
     ? null
-    : "Only paid orders have downloads.";
+    : "Only paid or partially refunded orders have downloads.";
 }
 
 export function isAnonymizedAddress(email: string) {

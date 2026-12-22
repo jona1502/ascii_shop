@@ -114,7 +114,7 @@ test("dates are inclusive Berlin days and either end may be open", async () => {
   });
 });
 
-test("mail not sent means downloadable without mailedAt and keeps the status filter", { todo: true }, async () => {
+test("mail not sent means downloadable without mailedAt and keeps the status filter", async () => {
   const { buildOrderWhere } = await load();
   assert.deepEqual(
     buildOrderWhere({ ...none, status: "REFUNDED", mail: "unsent" }),
@@ -176,7 +176,7 @@ test("order id is read from the admin API path", async () => {
   assert.equal(isOrderId("a b"), false);
 });
 
-test("mails and links are only for orders with downloads", { todo: true }, async () => {
+test("mails and links are only for orders with downloads", async () => {
   const { paidBlocker, mailBlocker } = await load();
   const email = "a@example.com";
   assert.equal(paidBlocker({ status: "PARTIALLY_REFUNDED" }), null);

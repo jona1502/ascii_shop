@@ -31,7 +31,7 @@ function replay(rules, events, start = paid) {
 const lost = { disputeId: "du_1", lost: true, amount: 900 };
 const won = { disputeId: "du_1", lost: false, amount: 900 };
 
-test("downloads stay for paid and partially refunded orders only", { todo: true }, async () => {
+test("downloads stay for paid and partially refunded orders only", async () => {
   const { hasDownloads } = await loadStatus();
   for (const status of ["PAID", "PARTIALLY_REFUNDED"])
     assert.equal(hasDownloads(status), true, status);
