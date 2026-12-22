@@ -1,0 +1,131 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
+
+const rules = () => import("../lib/category-rules.ts");
+const todo = { todo: true };
+
+const scene = (slug, category, change = {}) => ({
+  slug,
+  category,
+  available: true,
+  ...change,
+});
+
+test("A category slug is lowercase words joined by - or _", todo, async () => {
+  const { categorySlugError } = await rules();
+  for (const slug of ["nature", "space-2", "night_cities"])
+    assert.equal(categorySlugError(slug), null, slug);
+  for (const slug of [
+    "",
+    "Space",
+    "a b",
+    "a/b",
+    "..",
+    "-a",
+    "a-",
+    "a--b",
+    "ä",
+    "x".repeat(65),
+    undefined,
+    7,
+  ])
+    assert.equal(typeof categorySlugError(slug), "string", String(slug));
+});
+
+test("Every top level path of the shop is a reserved slug", todo, async () => {
+  const { categorySlugError } = await rules();
+  const app = await readdir(new URL("../app/", import.meta.url), {
+    withFileTypes: true,
+  });
+  const routes = app.filter((entry) => entry.isDirectory()).map((e) => e.name);
+  assert.ok(routes.includes("cart"));
+  for (const slug of [...routes, "new", "previews", "backups"])
+    assert.match(categorySlugError(slug) ?? "", /reserved/, slug);
+});
+
+test("Creating needs a slug and a name, the rest has defaults", todo, async () => {
+  const { parseCategoryInput } = await rules();
+  assert.deepEqual(parseCategoryInput({ slug: "space", name: " Space " }, "create"), {
+    ok: true,
+    value: {
+      slug: "space",
+      name: "Space",
+      description: "",
+      hidden: false,
+      coverScene: null,
+    },
+  });
+  const empty = parseCategoryInput({}, "create");
+  assert.equal(empty.ok, false);
+  assert.deepEqual(Object.keys(empty.errors).sort(), ["name", "slug"]);
+});
+
+test("Updating validates only what is sent and never the slug", todo, async () => {
+  const { parseCategoryInput } = await rules();
+  assert.deepEqual(parseCategoryInput({ slug: "other", hidden: true }, "update"), {
+    ok: true,
+    value: { hidden: true },
+  });
+  assert.deepEqual(parseCategoryInput({ coverScene: "" }, "update"), {
+    ok: true,
+    value: { coverScene: null },
+  });
+  for (const body of [
+    { name: "  " },
+    { name: "x".repeat(41) },
+    { description: 3 },
+    { description: "x".repeat(501) },
+    { hidden: "yes" },
+    { coverScene: "../x" },
+  ])
+    assert.equal(parseCategoryInput(body, "update").ok, false, JSON.stringify(body));
+});
+
+test("Only shown categories with a visible scene are listed", todo, async () => {
+  const { isListedCategory } = await rules();
+  assert.equal(isListedCategory({ hidden: false, sceneCount: 1 }), true);
+  assert.equal(isListedCategory({ hidden: false, sceneCount: 0 }), false);
+  assert.equal(isListedCategory({ hidden: true, sceneCount: 3 }), false);
+});
+
+test("The cover is the chosen scene, else the first listed one", todo, async () => {
+  const { coverSceneOf } = await rules();
+  const catalog = [
+    scene("cologne_day", "cities", { variantOf: "cologne" }),
+    scene("aurora", "nature"),
+    scene("cologne", "cities"),
+    scene("nyc", "cities"),
+  ];
+  const cover = (coverScene) =>
+    coverSceneOf({ slug: "cities", coverScene }, catalog);
+  assert.equal(cover("nyc"), "nyc");
+  // A variant has its own preview and can be the cover.
+  assert.equal(cover("cologne_day"), "cologne_day");
+  // Hidden, deleted or moved to another category: fall back.
+  assert.equal(cover("gone"), "cologne");
+  assert.equal(cover("aurora"), "cologne");
+  assert.equal(cover(null), "cologne");
+  assert.equal(coverSceneOf({ slug: "space", coverScene: null }, catalog), undefined);
+});
+
+test("Only a category without scenes can be deleted", todo, async () => {
+  const { categoryDeleteBlocker } = await rules();
+  assert.equal(categoryDeleteBlocker(0), null);
+  assert.match(categoryDeleteBlocker(1), /1 scene\b.*hide/i);
+  assert.match(categoryDeleteBlocker(2), /2 scenes/);
+});
+
+test("The sitemap follows the category list, including new ones", todo, async () => {
+  const { sitemapPaths } = await import("../lib/seo.ts");
+  const catalog = [scene("aurora", "nature"), scene("comet", "space")];
+  assert.deepEqual(sitemapPaths(catalog, ["space", "nature", "empty"]), [
+    "/",
+    "/category/space",
+    "/category/nature",
+    "/product/aurora",
+    "/product/comet",
+    "/install",
+    "/help",
+  ]);
+});
