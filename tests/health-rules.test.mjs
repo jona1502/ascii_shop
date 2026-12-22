@@ -42,7 +42,7 @@ test("configuredVars lists only the names of missing variables", async () => {
   assert.deepEqual(missingVars({ A: "x", B: "" }, ["A", "B", "C"]), ["B", "C"]);
 });
 
-test("the public health reply carries nothing but ok", { todo: true }, async () => {
+test("the public health reply carries nothing but ok", async () => {
   const { healthReply } = await load();
   assert.deepEqual(healthReply({ status: "ok", detail: "secret", ms: 3 }), {
     status: 200,
