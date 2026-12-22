@@ -1,8 +1,8 @@
 import type Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
-import { sendOrderMail } from "@/lib/email";
 import { getProductsAnyStatus } from "@/lib/catalog";
+import { deliverOrderMail } from "@/lib/order-delivery";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
 
@@ -114,22 +114,8 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
   });
 
   if (order.status !== "PAID" || order.mailedAt) return;
-  await prisma.$transaction(
-    async (tx) => {
-      // Stripe can retry while an earlier delivery still has an email in flight.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkout.id}, 0))`;
-      const current = await tx.order.findUniqueOrThrow({
-        where: { id: order.id },
-      });
-      if (current.status !== "PAID" || current.mailedAt) return;
-      await sendOrderMail(order.id);
-      await tx.order.update({
-        where: { id: order.id },
-        data: { mailedAt: new Date() },
-      });
-    },
-    { timeout: 55_000 },
-  );
+  // Throws when the mail could not be sent, so that Stripe retries.
+  await deliverOrderMail(order.id);
 }
 
 export async function POST(request: Request) {
