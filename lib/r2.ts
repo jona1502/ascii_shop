@@ -1,4 +1,5 @@
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import type { Prisma } from "@prisma/client";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
 import { getProductsAnyStatus } from "./catalog";
@@ -91,12 +92,20 @@ function shopLinks(rows: LinkRow[]): SignedLink[] {
   }));
 }
 
+/** Held while the links of an order are created or revoked. */
+export async function lockDownloadLinks(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"download-links:" + orderId}, 0))`;
+}
+
 export async function createSignedLinks(
   orderId: string,
   initial = false,
 ): Promise<SignedLink[]> {
   const links = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"download-links:" + orderId}, 0))`;
+    await lockDownloadLinks(tx, orderId);
     const order = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       include: { items: { orderBy: { id: "asc" } } },

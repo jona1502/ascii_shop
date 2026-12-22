@@ -51,6 +51,7 @@ export function OrderActions({
   mailed,
   mailBlocker,
   linkBlocker,
+  revocableLinks,
   refundedAmount,
   refundable,
   refundBlocker,
@@ -62,6 +63,8 @@ export function OrderActions({
   /** Why the action is not possible, or null. */
   mailBlocker: string | null;
   linkBlocker: string | null;
+  /** Unexpired links that are not revoked yet. */
+  revocableLinks: number;
   refundedAmount: number;
   /** Cents that can still be refunded. */
   refundable: number;
@@ -71,6 +74,7 @@ export function OrderActions({
 }) {
   const { busy, error, setError, notice, run } = useOrderAction(id);
   const [confirming, setConfirming] = useState(false);
+  const [revoking, setRevoking] = useState(false);
   // The refunded amount when the dialog opened, null while it is closed. A
   // retry has to send this, not the value of a page refreshed in between.
   const [refundBase, setRefundBase] = useState<number | null>(null);
@@ -97,6 +101,16 @@ export function OrderActions({
     if (data) setConfirming(false);
   }
 
+  async function revoke() {
+    const data = await run<{ links: number }>(
+      "revoke-links",
+      {},
+      ({ links }) =>
+        links === 1 ? "1 link revoked." : `${links} links revoked.`,
+    );
+    if (data) setRevoking(false);
+  }
+
   async function refund() {
     if (!refundValid) return;
     const data = await run<{ replayed: boolean; status: string | null }>(
@@ -118,7 +132,7 @@ export function OrderActions({
       <h2 id="actions-title" className="text-xl font-semibold">
         Actions
       </h2>
-      {error && !confirming && !refunding && (
+      {error && !confirming && !revoking && !refunding && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
@@ -145,6 +159,16 @@ export function OrderActions({
         </button>
         <button
           className="btn-secondary"
+          disabled={busy || revocableLinks === 0}
+          onClick={() => {
+            setError("");
+            setRevoking(true);
+          }}
+        >
+          Revoke links…
+        </button>
+        <button
+          className="btn-secondary"
           disabled={busy || refundBlocker !== null}
           onClick={() => {
             setError("");
@@ -158,7 +182,7 @@ export function OrderActions({
       <p className="text-sm text-ink-mute">
         {reasons.length > 0
           ? reasons.join(" ")
-          : "Renewing sends no email. Links sent earlier stay valid until they expire."}
+          : "Renewing sends no email. Links sent earlier stay valid until they expire or are revoked."}
       </p>
 
       <ConfirmDialog
@@ -178,6 +202,25 @@ export function OrderActions({
             ? "An email with new download links goes to "
             : "The order confirmation with download links goes to "}
           <span className="break-all font-mono">{email}</span>.
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        title="Revoke download links?"
+        open={revoking}
+        busy={busy}
+        error={error}
+        confirmLabel="Revoke links"
+        onClose={() => {
+          setRevoking(false);
+          setError("");
+        }}
+        onConfirm={revoke}
+      >
+        <p className="text-sm text-ink-mute">
+          All download links of this order stop working, also those in emails
+          already sent. A download that has just started can still finish. You
+          can create new links afterwards.
         </p>
       </ConfirmDialog>
 
