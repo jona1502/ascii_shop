@@ -43,16 +43,16 @@ async function where(rule, env = all) {
   return ruleWhere(rule, now, cleanupConfig(env), env);
 }
 
-test("an expired session or token is deleted, one that ends right now is not", { todo: true }, async () => {
+test("an expired session or token is deleted, one that ends right now is not", async () => {
   for (const rule of ["sessions", "verifications"])
     assert.deepEqual(around(await where(rule, off), "expiresAt", now), olderThan, rule);
 });
 
-test("a rate limit counts as expired from the moment its code resets it", { todo: true }, async () => {
+test("a rate limit counts as expired from the moment its code resets it", async () => {
   assert.deepEqual(around(await where("rateLimits", off), "expiresAt", now), [true, true, false]);
 });
 
-test("download links stay after expiry as long as the download records", { todo: true }, async () => {
+test("download links stay after expiry as long as the download records", async () => {
   const { linkRetentionDays } = await load();
   const { eventRetentionDays } = await import("../lib/download-rules.ts");
   assert.equal(linkRetentionDays, eventRetentionDays);
@@ -62,13 +62,13 @@ test("download links stay after expiry as long as the download records", { todo:
   );
 });
 
-test("download records and page views keep the periods they have today", { todo: true }, async () => {
+test("download records and page views keep the periods they have today", async () => {
   assert.deepEqual(around(await where("downloadEvents", off), "createdAt", ago(180)), olderThan);
   const { retentionCutoff } = await import("../lib/page-view-rules.ts");
   assert.deepEqual(around(await where("pageViews", off), "createdAt", retentionCutoff(now)), olderThan);
 });
 
-test("the salt of today stays, older days go", { todo: true }, async () => {
+test("the salt of today stays, older days go", async () => {
   const { cleanupConfig, ruleWhere } = await load();
   // 23:30 UTC is already the next day in Berlin.
   const lateEvening = new Date("2026-12-22T23:30:00.000Z");
@@ -77,7 +77,7 @@ test("the salt of today stays, older days go", { todo: true }, async () => {
   assert.equal(matches(condition, "day", "2026-12-23"), false);
 });
 
-test("without settings the optional rules are off", { todo: true }, async () => {
+test("without settings the optional rules are off", async () => {
   const { cleanupConfig } = await load();
   for (const env of [off, { CLEANUP_MAIL_LOG_DAYS: "" }]) {
     const config = cleanupConfig(env);
@@ -94,7 +94,7 @@ test("without settings the optional rules are off", { todo: true }, async () => 
     assert.equal(await where(rule, off), null, rule);
 });
 
-test("each optional period is applied to the moment", { todo: true }, async () => {
+test("each optional period is applied to the moment", async () => {
   assert.deepEqual(around(await where("unconfirmedAccounts"), "createdAt", ago(30)), olderThan);
   assert.deepEqual(around(await where("mailLog"), "createdAt", ago(90)), olderThan);
   assert.deepEqual(around(await where("stripeEvents"), "processedAt", ago(60)), olderThan);
@@ -102,7 +102,7 @@ test("each optional period is applied to the moment", { todo: true }, async () =
   assert.deepEqual(around(await where("banReasons"), "createdAt", ago(7)), olderThan);
 });
 
-test("an invalid value switches its rule off and is named", { todo: true }, async () => {
+test("an invalid value switches its rule off and is named", async () => {
   const { cleanupConfig } = await load();
   for (const value of ["0", "-1", "1.5", "30d", "1e3", " 30", "030", "36501", "never"]) {
     const config = cleanupConfig({ ...all, CLEANUP_MAIL_LOG_DAYS: value });
@@ -115,7 +115,7 @@ test("an invalid value switches its rule off and is named", { todo: true }, asyn
   assert.equal(cleanupConfig({ CLEANUP_MAIL_LOG_DAYS: "36500" }).days.mailLog, 36500);
 });
 
-test("processed Stripe events cannot be deleted while Stripe may send them again", { todo: true }, async () => {
+test("processed Stripe events cannot be deleted while Stripe may send them again", async () => {
   const { cleanupConfig, minStripeEventDays } = await load();
   // Retries run for three days, a resend by hand works for 30, and refused
   // events are shown for seven.
@@ -127,14 +127,14 @@ test("processed Stripe events cannot be deleted while Stripe may send them again
   assert.equal(period("31").days.stripeEvents, 31);
 });
 
-test("a misspelled setting is reported", { todo: true }, async () => {
+test("a misspelled setting is reported", async () => {
   const { cleanupConfig } = await load();
   const config = cleanupConfig({ CLEANUP_AUDIT_DAYS: "30" });
   assert.equal(config.days.auditLog, null);
   assert.match(config.problems[0], /CLEANUP_AUDIT_DAYS/);
 });
 
-test("only accounts that never were anything are due", { todo: true }, async () => {
+test("only accounts that never were anything are due", async () => {
   const condition = await where("unconfirmedAccounts", {
     ...all,
     ADMIN_EMAIL: " Admin@Example.com ",
@@ -158,7 +158,7 @@ const models = () =>
       .matchAll(/^model\s+(\w+)\s*\{/gm),
   ].map((match) => match[1]);
 
-test("every model has a retention rule and a reason", { todo: true }, async () => {
+test("every model has a retention rule and a reason", async () => {
   const { modelRetention } = await load();
   assert.deepEqual(
     Object.keys(modelRetention).sort(),
@@ -171,7 +171,7 @@ test("every model has a retention rule and a reason", { todo: true }, async () =
   }
 });
 
-test("orders are kept, and no rule targets a kept model", { todo: true }, async () => {
+test("orders are kept, and no rule targets a kept model", async () => {
   const { modelRetention, cleanupRules } = await load();
   assert.equal(modelRetention.Order.handling, "kept");
   assert.equal(modelRetention.OrderItem.handling, "kept");
