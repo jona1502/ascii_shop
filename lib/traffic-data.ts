@@ -21,7 +21,7 @@ export type Traffic = {
   views: number;
   /** Distinct visitor hashes, which is daily visitors added up. */
   visitors: number;
-  /** Orders in the period, counted like the sales report does. */
+  /** Orders in the period since recording began, counted like the sales report. */
   orders: number;
   days: DayRow[];
   pages: TopPage[];
@@ -89,18 +89,18 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
       LEFT JOIN sold ON sold.slug = viewed.slug
       LEFT JOIN "Product" product ON product."slug" = viewed.slug
       ORDER BY viewed.views DESC, viewed.slug`,
-    prisma.order.count({
-      where: {
-        createdAt: { gte: period.from, lt: period.to },
-        status: { not: "PENDING" },
-      },
-    }),
+    // Orders from before the first recorded view have no visitors to match.
+    prisma.$queryRaw<{ orders: bigint }[]>`
+      SELECT count(*) AS orders
+      FROM "Order"
+      WHERE ${inPeriod} AND "status" <> 'PENDING'
+        AND "createdAt" >= (SELECT min("createdAt") FROM "PageView")`,
   ]);
 
   return {
     views: Number(totals[0].views),
     visitors: Number(totals[0].visitors),
-    orders,
+    orders: Number(orders[0].orders),
     days: days.map((row) => ({
       day: row.day,
       views: Number(row.views),
