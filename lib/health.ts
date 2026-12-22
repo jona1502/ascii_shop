@@ -1,6 +1,12 @@
 import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import Stripe from "stripe";
 import pkg from "../package.json";
+import {
+  assessBackup,
+  backupConfig,
+  type BackupAssessment,
+} from "@/lib/backup-rules";
+import { readBackupStatus } from "@/lib/backup-status";
 import { prisma } from "@/lib/db";
 import { settingsFellBack } from "@/lib/settings";
 import {
@@ -24,7 +30,7 @@ export type Health = {
     error: boolean;
   };
   settingsFallback: boolean;
-  backup: string;
+  backup: BackupAssessment;
   app: { version: string; commit: string };
 };
 
@@ -104,11 +110,21 @@ async function loadWebhook(): Promise<Health["webhook"]> {
   return result.status === "ok" && found ? found : { ...empty, error: true };
 }
 
+async function loadBackup(): Promise<BackupAssessment> {
+  let found: BackupAssessment | undefined;
+  await runCheck(async () => {
+    const status = await readBackupStatus(prisma);
+    found = assessBackup(backupConfig(process.env), status, new Date());
+    return "ok";
+  }, TIMEOUT_MS);
+  return found ?? { level: "failed", detail: "Could not read the status" };
+}
+
 export async function loadHealth(): Promise<Health> {
   const env = process.env;
   const stripeMode = stripeKeyMode(env.STRIPE_SECRET_KEY);
   const controller = new AbortController();
-  const [database, stripe, r2, resend, webhook] = await Promise.all([
+  const [database, stripe, r2, resend, webhook, backup] = await Promise.all([
     runCheck(checkDatabase, TIMEOUT_MS),
     stripeMode === "missing" || stripeMode === "invalid"
       ? Promise.resolve<CheckResult>({
@@ -134,6 +150,7 @@ export async function loadHealth(): Promise<Health> {
       missingVars(env, ["RESEND_API_KEY", "EMAIL_FROM"]),
     ),
     loadWebhook(),
+    loadBackup(),
   ]);
   controller.abort();
   return {
@@ -143,7 +160,7 @@ export async function loadHealth(): Promise<Health> {
     resend,
     webhook,
     settingsFallback: settingsFellBack(),
-    backup: "Not configured (planned for phase 3)",
+    backup,
     app: {
       version: (pkg as { version?: string }).version ?? "unversioned",
       commit: (env.GIT_SHA ?? env.SOURCE_COMMIT ?? "").slice(0, 12) || "unknown",

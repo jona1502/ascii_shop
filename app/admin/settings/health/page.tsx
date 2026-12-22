@@ -49,6 +49,15 @@ function CheckRow({ label, result }: { label: string; result: CheckResult }) {
   );
 }
 
+const backupState = {
+  ok: "ok",
+  pending: "none",
+  off: "error",
+  invalid: "error",
+  failed: "error",
+  stale: "error",
+} as const;
+
 export default async function AdminHealthPage() {
   await requireAdmin();
   const health = await loadHealth();
@@ -87,7 +96,9 @@ export default async function AdminHealthPage() {
             "No events received yet"
           )}
         </Row>
-        <Row label="Last backup">{health.backup}</Row>
+        <Row label="Last backup" status={backupState[health.backup.level]}>
+          {health.backup.detail}
+        </Row>
         <Row label="App">
           Version {health.app.version} · commit {health.app.commit}
         </Row>
