@@ -164,3 +164,16 @@ test("a run that was taken over writes no result", async () => {
   assert.deepEqual(status.run, other);
   assert.equal(status.lastResult, undefined);
 });
+
+test("the operator is mailed at most once a day", { todo: true }, async () => {
+  const { alertMail, alertWindowMs } = await import("../lib/notify-rules.ts");
+  assert.equal(alertWindowMs.cleanup, 24 * HOUR);
+  const mail = alertMail(
+    "cleanup",
+    { cleanup: "Last attempt failed: sessions (P2010)." },
+    "https://shop.example",
+  );
+  assert.match(mail.subject, /cleanup/i);
+  assert.match(mail.lines.join("\n"), /sessions \(P2010\)/);
+  assert.equal(mail.url, "https://shop.example/admin/settings/health");
+});
