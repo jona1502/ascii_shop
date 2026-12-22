@@ -7,6 +7,7 @@ import { alertKey, alertMail } from "../lib/notify-rules.ts";
 import {
   checkDeclaration,
   matchState,
+  maxLengths,
   orderKey,
   parseStatus,
   readValues,
@@ -44,6 +45,18 @@ test("a declaration needs name, order number and email", () => {
   for (const email of ["ada", "a@example.test,b@example.test", "<a@b.test>"])
     assert.deepEqual(errorsFor({ email }), ["email"], email);
   assert.deepEqual(errorsFor({ name: "x".repeat(101) }), ["name"]);
+});
+
+test("a huge value is refused before any pattern runs over it", () => {
+  const huge = `a@${".".repeat(1_000_000)}@`;
+  const started = performance.now();
+  for (const field of Object.keys(maxLengths)) {
+    const values = readValues((name) => (name === field ? huge : good[name]));
+    assert.ok(values[field].length <= maxLengths[field] + 1, field);
+    assert.deepEqual(Object.keys(checkDeclaration(values)), [field]);
+    assert.deepEqual(errorsFor({ [field]: huge }), [field]);
+  }
+  assert.ok(performance.now() - started < 1000);
 });
 
 test("links and web addresses are refused in free text", () => {
