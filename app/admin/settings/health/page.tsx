@@ -120,7 +120,8 @@ export default async function AdminHealthPage() {
           {health.backup.detail}
         </Row>
         <Row label="Data cleanup" status={cleanupState[health.cleanup.level]}>
-          {health.cleanup.detail}
+          {health.cleanup.detail}{" "}
+          <Link href="/admin/settings/cleanup">Preview</Link>
         </Row>
         <Row label="App">
           Version {health.app.version} · commit {health.app.commit}

@@ -20,6 +20,7 @@ type Row = Record<string, unknown>;
 
 type Table = {
   findMany(args: object): Promise<Row[]>;
+  count(args: object): Promise<number>;
   deleteMany(args: object): Promise<{ count: number }>;
 };
 
@@ -28,6 +29,8 @@ type Step = {
   /** The keys that are due after `cursor`, and where to go on, or null. */
   page(cursor: string | null): Promise<{ next: string | null; due: string[] }>;
   remove(keys: string[]): Promise<number>;
+  /** All due rows at once, where the database can count them. */
+  count?(): Promise<number>;
 };
 
 const table = (db: PrismaClient, model: string) =>
@@ -68,6 +71,7 @@ function deleteRows(
   take: number,
 ): Step {
   return {
+    count: () => table(db, model).count({ where }),
     async page(cursor) {
       const { keys, next } = await pageOf(db, model, where, {}, cursor, take);
       return { next, due: keys };
@@ -336,6 +340,19 @@ export type PreviewRow = {
   rows: number | null;
 };
 
+async function countDue(step: Step) {
+  if (step.count) return step.count();
+  let rows = 0;
+  let cursor: string | null = null;
+  do {
+    const { next, due }: Awaited<ReturnType<Step["page"]>> =
+      await step.page(cursor);
+    rows += due.length;
+    cursor = next;
+  } while (cursor !== null);
+  return rows;
+}
+
 /** What a run at `now` would delete. Reads only. */
 export async function previewCleanup(
   db: PrismaClient,
@@ -347,18 +364,9 @@ export async function previewCleanup(
     const setting: CleanupSetting | null =
       "setting" in rule ? rule.setting : null;
     const where = ruleWhere(id, now, config, env);
-    let rows: number | null = null;
-    if (where) {
-      rows = 0;
-      const step = await stepFor(db, id, where, batchSize);
-      let cursor: string | null = null;
-      do {
-        const { next, due }: Awaited<ReturnType<Step["page"]>> =
-          await step.page(cursor);
-        rows += due.length;
-        cursor = next;
-      } while (cursor !== null);
-    }
+    const rows = where
+      ? await countDue(await stepFor(db, id, where, batchSize))
+      : null;
     preview.push({
       id,
       model: rule.model,

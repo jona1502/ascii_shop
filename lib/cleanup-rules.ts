@@ -68,6 +68,21 @@ export function cleanupConfig(env: Env): CleanupConfig {
   return { days, problems };
 }
 
+/**
+ * The environment of a preview: periods from its address replace the set ones,
+ * so that the owner can try one out before setting it.
+ */
+export function previewEnv(
+  env: Env,
+  query: Record<string, string | string[] | undefined>,
+): Env {
+  const tried = Object.values(cleanupSettings).flatMap(({ name }) => {
+    const value = query[name];
+    return typeof value === "string" && value ? [[name, value]] : [];
+  });
+  return { ...env, ...Object.fromEntries(tried) };
+}
+
 const daysBefore = (now: Date, days: number) =>
   new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 

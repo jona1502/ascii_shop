@@ -181,7 +181,7 @@ test("orders are kept, and no rule targets a kept model", async () => {
   }
 });
 
-test("a preview can try periods, and nothing else, from the address", { todo: true }, async () => {
+test("a preview can try periods, and nothing else, from the address", async () => {
   const { previewEnv } = await load();
   const env = { CLEANUP_MAIL_LOG_DAYS: "90", ADMIN_EMAIL: "admin@example.com" };
   assert.deepEqual(
