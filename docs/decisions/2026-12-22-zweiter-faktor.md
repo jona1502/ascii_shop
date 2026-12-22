@@ -20,5 +20,6 @@ Der Admin kann Kundendaten exportieren, anonymisieren und Geld erstatten. Jeder 
 ## Folgen
 
 - Wer das Passwort kennt, kann vor der Einrichtung ein eigenes Gerät registrieren. Deshalb direkt nach dem Deploy und nach jedem Reset einrichten.
-- Wer das Passwort kennt, kann die Anmeldung durch fünf falsche Codes für 15 Minuten sperren.
+- Höchstens 20 falsche Codes je Konto in 24 Stunden, damit auch dauerhaftes Raten nichts bringt.
+- Wer das Passwort kennt, kann die Code-Eingabe durch falsche Codes für 15 Minuten oder einen Tag sperren. Das Reset-Skript hebt die Sperre auf.
 - Neue Backup-Codes gibt es nur durch Reset und neue Einrichtung.

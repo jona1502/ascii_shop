@@ -302,7 +302,9 @@ Ohne zweiten Faktor (TOTP-App) gibt es keinen Zugriff auf `/admin` und `/api/adm
 - Einrichtung: Nach dem ersten Login mit Passwort führt `/admin` zur Seite `/two-factor`. Dort das Passwort eingeben, den QR-Code scannen (oder den Schlüssel abtippen), mit einem Code bestätigen und die zehn Backup-Codes sichern. Sie werden nur einmal angezeigt. Bis zur Bestätigung lehnen alle Admin-Seiten und Admin-APIs ab. Die Einrichtung sollte direkt nach dem Deploy passieren: Bis dahin reicht das Passwort, um ein Gerät zu registrieren.
 - Anmeldung: Nach dem Passwort wird der Code abgefragt, vorher entsteht keine Sitzung. Es gibt keine „vertrauten Geräte“ und keine Codes per Mail oder SMS.
 - Heikle Aktionen (Erstatten, Anonymisieren, DSGVO-Export, CSV-Exporte) verlangen einen Code, der höchstens 15 Minuten alt ist. Neue Routen schalten das mit `adminRoute(handler, { freshCode: true })` ein.
-- Grenzen: Fünf Versuche je Konto in 15 Minuten, unabhängig von der IP-Adresse. Ein App-Code gilt nur einmal. Im `AuditLog` stehen Start und Abschluss der Einrichtung, der erste Fehlversuch und die Sperre je Zeitfenster, jede Nutzung eines Backup-Codes und jeder Reset.
+- Grenzen: Fünf Versuche je Konto in 15 Minuten und 20 falsche Codes in 24 Stunden, unabhängig von der IP-Adresse, für App- und Backup-Codes zusammen. Ein richtiger Code setzt beide Zähler zurück. Ein App-Code gilt nur einmal. Im `AuditLog` stehen Start und Abschluss der Einrichtung, der erste Fehlversuch und die Sperre je Zeitfenster, der Beginn der Tagessperre (`two-factor.blocked-day`), jede Nutzung eines Backup-Codes und jeder Reset.
+- Bricht die Einrichtung mitten in der Bestätigung ab (Serverabsturz), verwirft die nächste Code-Eingabe den unbestätigten Faktor. Danach neu anmelden und neu einrichten.
+- Ändert sich `ADMIN_EMAIL`, verliert das bisherige Admin-Konto den zweiten Faktor und seine Sitzungen. Das gilt auch für einen Tippfehler: Danach muss neu eingerichtet werden.
 - Die Endpunkte des Better-Auth-Plugins (`/api/auth/two-factor/*`) sind abgeschaltet. Der Shop ruft sie serverseitig über `/api/two-factor/*` auf.
 - Ein neues `ADMIN_PASSWORD` und ein Neustart lassen den zweiten Faktor unverändert. Geheimnis und Backup-Codes sind mit `BETTER_AUTH_SECRET` verschlüsselt: Wird dieser Wert getauscht, muss der zweite Faktor zurückgesetzt und neu eingerichtet werden.
 
@@ -313,7 +315,7 @@ cd /home/jona/apps/asciishop
 docker compose exec web node scripts/reset-admin-2fa.mjs
 ```
 
-Lokal heißt der Dienst `app` statt `web`. Das Skript entfernt den zweiten Faktor des Kontos aus `ADMIN_EMAIL`, beendet alle Admin-Sitzungen, hebt eine laufende Sperre auf und schreibt einen Eintrag ins `AuditLog`. Danach sofort anmelden und neu einrichten. Einen Schalter über die Umgebung gibt es bewusst nicht.
+Lokal heißt der Dienst `app` statt `web`. Das Skript entfernt den zweiten Faktor des Kontos aus `ADMIN_EMAIL`, beendet alle Admin-Sitzungen, hebt eine laufende Sperre auf (auch die für 24 Stunden) und schreibt einen Eintrag ins `AuditLog`. Danach sofort anmelden und neu einrichten. Einen Schalter über die Umgebung gibt es bewusst nicht.
 
 ### Bestellungen im Admin
 
