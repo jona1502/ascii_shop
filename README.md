@@ -289,14 +289,45 @@ ascii_shop/
 
 ## Lokale Entwicklung
 
-Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (PostgreSQL) und `app`.
+Voraussetzungen: Git, Node.js 24 mit npm, Docker mit dem Compose-Plugin.
 
-- Alles lokal mit einem Befehl: `npm run dev`. Das Skript `scripts/dev.mjs` startet die Datenbank (`docker compose up -d --wait db`), wendet offene Migrationen an (`prisma migrate deploy`) und startet `next dev` auf Port 3000 (anderer Port: `PORT=3001 npm run dev`). Voraussetzung: Docker und eine `.env.local`. Strg+C beendet Next, die Datenbank läuft weiter.
+```
+git clone https://github.com/jona1502/ascii_shop.git
+cd ascii_shop
+npm ci
+cp .env.example .env.local
+```
+
+In `.env.local` drei Werte setzen, alles andere kann so bleiben:
+
+- `BETTER_AUTH_SECRET`: Ausgabe von `openssl rand -hex 32`
+- `ADMIN_EMAIL`: eine beliebige Adresse, zum Beispiel `admin@example.com`
+- `ADMIN_PASSWORD`: mindestens 12 Zeichen
+
+Dann:
+
+```
+npm run dev
+```
+
+Der Shop läuft auf http://localhost:3000, der Admin nach der Anmeldung unter `/admin`. Das Skript `scripts/dev.mjs` startet die Datenbank (`docker compose up -d --wait db`, Port 55432), wendet offene Migrationen an und startet `next dev`. Beim ersten Start wird der Katalog aus `content/products/` importiert. Strg+C beendet Next, die Datenbank läuft weiter (`docker compose stop db` hält sie an). Ihre Daten liegen in einem Docker-Volume und überstehen einen Neustart.
+
+Was ohne fremde Dienste nicht geht:
+
+| Fehlt | Folge |
+|---|---|
+| Vorschauen | Die Videos fehlen, denn sie liegen nicht im Git. Mit einem Checkout von `ascii_art` neben diesem Repo und `ffmpeg` erzeugt `scripts/sync-assets --local` sie nach `public/previews/` |
+| `STRIPE_SECRET_KEY` (Test-Key) | Der Checkout meldet „Checkout is temporarily unavailable.“ |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Keine Mails. Neue Kundenkonten lassen sich nicht bestätigen. Das Admin-Konto ist schon bestätigt |
+| `R2_`-Werte | Keine Downloads und keine Uploads |
+
+Weitere Befehle:
+
+- Anderer Port: `PORT=3001 npm run dev`. Dann in `.env.local` auch `BETTER_AUTH_URL=http://localhost:3001` setzen, sonst weist der Shop Anmeldung und Änderungen ab.
 - Nur Next ohne Datenbank und Migrationen: `npm run dev:next`.
-- Alles in Docker wie in Produktion: `docker compose up --build`.
-- Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
-
-Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
+- Alles in Docker wie in Produktion: `docker compose up --build` (Port 3000).
+- Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`, das ausgegebene Secret als `STRIPE_WEBHOOK_SECRET` eintragen.
+- Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`.
 
 ## CI, Deploy und Updates
 
