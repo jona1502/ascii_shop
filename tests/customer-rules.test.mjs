@@ -86,7 +86,6 @@ test("total spent is net of refunds and never negative", async () => {
   assert.ok(spentStatuses.includes("PAID"));
   assert.ok(spentStatuses.includes("PARTIALLY_REFUNDED"));
   assert.ok(!spentStatuses.includes("PENDING"));
-  assert.ok(!spentStatuses.includes("REFUNDED"));
 });
 
 const sample = () => ({
@@ -282,3 +281,20 @@ test(
     assert.equal(guardTarget("a", gone, "export"), null);
   },
 );
+
+test("customer totals count the same orders as the reports", async () => {
+  const { spentStatuses } = await load();
+  const { isCounted } = await import("../lib/report.ts");
+  for (const status of [
+    "PENDING",
+    "PAID",
+    "PARTIALLY_REFUNDED",
+    "REFUNDED",
+    "DISPUTED",
+  ])
+    assert.equal(
+      spentStatuses.includes(status),
+      isCounted({ status }),
+      status,
+    );
+});

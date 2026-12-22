@@ -33,7 +33,7 @@ export const POST = adminRoute(async ({ request, audit }) => {
     );
   }
   // The status can change between the check above and the delivery.
-  if (mail === "unpaid") return orderError("The order is not paid.", 409);
+  if (mail === "unpaid") return orderError("The order has no downloads.", 409);
 
   await audit({
     action: "order.resend_mail",
