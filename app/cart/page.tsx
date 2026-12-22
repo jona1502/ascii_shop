@@ -49,6 +49,7 @@ export default async function CartPage() {
         <CartControls
           items={items}
           signedIn={Boolean(session)}
+          countCampaign={settings.campaignPurchases}
           checkoutClosed={checkoutClosed ? checkoutClosedMessage : undefined}
           total={formatPrice.format(
             items.reduce((sum, item) => sum + item.subtotal, 0) / 100,

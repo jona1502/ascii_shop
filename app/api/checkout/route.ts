@@ -7,6 +7,7 @@ import {
   resolveCartEntries,
 } from "@/lib/cart";
 import { consentProblem, consentText } from "@/lib/consent";
+import { checkoutCampaign } from "@/lib/page-view-rules";
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
@@ -14,7 +15,8 @@ import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 export async function POST(request: Request) {
   if (!isShopOrigin(request))
     return Response.json({ error: "Invalid origin." }, { status: 403 });
-  if (!checkoutOpen(await loadSettings()))
+  const settings = await loadSettings();
+  if (!checkoutOpen(settings))
     return Response.json({ error: checkoutClosedMessage }, { status: 503 });
   const body: unknown = await request.json().catch(() => null);
   const problem = consentProblem(body);
@@ -43,6 +45,13 @@ export async function POST(request: Request) {
     consent_at: new Date().toISOString(),
     consent_text: consentText,
   };
+  // Only the campaign name, and only while the owner has counting switched on.
+  const channel = checkoutCampaign(
+    settings.campaignPurchases,
+    request.headers,
+    body,
+  );
+  if (channel) metadata.channel = channel;
   if (account?.user.emailVerified) metadata.user_id = account.user.id;
   for (const [index, { entry, plan }] of items.entries()) {
     metadata[`item_${index}`] = JSON.stringify([

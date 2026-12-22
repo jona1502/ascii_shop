@@ -1,5 +1,6 @@
 import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
+import { countCampaignPurchase } from "@/lib/campaign-purchases";
 import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { deliverOrderMail } from "@/lib/order-delivery";
@@ -68,6 +69,8 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
   const products = await getProductsAnyStatus(
     purchase.items.map((item) => item.scene),
   );
+  // Replays find the order and must not count it again.
+  let created = false;
   const order = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkout.id}, 0))`;
     const existing = await tx.order.findUnique({
@@ -117,8 +120,11 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
         },
       });
     }
+    created = true;
     return saved;
   });
+  if (created)
+    await countCampaignPurchase(checkout.metadata?.channel, checkout.id);
   notifyNewOrder(order.id);
 
   // A replay must not mail an order that was refunded or disputed since.
