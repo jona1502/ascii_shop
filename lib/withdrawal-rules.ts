@@ -127,6 +127,12 @@ const DAY = 24 * HOUR;
 export const limitPrefix = "withdraw:";
 
 /**
+ * The same declaration again within this time is the same one: a double click
+ * or a reloaded result page.
+ */
+export const repeatWindowMs = 10 * 60 * 1000;
+
+/**
  * Stored declarations. `total` bounds the table against senders with many
  * addresses. All three count the same, whether an order exists or not.
  */

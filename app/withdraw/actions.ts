@@ -46,18 +46,21 @@ export async function withdraw(
       return { step: "confirm", values, problem: "failed" };
     const stored = await storeDeclaration(values, clientIp(request));
     if (!stored) return { step: "confirm", values, problem: "limit" };
-    after(() =>
-      followUpDeclaration(stored).catch((error) => {
-        console.error("[withdrawal] follow-up failed", {
-          id: stored.id,
-          error: error instanceof Error ? error.name : "Unknown error",
-        });
-      }),
-    );
+    const { withdrawal, repeat } = stored;
+    // A repeat was already followed up.
+    if (!repeat)
+      after(() =>
+        followUpDeclaration(withdrawal).catch((error) => {
+          console.error("[withdrawal] follow-up failed", {
+            id: withdrawal.id,
+            error: error instanceof Error ? error.name : "Unknown error",
+          });
+        }),
+      );
     return {
       step: "done",
       values,
-      receivedAt: receiptTime(stored.createdAt),
+      receivedAt: receiptTime(withdrawal.createdAt),
     };
   } catch (error) {
     // Only the error type: messages of database errors can quote the data.

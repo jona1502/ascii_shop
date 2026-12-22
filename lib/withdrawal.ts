@@ -1,6 +1,7 @@
 // Server only: stores withdrawal declarations and sends their confirmation.
 // Nothing here refunds anything.
 import { createHmac } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { sendWithdrawalMail } from "./email";
 import { notifyOperator } from "./notify";
@@ -9,6 +10,7 @@ import {
   limitPrefix,
   matchState,
   orderKey,
+  repeatWindowMs,
   storeLimits,
   strangerMailLimits,
   type Declaration,
@@ -29,10 +31,11 @@ function bucket(kind: string, value = "") {
 async function consume(
   key: string,
   { limit, windowMs }: { limit: number; windowMs: number },
+  db: Prisma.TransactionClient = prisma,
 ) {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + windowMs);
-  const rows = await prisma.$queryRaw<unknown[]>`
+  const rows = await db.$queryRaw<unknown[]>`
     INSERT INTO "RateLimit" ("key", "count", "expiresAt")
     VALUES (${key}, 1, ${expiresAt})
     ON CONFLICT ("key") DO UPDATE SET
@@ -44,29 +47,51 @@ async function consume(
 }
 
 /**
- * Stores a checked declaration, or returns null when a limit is reached. It
- * never reads orders: the answer is the same whether the order exists or not.
+ * Stores a checked declaration, or returns null when a limit is reached. An
+ * identical one of the last minutes is returned as `repeat` instead: nothing is
+ * stored, counted or to be mailed again. It never reads orders: the answer is
+ * the same whether the order exists or not.
  */
 export async function storeDeclaration(
   declaration: Declaration,
   ip: string | null,
 ) {
-  const key = orderKey(declaration.orderNumber);
-  // In this order: one busy network must not use up the shared limit.
-  const allowed =
-    (await consume(
-      bucket("network", ip ? networkOf(ip) : "unknown"),
-      storeLimits.network,
-    )) &&
-    (await consume(bucket("order", key), storeLimits.order)) &&
-    (await consume(bucket("total"), storeLimits.total));
-  if (!allowed) return null;
-  return prisma.withdrawal.create({
-    data: { ...declaration, orderKey: key },
+  const { name, orderNumber, email, items } = declaration;
+  const key = orderKey(orderNumber);
+  const same = bucket("same", JSON.stringify([name, orderNumber, email, items]));
+  return prisma.$transaction(async (tx) => {
+    // Identical ones take turns, so parallel requests store one row.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${same}, 0))`;
+    const first = await tx.withdrawal.findFirst({
+      where: {
+        name,
+        orderNumber,
+        email,
+        items,
+        orderKey: key,
+        createdAt: { gt: new Date(Date.now() - repeatWindowMs) },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (first) return { withdrawal: first, repeat: true };
+    // In this order: one busy network must not use up the shared limit.
+    const allowed =
+      (await consume(
+        bucket("network", ip ? networkOf(ip) : "unknown"),
+        storeLimits.network,
+        tx,
+      )) &&
+      (await consume(bucket("order", key), storeLimits.order, tx)) &&
+      (await consume(bucket("total"), storeLimits.total, tx));
+    if (!allowed) return null;
+    const withdrawal = await tx.withdrawal.create({
+      data: { ...declaration, orderKey: key },
+    });
+    return { withdrawal, repeat: false };
   });
 }
 
-type Stored = NonNullable<Awaited<ReturnType<typeof storeDeclaration>>>;
+type Stored = Prisma.WithdrawalGetPayload<object>;
 
 export function orderOf({ orderKey }: { orderKey: string }) {
   return prisma.order.findUnique({
