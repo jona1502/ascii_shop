@@ -34,7 +34,12 @@ function updateOrder(
 ) {
   return prisma.$transaction(async (tx) => {
     // Two events of one order must not both read the old amounts.
-    await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "paymentIntentId" = ${paymentIntentId} FOR UPDATE`;
+    const locked = await tx.$queryRaw<
+      unknown[]
+    >`SELECT 1 FROM "Order" WHERE "paymentIntentId" = ${paymentIntentId} FOR UPDATE`;
+    // The order can be committed right after this query. Reading it then would
+    // write without the lock, so it counts as not stored yet.
+    if (!locked.length) return false;
     const order = await tx.order.findUnique({
       where: { paymentIntentId },
       select: {
