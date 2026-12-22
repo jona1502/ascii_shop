@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const load = () => import("../lib/campaign-rules.ts");
 
-test("only the fixed campaign names count", { todo: true }, async () => {
+test("only the fixed campaign names count", async () => {
   const { campaigns, campaignName } = await load();
   assert.deepEqual([...campaigns], ["tiktok", "instagram", "youtube", "pinterest", "newsletter"]);
   for (const name of campaigns) assert.equal(campaignName(name), name);
@@ -23,7 +23,7 @@ test("only the fixed campaign names count", { todo: true }, async () => {
   }
 });
 
-test("only ?from= is read from the address", { todo: true }, async () => {
+test("only ?from= is read from the address", async () => {
   const { campaignFromSearch } = await load();
   assert.equal(campaignFromSearch("?from=tiktok"), "tiktok");
   assert.equal(campaignFromSearch("?variant=day&from=youtube&fbclid=abc"), "youtube");
@@ -32,8 +32,8 @@ test("only ?from= is read from the address", { todo: true }, async () => {
   assert.equal(campaignFromSearch(""), null);
 });
 
-test("the checkout takes a name only when switched on and not opted out", { todo: true }, async () => {
-  const { checkoutCampaign } = await load();
+test("the checkout takes a name only when switched on and not opted out", async () => {
+  const { checkoutCampaign } = await import("../lib/page-view-rules.ts");
   const body = { channel: "tiktok" };
   assert.equal(checkoutCampaign(true, new Headers(), body), "tiktok");
   assert.equal(checkoutCampaign(false, new Headers(), body), null);
