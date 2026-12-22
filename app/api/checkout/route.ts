@@ -63,6 +63,9 @@ export async function POST(request: Request) {
   const create = (allowed: string[]) =>
     getStripe().checkout.sessions.create({
       mode: "payment",
+      // Stripe's default for one-time payments, pinned because it decides the
+      // wording of the button that binds the customer.
+      submit_type: "pay",
       allowed_payment_method_types: allowed,
       automatic_tax: { enabled: true },
       billing_address_collection: "required",
