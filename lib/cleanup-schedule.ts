@@ -10,6 +10,8 @@ export const CLEANUP_STATUS_KEY = "cleanupStatus";
 export const leaseMs = 5 * 60 * 1000;
 export const retryMs = 60 * 60 * 1000;
 export const cleanupStaleMs = 48 * 60 * 60 * 1000;
+/** How far the clock of `web` may differ from the one of the database. */
+export const maxClockSkewMs = 5 * 60 * 1000;
 
 export type CleanupStatus = {
   /** First time the job looked. */

@@ -195,7 +195,7 @@ test("a lease or a failure from the future does not block the runs", async () =>
   assert.equal(runDue(failed(-retryMs), now), true);
 });
 
-test("a clock that differs from the database deletes nothing", { todo: true }, async () => {
+test("a clock that differs from the database deletes nothing", async () => {
   const { maxClockSkewMs } = await load();
   const { readCleanupStatus } = await daily();
   assert.equal(maxClockSkewMs, 5 * MINUTE);

@@ -343,6 +343,7 @@ Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird 
 - `web` sieht 15 Sekunden nach dem Start und dann alle 5 Minuten nach. Fällig ist ein Lauf pro Kalendertag in Europe/Berlin, also in der Regel kurz nach Mitternacht. Nach einer Ausfallzeit wird er einmal nachgeholt.
 - Auch mehrere Prozesse ergeben nur einen Lauf: Der Tag wird in der Tabelle `Setting` belegt.
 - Stirbt der Prozess mittendrin, übernimmt ein anderer, sobald der alte 5 Minuten nichts gemeldet hat. Doppelt Löschen ist unmöglich, es wird nur gelöscht, was noch fällig ist.
+- Vor dem Löschen vergleicht `web` die eigene Uhr mit der Uhr der Datenbank. Weichen sie um mehr als 5 Minuten ab, wird nichts gelöscht, und der Lauf gilt als fehlgeschlagen.
 - Schlägt eine Tabelle fehl, laufen die anderen weiter. Der Lauf gilt als fehlgeschlagen und wird nach einer Stunde wiederholt.
 - Gelöscht wird in Blöcken zu 1000 Zeilen mit kurzen Pausen. Im Log stehen nur Anzahlen.
 
@@ -378,6 +379,8 @@ Ein ungültiger Wert oder ein unbekannter Name mit `CLEANUP_` löscht für diese
 1. Die Zeile „Data cleanup“ nennt Regel und Fehlercode, zum Beispiel `sessions (P2010)`.
 2. `docker compose logs --tail=200 web` und nach `[cleanup]` suchen. Ist die Datenbank nicht erreichbar, steht dort `could not run`, eine Mail kommt dann nicht.
 3. Nach der Behebung läuft er von selbst, spätestens nach einer Stunde.
+
+Bei `clock (CLOCK_SKEW)` geht eine der beiden Uhren falsch. Auf dem Server mit `timedatectl` prüfen, ob die Zeit synchronisiert ist.
 
 ## Störungen
 

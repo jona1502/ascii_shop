@@ -6,11 +6,12 @@ import { cleanupConfig } from "./cleanup-rules.ts";
 import {
   CLEANUP_STATUS_KEY as key,
   finishRun,
+  maxClockSkewMs,
   parseCleanupStatus,
   runDue,
   type CleanupStatus,
 } from "./cleanup-schedule.ts";
-import { runCleanup, type CleanupResult } from "./cleanup.ts";
+import { runCleanup } from "./cleanup.ts";
 
 export async function readCleanupStatus(db: Pick<PrismaClient, "setting">) {
   const row = await db.setting.findUnique({ where: { key } });
@@ -39,6 +40,15 @@ function changeStatus(
   });
 }
 
+/** What a run reports. "clock" in `failed` is not a rule. */
+type DailyResult = Parameters<typeof finishRun>[2] & { stopped: boolean };
+
+/** A clock that is ahead would delete what is not due yet. */
+async function clockSkewed(db: PrismaClient, now: Date) {
+  const [row] = await db.$queryRaw<{ now: Date }[]>`SELECT now() AS now`;
+  return Math.abs(now.getTime() - row.now.getTime()) > maxClockSkewMs;
+}
+
 /**
  * Runs the cleanup if it is due, else returns null. A process that dies keeps
  * the day claimed until its lease ends; the next one then starts over, which
@@ -57,7 +67,7 @@ export async function runDailyCleanup(
     batchSize?: number;
     pauseMs?: number;
   },
-): Promise<CleanupResult | null> {
+): Promise<DailyResult | null> {
   const now = clock();
   // Cheap look first: most of the time there is nothing to do.
   if (!runDue(await readCleanupStatus(db), now)) return null;
@@ -73,22 +83,28 @@ export async function runDailyCleanup(
   });
   if (!claimed) return null;
 
-  const result = await runCleanup(db, {
-    now,
-    config: cleanupConfig(env),
-    env,
-    batchSize,
-    pauseMs,
-    onBatch: () =>
-      changeStatus(db, (status) =>
-        status?.run?.id === id
-          ? {
-              ...status,
-              run: { ...status.run, aliveAt: clock().toISOString() },
-            }
-          : null,
-      ),
-  });
+  const result: DailyResult = (await clockSkewed(db, now))
+    ? {
+        deleted: {},
+        failed: [{ rule: "clock", error: "CLOCK_SKEW" }],
+        stopped: false,
+      }
+    : await runCleanup(db, {
+        now,
+        config: cleanupConfig(env),
+        env,
+        batchSize,
+        pauseMs,
+        onBatch: () =>
+          changeStatus(db, (status) =>
+            status?.run?.id === id
+              ? {
+                  ...status,
+                  run: { ...status.run, aliveAt: clock().toISOString() },
+                }
+              : null,
+          ),
+      });
   if (!result.stopped)
     await changeStatus(db, (status) =>
       status?.run?.id === id ? finishRun(status, clock(), result) : null,
