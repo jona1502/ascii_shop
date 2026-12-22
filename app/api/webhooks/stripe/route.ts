@@ -7,6 +7,7 @@ import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
 import { hasDownloads } from "@/lib/order-status";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
+import { notifyOperator } from "@/lib/notify";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -182,6 +183,7 @@ export async function POST(request: Request) {
       stripeEventId: event.id,
       error: error instanceof Error ? error.message : "Unknown error",
     });
+    notifyOperator("webhook", { stripeEventId: event.id });
     return new Response("Event could not be processed.", {
       status: 500,
     });

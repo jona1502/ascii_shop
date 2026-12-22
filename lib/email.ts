@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
-import { AuthEmail, OrderEmail } from "@/emails/templates";
+import { AuthEmail, OperatorEmail, OrderEmail } from "@/emails/templates";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -9,6 +9,8 @@ import {
   mailLogError,
   orderMailKind,
 } from "./email-log-rules";
+import { notifyOperator } from "./notify";
+import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
 
 async function send(
@@ -74,9 +76,24 @@ async function logged(
       status: "failed",
       error: mailLogError(error),
     });
+    if (entry.orderId)
+      notifyOperator("order-mail", { orderId: entry.orderId });
     throw error;
   }
   await writeMailLog({ ...entry, status: "sent", providerId });
+}
+
+/** Not written to the mail log, which holds the mails to customers. */
+export async function sendOperatorMail(to: string, mail: OperatorMail) {
+  await send(
+    to,
+    mail.subject,
+    createElement(OperatorEmail, {
+      title: mail.subject,
+      lines: mail.lines,
+      url: mail.url,
+    }),
+  );
 }
 
 const authTitles: Record<AuthMailKind, string> = {

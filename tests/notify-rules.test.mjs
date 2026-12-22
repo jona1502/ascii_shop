@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 
 const load = () => import("../lib/notify-rules.ts");
 
-test("alerts go to OPERATOR_EMAIL, else to ADMIN_EMAIL", { todo: true }, async () => {
+test("alerts go to OPERATOR_EMAIL, else to ADMIN_EMAIL", async () => {
   const { operatorAddress } = await load();
   assert.equal(operatorAddress({ OPERATOR_EMAIL: "ops@example.com", ADMIN_EMAIL: "a@example.com" }), "ops@example.com");
   assert.equal(operatorAddress({ OPERATOR_EMAIL: " ", ADMIN_EMAIL: " a@example.com " }), "a@example.com");
   assert.equal(operatorAddress({}), null);
 });
 
-test("an alert carries ids and a link, nothing else it was given", { todo: true }, async () => {
+test("an alert carries ids and a link, nothing else it was given", async () => {
   const { alertMail } = await load();
   const mail = alertMail(
     "order-mail",
@@ -27,20 +27,20 @@ test("an alert carries ids and a link, nothing else it was given", { todo: true 
   assert.equal(webhook.url, undefined);
 });
 
-test("failures are throttled per hour, the lasting backup state per day", { todo: true }, async () => {
+test("failures are throttled per hour, the lasting backup state per day", async () => {
   const { alertWindowMs } = await load();
   assert.equal(alertWindowMs.webhook, 60 * 60 * 1000);
   assert.equal(alertWindowMs["order-mail"], 60 * 60 * 1000);
   assert.equal(alertWindowMs.backup, 24 * 60 * 60 * 1000);
 });
 
-test("only a broken backup alerts", { todo: true }, async () => {
+test("only a broken backup alerts", async () => {
   const { backupNeedsAlert } = await load();
   for (const level of ["failed", "stale", "invalid"]) assert.equal(backupNeedsAlert(level), true, level);
   for (const level of ["off", "pending", "ok"]) assert.equal(backupNeedsAlert(level), false, level);
 });
 
-test("the new order mail names the order only", { todo: true }, async () => {
+test("the new order mail names the order only", async () => {
   const { newOrderMail } = await load();
   const mail = newOrderMail("order123", "https://shop.example/");
   assert.match(mail.subject, /new order/i);
