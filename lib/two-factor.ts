@@ -122,6 +122,26 @@ export async function claimCode(userId: string, code: string) {
   };
 }
 
+/**
+ * The plugin enables the account before it marks the factor as confirmed. A
+ * server that stops in between leaves a sign-in that no code can finish. Such a
+ * factor is dropped, so the setup starts over. A confirmed one never matches.
+ */
+export async function discardUnconfirmedFactor(userId: string) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.twoFactor.deleteMany({
+      where: { userId, verified: false, user: { twoFactorEnabled: true } },
+    });
+    if (count) {
+      await tx.user.update({
+        where: { id: userId },
+        data: { twoFactorEnabled: false },
+      });
+    }
+    return count > 0;
+  });
+}
+
 export async function auditTwoFactor(
   request: Request,
   user: { id: string; email: string },

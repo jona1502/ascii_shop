@@ -5,6 +5,7 @@ import {
   auditTwoFactor,
   claimCode,
   clearCodeAttempts,
+  discardUnconfirmedFactor,
   fail,
   pendingSignInUser,
   takeCodeAttempt,
@@ -53,6 +54,15 @@ export const POST = twoFactorRoute(async (request, body) => {
   if (session && !isAdmin(session.user)) return fail("Not found.", 404);
   const user = session?.user ?? (await pendingSignInUser(request.headers));
   if (!user) return fail(EXPIRED, 401);
+  if (await discardUnconfirmedFactor(user.id)) {
+    await auditTwoFactor(request, user, "setup-discarded");
+    return fail(
+      session
+        ? "The setup was not finished. Reload the page to start it again."
+        : "The setup was not finished. Sign in again to set it up.",
+      409,
+    );
+  }
   const setup = Boolean(session && !session.user.twoFactorEnabled);
   if (setup && method !== "totp") {
     return fail("Confirm the setup with a code from your app.", 400);
