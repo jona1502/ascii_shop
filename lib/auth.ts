@@ -57,6 +57,13 @@ function configureAuth() {
         enabled: true,
         sendDeleteAccountVerification: ({ user, url }) =>
           sendAuthMail(user.email, url, "delete", user.id),
+        // Without the account nobody could find or anonymize these rows. Mails
+        // about orders stay with the order.
+        afterDelete: async (user) => {
+          await prisma.emailLog.deleteMany({
+            where: { userId: user.id, orderId: null },
+          });
+        },
       },
     },
   });
