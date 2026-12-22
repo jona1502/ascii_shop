@@ -4,6 +4,9 @@ import { getCart, resolveCartEntries } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { CartControls } from "./cart-controls";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { title: "Cart", robots: noindex };
 
 const formatPrice = new Intl.NumberFormat("en-US", {
   style: "currency",

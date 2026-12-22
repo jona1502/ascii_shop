@@ -1,5 +1,18 @@
 import { AuthShell } from "@/components/auth-shell";
 import { AuthForm } from "@/app/sign-in/auth-form";
+import { noindex } from "@/lib/seo";
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
+  const { token } = await searchParams;
+  return {
+    title: token ? "Reset password" : "Forgot password",
+    robots: noindex,
+  };
+}
 
 export default async function ResetPasswordPage({
   searchParams,

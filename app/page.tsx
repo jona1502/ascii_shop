@@ -5,7 +5,10 @@ import { getPreviewSources } from "@/components/preview-source";
 import { ProductCard } from "@/components/product-card";
 import { getCatalog } from "@/lib/catalog";
 import { homeSelection } from "@/lib/catalog-home";
+import { pageMetadata } from "@/lib/seo";
 import { categories, type Category, type Product } from "@/lib/types";
+
+export const metadata = pageMetadata({ path: "/" });
 
 const categoryScenes = {
   nature: "aurora",

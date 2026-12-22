@@ -3,6 +3,9 @@ import { Toast } from "@/components/toast";
 import { AuthForm } from "./auth-form";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { title: "Sign in", robots: noindex };
 
 export default async function SignInPage({
   searchParams,

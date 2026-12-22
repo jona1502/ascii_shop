@@ -1,4 +1,9 @@
-export const metadata = { title: "Imprint" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  path: "/imprint",
+  title: "Imprint",
+});
 
 export default function LegalPage() {
   return (

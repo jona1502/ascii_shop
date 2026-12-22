@@ -16,3 +16,6 @@ coverage/
 *.avif
 *.dump
 /public/previews/
+# Icons are part of the code, unlike the rendered media.
+!/app/apple-icon.png
+!/public/og-default.png

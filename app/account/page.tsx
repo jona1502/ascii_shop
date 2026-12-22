@@ -6,6 +6,9 @@ import { statusLabels } from "@/lib/order-status";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { title: "Account", robots: noindex };
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
