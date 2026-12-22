@@ -312,6 +312,8 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 | Storage (R2) | Privater Bucket nicht erreichbar oder Variable fehlt | [R2](#r2-ausfall) |
 | Email (Resend) | Nur ob `RESEND_API_KEY` und `EMAIL_FROM` gesetzt sind. Ein OK sagt nichts über die Zustellung | [Mail](#mail-resend) |
 | Settings | Einstellungen nicht lesbar, es gelten die Standardwerte (Shop offen, Checkout an) | [Datenbank](#datenbank) |
+| Seller details | Name, Anschrift oder Kontakt des Verkäufers fehlen, Mail und Impressum zeigen sie nicht | [Verkäufer und Rechtstexte](#verkäufer-und-rechtstexte) |
+| Legal texts in mail | `ORDER_MAIL_LEGAL_TEXTS=true`, aber AGB oder Widerrufsbelehrung fehlen. Aus ist kein Problem | [Verkäufer und Rechtstexte](#verkäufer-und-rechtstexte) |
 | Last webhook | Letztes Stripe-Ereignis mit Empfangs- und Verarbeitungszeit. „processed never“ heißt: noch nicht verarbeitet | Log von `web`, Zustellungen im Stripe-Dashboard |
 | Refused webhook | Ein Ereignis der letzten sieben Tage passte nicht zum Modus und wurde nicht angewendet. Erscheint nur dann | README, [Webhook und Modus](../README.md#webhook-und-modus) |
 | Last backup | Aus, unvollständig eingerichtet, fehlgeschlagen oder älter als 48 Stunden | `docker compose logs backup`, [Backup von Hand](#backups) |
@@ -459,6 +461,12 @@ Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
 Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. Die beiden Ereignisse bleiben abonniert, sonst gehen offene Zahlungen verloren.
 
 Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
+
+## Verkäufer und Rechtstexte
+
+**Verkäuferangaben** stehen in der `.env` und haben keinen Standardwert: `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_CONTACT` und freiwillig `SELLER_TAX_NOTE` (eine Zeile unter der Summe der Mail, Wortlaut mit dem Steuerberater klären). `|` trennt Zeilen, zum Beispiel `SELLER_ADDRESS=Straße 1|PLZ Ort|Land`, mit den eigenen Daten. Erst wenn Name, Anschrift und Kontakt gesetzt sind, erscheinen sie in der Bestellmail und auf `/imprint`. Danach `docker compose up -d --wait web` und die Health-Seite sowie `/imprint` prüfen.
+
+**Rechtstexte** (nur vom Anwalt freigegebene) kommen als `terms` und `withdrawal` in `content/legal.ts`, mit `version` und Abschnitten. Nach dem Ausspielen zeigen `/terms` und `/withdrawal` sie statt des Platzhalters. Sollen sie auch in der Bestellbestätigung stehen, `ORDER_MAIL_LEGAL_TEXTS=true` setzen, den Container neu anlegen und mit einer Testbestellung die Mail ansehen. Datenschutz und Impressumstext pflegt man weiter in den Seiten. Grenzen: [Bestellbutton, Rechtstexte und Verkäuferangaben](decisions/2026-12-22-bestellbutton-und-rechtstexte.md).
 
 ## Offene Punkte
 

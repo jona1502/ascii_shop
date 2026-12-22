@@ -486,6 +486,11 @@ R2_PUBLIC_URL=
 RESEND_API_KEY=
 EMAIL_FROM=
 SUPPORT_EMAIL=
+SELLER_NAME=
+SELLER_ADDRESS=
+SELLER_CONTACT=
+SELLER_TAX_NOTE=
+ORDER_MAIL_LEGAL_TEXTS=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
 OPERATOR_EMAIL=
@@ -499,6 +504,8 @@ POSTGRES_PASSWORD=
 `BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
+
+Die `SELLER_…`-Variablen und `ORDER_MAIL_LEGAL_TEXTS` sind ab Werk leer, siehe [Verkäufer und Rechtstexte](docs/betrieb.md#verkäufer-und-rechtstexte).
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 

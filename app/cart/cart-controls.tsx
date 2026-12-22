@@ -16,6 +16,12 @@ type Item = CartEntry & {
   owned: boolean;
 };
 
+const legalLinks = [
+  ["/terms", "Terms and Conditions"],
+  ["/privacy", "Privacy Policy"],
+  ["/withdrawal", "Right of withdrawal"],
+];
+
 async function request(path: string, method: string, payload: object) {
   const response = await fetch(path, {
     method,
@@ -172,12 +178,18 @@ export function CartControls({
           />
           <span>{consentText}</span>
         </label>
-        <Link
-          href="/withdrawal"
-          className="inline-block min-h-6 w-fit text-sm text-ink underline underline-offset-4"
-        >
-          Right of withdrawal
-        </Link>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {legalLinks.map(([href, label]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="inline-block min-h-6 text-ink underline underline-offset-4"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
         {checkoutError && (
           <p role="alert" className="text-sm text-danger">
             {checkoutError}
