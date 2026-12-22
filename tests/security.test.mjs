@@ -33,7 +33,7 @@ async function signIns(headersOf) {
   return statuses;
 }
 
-test("visitors behind Cloudflare have separate sign-in limits", { todo: true }, async () => {
+test("visitors behind Cloudflare have separate sign-in limits", async () => {
   const statuses = await signIns((i) => ({
     "cf-connecting-ip": `198.51.100.${i + 1}`,
     "x-forwarded-for": `198.51.100.${i + 1}, 172.68.1.1`,
@@ -41,7 +41,7 @@ test("visitors behind Cloudflare have separate sign-in limits", { todo: true }, 
   assert.ok(!statuses.includes(429), String(statuses));
 });
 
-test("a changing X-Forwarded-For does not evade the sign-in limit", { todo: true }, async () => {
+test("a changing X-Forwarded-For does not evade the sign-in limit", async () => {
   const statuses = await signIns((i) => ({
     "cf-connecting-ip": "198.51.100.50",
     "x-forwarded-for": `203.0.113.${i + 1}`,
@@ -49,7 +49,7 @@ test("a changing X-Forwarded-For does not evade the sign-in limit", { todo: true
   assert.deepEqual(statuses.slice(3), [429, 429]);
 });
 
-test("without a Cloudflare address X-Forwarded-For is not trusted", { todo: true }, async () => {
+test("without a Cloudflare address X-Forwarded-For is not trusted", async () => {
   const statuses = await signIns((i) => ({
     "x-forwarded-for": `203.0.113.${i + 1}`,
   }));
