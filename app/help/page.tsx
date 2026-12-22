@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ResendForm } from "@/app/checkout/success/resend-form";
+import { stepText } from "@/lib/discount-rules";
 import { pageMetadata } from "@/lib/seo";
+import { getSettings } from "@/lib/settings";
 import { supportEmail } from "@/lib/support";
 
 export const metadata = pageMetadata({
@@ -25,7 +27,8 @@ function Answer({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const { quantityDiscounts, promotionCodes } = await getSettings();
   const support = supportEmail(process.env.SUPPORT_EMAIL);
   return (
     <main className="wrap max-w-3xl space-y-10 py-16">
@@ -75,6 +78,21 @@ export default function HelpPage() {
         <Answer title="How can I pay?">
           <p>By card. The payment is handled by Stripe.</p>
         </Answer>
+        {quantityDiscounts.length > 0 && (
+          <Answer title="Is there a quantity discount?">
+            <p>
+              Yes, on every scene of one order:{" "}
+              {quantityDiscounts.map(stepText).join(", ")}. The day and the
+              night version of a motif count as two scenes. Scenes from earlier
+              orders do not count. The cart shows the discount before you pay.
+            </p>
+          </Answer>
+        )}
+        {promotionCodes && (
+          <Answer title="Where do I enter a discount code?">
+            <p>On the Stripe payment page, after you check out in the cart.</p>
+          </Answer>
+        )}
         <Answer title="Which file fits my screen?">
           <p>
             Videos come in 1920x1080, 2560x1440 and 3840x2160, plus a square

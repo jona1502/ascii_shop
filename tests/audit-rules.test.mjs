@@ -215,3 +215,14 @@ test("the preview of a long value shows where it differs", async () => {
   // One value continues where the other stops.
   assert.ok(preview(`${long}MORE`, long).endsWith("aMORE"));
 });
+
+test("discount steps are put into words", async () => {
+  const { describeChanges } = await import("../lib/audit-rules.ts");
+  const { rows } = describeChanges(
+    "settings.update",
+    { quantityDiscounts: [] },
+    { quantityDiscounts: [{ quantity: 3, percent: 15 }] },
+  );
+  assert.equal(rows[0].before, "empty");
+  assert.equal(rows[0].after, "15% off from 3 scenes");
+});

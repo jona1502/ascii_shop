@@ -1,10 +1,33 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import {
+  maxPercent,
+  maxQuantity,
+  maxSteps,
+  minQuantity,
+} from "@/lib/discount-rules";
 import { MESSAGE_MAX, type Settings } from "@/lib/settings-rules";
+
+/** The inputs as typed; an empty field is not turned into a number. */
+type Row = { key: number; quantity: string; percent: string };
+
+const toRows = (steps: Settings["quantityDiscounts"]) =>
+  steps.map(({ quantity, percent }, key) => ({
+    key,
+    quantity: String(quantity),
+    percent: String(percent),
+  }));
 
 export function SettingsForm({ initial }: { initial: Settings }) {
   const [values, setValues] = useState(initial);
+  const [rows, setRows] = useState<Row[]>(() =>
+    toRows(initial.quantityDiscounts),
+  );
+  const change = (key: number, field: "quantity" | "percent", text: string) =>
+    setRows(
+      rows.map((row) => (row.key === key ? { ...row, [field]: text } : row)),
+    );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string }>();
 
@@ -16,11 +39,18 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       const response = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          quantityDiscounts: rows.map(({ quantity, percent }) => ({
+            quantity: Number(quantity),
+            percent: Number(percent),
+          })),
+        }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Could not save.");
       setValues(data.settings);
+      setRows(toRows(data.settings.quantityDiscounts));
       setNotice({ ok: true, text: "Settings saved." });
     } catch (failure) {
       setNotice({
@@ -96,6 +126,85 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           <span className="text-ink-mute">
             Sends the operator a short mail with the order number for every paid
             order.
+          </span>
+        </span>
+      </label>
+      <fieldset className="grid gap-3 border-t border-line pt-6 text-sm">
+        <legend className="form-label">Quantity discount</legend>
+        <p className="text-ink-mute">
+          Applies to every scene of one checkout; day and night count as two
+          scenes. No steps, no discount.
+        </p>
+        {rows.map((row, index) => (
+          <div key={row.key} className="flex flex-wrap items-end gap-3">
+            {(
+              [
+                ["quantity", "From scenes", minQuantity, maxQuantity],
+                ["percent", "Percent off", 1, maxPercent],
+              ] as const
+            ).map(([field, label, min, max]) => (
+              <label key={field} className="form-label grid w-28 gap-1">
+                {label}
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  required
+                  min={min}
+                  max={max}
+                  step={1}
+                  className="field"
+                  value={row[field]}
+                  onChange={(event) =>
+                    change(row.key, field, event.target.value)
+                  }
+                />
+              </label>
+            ))}
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() =>
+                setRows(rows.filter((entry) => entry.key !== row.key))
+              }
+            >
+              Remove<span className="sr-only"> step {index + 1}</span>
+            </button>
+          </div>
+        ))}
+        {rows.length < maxSteps && (
+          <button
+            type="button"
+            className="btn-secondary w-fit"
+            onClick={() =>
+              setRows([
+                ...rows,
+                {
+                  key: Math.max(-1, ...rows.map((row) => row.key)) + 1,
+                  quantity: "",
+                  percent: "",
+                },
+              ])
+            }
+          >
+            Add step
+          </button>
+        )}
+      </fieldset>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={values.promotionCodes}
+          onChange={(event) =>
+            setValues({ ...values, promotionCodes: event.target.checked })
+          }
+          className="mt-1 size-4 shrink-0 accent-action"
+        />
+        <span>
+          <span className="form-label">Discount codes</span>
+          <span className="text-ink-mute">
+            Customers can enter a promotion code on the Stripe payment page.
+            Create the codes in the Stripe dashboard. A code comes on top of
+            the quantity discount.
           </span>
         </span>
       </label>
