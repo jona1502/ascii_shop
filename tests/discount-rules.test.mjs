@@ -30,7 +30,7 @@ function randomSteps(next) {
   return result;
 }
 
-test("without steps nothing changes", { todo: true }, async () => {
+test("without steps nothing changes", async () => {
   const { quote } = await load();
   const result = quote([300, 300, 300, 300, 300], []);
   assert.deepEqual(result.prices, [300, 300, 300, 300, 300]);
@@ -40,7 +40,7 @@ test("without steps nothing changes", { todo: true }, async () => {
   assert.equal(result.next, null);
 });
 
-test("the highest reached step applies and the next one is named", { todo: true }, async () => {
+test("the highest reached step applies and the next one is named", async () => {
   const { quote } = await load();
   const of = (count) => quote(Array(count).fill(300), steps);
   assert.deepEqual(of(1).next, { missing: 2, percent: 15 });
@@ -55,12 +55,12 @@ test("the highest reached step applies and the next one is named", { todo: true 
   assert.equal(quote([], steps).total, 0);
 });
 
-test("a price is rounded in favour of the customer", { todo: true }, async () => {
+test("a price is rounded in favour of the customer", async () => {
   const { quote } = await load();
   assert.deepEqual(quote([99, 101, 333], steps).prices, [84, 85, 283]);
 });
 
-test("quotes hold for any prices, quantities and steps", { todo: true }, async () => {
+test("quotes hold for any prices, quantities and steps", async () => {
   const { quote, parseSteps, minimumCharge } = await load();
   const next = random(11);
   for (let run = 0; run < 20000; run++) {
@@ -90,7 +90,7 @@ test("quotes hold for any prices, quantities and steps", { todo: true }, async (
   }
 });
 
-test("a code discount is split over the items to the cent", { todo: true }, async () => {
+test("a code discount is split over the items to the cent", async () => {
   const { allocateDiscount } = await load();
   assert.deepEqual(allocateDiscount(100, [300, 300, 300]), [34, 33, 33]);
   assert.deepEqual(allocateDiscount(900, [300, 300, 300]), [300, 300, 300]);
@@ -113,7 +113,7 @@ test("a code discount is split over the items to the cent", { todo: true }, asyn
   assert.throws(() => allocateDiscount(1.5, [300]));
 });
 
-test("steps are validated", { todo: true }, async () => {
+test("steps are validated", async () => {
   const { parseSteps } = await load();
   assert.deepEqual(parseSteps([]), []);
   assert.deepEqual(parseSteps(steps), steps);
