@@ -5,6 +5,7 @@ import {
   isAnonymizedEmail,
 } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
+import { sameEmail } from "@/lib/email-match";
 
 type Audit = AdminContext["audit"];
 
@@ -45,7 +46,7 @@ export async function anonymizeCustomer(
 
     const oldEmail = user.email;
     const replacement = anonymizedEmail(user.id);
-    const byAddress = { equals: oldEmail, mode: "insensitive" as const };
+    const byAddress = sameEmail(oldEmail);
 
     const sessions = await tx.session.deleteMany({
       where: { userId: user.id },
