@@ -5,19 +5,28 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { authFailure } from "@/lib/auth-failure";
+import { safeReturnPath } from "@/lib/return-path";
 
 import { Toast } from "@/components/toast";
 
 type Mode = "login" | "register" | "request" | "reset";
 
-async function finishLogin() {
+async function finishLogin(next?: string) {
   await fetch("/api/cart/merge", { method: "POST" }).catch(() => undefined);
   // Reload the shared layout with the new session and merged cart.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/account");
+  window.location.assign(safeReturnPath(next));
 }
 
-export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
+export function AuthForm({
+  mode,
+  token,
+  next,
+}: {
+  mode: Mode;
+  token?: string;
+  /** Path to return to after sign-in. */
+  next?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -61,7 +70,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         } else {
           const { error } = await authClient.signIn.email({ email, password });
           if (!error) {
-            await finishLogin();
+            await finishLogin(next);
           } else if (error.code === "EMAIL_NOT_VERIFIED") {
             setFailure("Confirm your email address first.");
             setCanResend(true);

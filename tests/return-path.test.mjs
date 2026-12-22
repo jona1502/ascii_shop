@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 // `?next=` comes from the address bar. It must never lead off the shop.
 const load = () => import("../lib/return-path.ts");
 
-test("internal paths are kept", { todo: true }, async () => {
+test("internal paths are kept", async () => {
   const { safeReturnPath } = await load();
   for (const path of [
     "/cart",
@@ -17,7 +17,7 @@ test("internal paths are kept", { todo: true }, async () => {
     assert.equal(safeReturnPath(path), path);
 });
 
-test("anything that is not one internal path falls back", { todo: true }, async () => {
+test("anything that is not one internal path falls back", async () => {
   const { safeReturnPath } = await load();
   for (const value of [
     undefined,
@@ -38,7 +38,7 @@ test("anything that is not one internal path falls back", { todo: true }, async 
     assert.equal(safeReturnPath(value), "/account", JSON.stringify(value));
 });
 
-test("encoded variants fall back", { todo: true }, async () => {
+test("encoded variants fall back", async () => {
   const { safeReturnPath } = await load();
   for (const value of [
     "%2F%2Fevil.example",
@@ -56,7 +56,7 @@ test("encoded variants fall back", { todo: true }, async () => {
     assert.equal(safeReturnPath(value), "/account", value);
 });
 
-test("control characters, spaces and non-ASCII fall back", { todo: true }, async () => {
+test("control characters, spaces and non-ASCII fall back", async () => {
   const { safeReturnPath } = await load();
   for (const value of [
     "/\t/evil.example",
@@ -70,7 +70,7 @@ test("control characters, spaces and non-ASCII fall back", { todo: true }, async
     assert.equal(safeReturnPath(value), "/account", JSON.stringify(value));
 });
 
-test("API, sign-in and dot segments fall back", { todo: true }, async () => {
+test("API, sign-in and dot segments fall back", async () => {
   const { safeReturnPath } = await load();
   for (const value of [
     "/api",
