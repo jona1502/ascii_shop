@@ -116,6 +116,12 @@ model Order {
   tax             Int?
   currency        String      @default("eur")
   refundedAmount  Int         @default(0)
+  /// Latest Stripe dispute of the payment, null if there never was one.
+  disputeId       String?
+  /// "open", "won" or "lost", see lib/refund-rules.ts.
+  disputeState    String?
+  /// Cents lost in disputes, part of `refundedAmount`.
+  disputeLostAmount Int       @default(0)
   /// Internal note of the admin. Cleared when the customer is anonymized.
   note            String?
   items           OrderItem[]
