@@ -11,6 +11,7 @@ import {
   Text,
 } from "react-email";
 import { Fragment, type ReactNode } from "react";
+import type { LegalText } from "@/content/legal";
 import type { Seller } from "@/lib/seller";
 import type { SignedLink } from "@/lib/types";
 
@@ -182,6 +183,7 @@ export function OrderEmail({
   supportEmail,
   seller,
   taxNote,
+  legal = [],
 }: {
   order: OrderSummary;
   links: SignedLink[];
@@ -191,6 +193,8 @@ export function OrderEmail({
   supportEmail?: string;
   seller?: Seller;
   taxNote?: string;
+  /** Approved texts to repeat in full, only for the first confirmation. */
+  legal?: { title: string; text: LegalText }[];
 }) {
   const money = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -297,6 +301,28 @@ export function OrderEmail({
           )}
         </Text>
       )}
+      {legal.map(({ title, text }) => (
+        <Fragment key={title}>
+          <Hr style={{ borderColor: "#e5e5e5" }} />
+          <Text>
+            <strong>{title}</strong>
+            <br />
+            Version {text.version}
+          </Text>
+          {text.sections.map(({ heading, paragraphs }, index) => (
+            <Fragment key={index}>
+              {heading && (
+                <Text>
+                  <strong>{heading}</strong>
+                </Text>
+              )}
+              {paragraphs.map((line, at) => (
+                <Text key={at}>{line}</Text>
+              ))}
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
     </Frame>
   );
 }

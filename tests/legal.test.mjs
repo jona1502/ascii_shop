@@ -39,12 +39,12 @@ test("the health page names what is missing", async () => {
   assert.equal(sellerStatus(seller).status, "ok");
 });
 
-test("the shipped legal texts are still missing", { todo: true }, async () => {
+test("the shipped legal texts are still missing", async () => {
   const { legalTexts } = await import("../content/legal.ts");
   assert.deepEqual(legalTexts, { terms: null, withdrawal: null });
 });
 
-test("a missing or placeholder text is never published", { todo: true }, async () => {
+test("a missing or placeholder text is never published", async () => {
   const { publishable } = await import("../lib/legal-rules.ts");
   const real = text("An invented sentence.");
   assert.equal(publishable(real), real);
@@ -61,7 +61,7 @@ test("a missing or placeholder text is never published", { todo: true }, async (
     assert.equal(publishable(value), null, JSON.stringify(value));
 });
 
-test("the mail gets the texts only when switched on and complete", { todo: true }, async () => {
+test("the mail gets the texts only when switched on and complete", async () => {
   const { mailTexts, mailTextsStatus } = await import("../lib/legal-rules.ts");
   const texts = { terms: text("Terms."), withdrawal: text("Withdrawal.") };
   const on = { ORDER_MAIL_LEGAL_TEXTS: "true" };

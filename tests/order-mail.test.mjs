@@ -175,7 +175,7 @@ test("the mail names the seller and the tax note when set", async () => {
   assert.ok(html.includes("Example &lt;Studio&gt;"));
 });
 
-test("the mail appends the legal texts it is given", { todo: true }, async () => {
+test("the mail appends the legal texts it is given", async () => {
   const legal = [
     {
       title: "Terms and Conditions",
