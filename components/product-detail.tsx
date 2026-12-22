@@ -87,7 +87,7 @@ export function ProductDetail({
       <section aria-label="Preview">
         <div className="shop-product-media">
           <Preview
-            slug={product.slug}
+            name={product.name}
             src={sources[product.slug]?.[format]}
             format={format}
           />

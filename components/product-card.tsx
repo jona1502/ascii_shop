@@ -9,7 +9,6 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link className="shop-card" href={`/product/${product.slug}`}>
       <Preview
-        slug={product.slug}
         src={getPreviewSources(product.slug).desktop}
         hover
       />
