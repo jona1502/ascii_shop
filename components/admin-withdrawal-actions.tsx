@@ -8,11 +8,11 @@ import { Toast } from "./toast";
 export function WithdrawalActions({
   id,
   handled,
-  sent,
+  canSend,
 }: {
   id: string;
   handled: boolean;
-  sent: boolean;
+  canSend: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -51,7 +51,7 @@ export function WithdrawalActions({
       >
         {handled ? "Reopen" : "Mark as handled"}
       </button>
-      {!sent && (
+      {canSend && (
         <button
           type="button"
           className="btn-secondary"

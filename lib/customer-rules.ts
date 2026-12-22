@@ -17,6 +17,14 @@ export function isAnonymizedEmail(email: string, userId: string) {
   return email.toLowerCase() === anonymizedEmail(userId).toLowerCase();
 }
 
+/**
+ * An address anonymizing wrote, whoever it was for. Nothing can be delivered to
+ * this domain.
+ */
+export function isRemovedAddress(email: string) {
+  return email.toLowerCase().endsWith(`@${anonymizedDomain}`);
+}
+
 /** What an anonymized user row looks like. Banned so it can never sign in. */
 export function anonymizedUserData(userId: string) {
   return {
@@ -186,6 +194,8 @@ export type CustomerExportInput = {
     email: string;
     orderNumber: string;
     items: string;
+    confirmationSentAt: Date | null;
+    handledAt: Date | null;
   }[];
 };
 
@@ -264,6 +274,10 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       email: withdrawal.email,
       orderNumber: withdrawal.orderNumber,
       items: withdrawal.items,
+      confirmationSentAt: withdrawal.confirmationSentAt
+        ? iso(withdrawal.confirmationSentAt)
+        : null,
+      handledAt: withdrawal.handledAt ? iso(withdrawal.handledAt) : null,
     })),
     downloads: input.downloads.map((event) => ({
       orderId: event.orderId,

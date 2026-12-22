@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isRemovedAddress } from "@/lib/customer-rules";
 import type { AdminWithdrawal } from "@/lib/withdrawal-admin";
 import { matchLabels, receiptTime } from "@/lib/withdrawal-rules";
 import { WithdrawalActions } from "./admin-withdrawal-actions";
@@ -49,7 +50,9 @@ export function WithdrawalCard({
       <WithdrawalActions
         id={id}
         handled={handledAt !== null}
-        sent={confirmationSentAt !== null}
+        canSend={
+          confirmationSentAt === null && !isRemovedAddress(withdrawal.email)
+        }
       />
     </li>
   );

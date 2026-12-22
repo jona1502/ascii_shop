@@ -1,4 +1,5 @@
 import { adminRoute } from "@/lib/admin-action";
+import { isRemovedAddress } from "@/lib/customer-rules";
 import { sendConfirmation } from "@/lib/withdrawal";
 import { resolveWithdrawal } from "@/lib/withdrawal-admin";
 
@@ -12,6 +13,11 @@ export const POST = adminRoute(async ({ params, audit }) => {
   if (withdrawal.confirmationSentAt)
     return Response.json(
       { error: "The confirmation was already sent." },
+      { status: 409 },
+    );
+  if (isRemovedAddress(withdrawal.email))
+    return Response.json(
+      { error: "The address was removed by anonymization." },
       { status: 409 },
     );
   try {

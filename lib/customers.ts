@@ -198,9 +198,11 @@ export async function buildCustomerExport(id: string, now = new Date()) {
   // By address only: a declaration naming the order may come from a stranger.
   const withdrawals = await prisma.withdrawal.findMany({
     where: {
-      OR: [user.email, ...orders.map((order) => order.email)].map((email) => ({
-        email: { equals: email, mode: "insensitive" as const },
-      })),
+      // "in", not "equals": that one reads "_" and "%" as wildcards.
+      email: {
+        in: [user.email, ...orders.map((order) => order.email)],
+        mode: "insensitive",
+      },
     },
     orderBy: { createdAt: "asc" },
     select: {
@@ -209,6 +211,8 @@ export async function buildCustomerExport(id: string, now = new Date()) {
       email: true,
       orderNumber: true,
       items: true,
+      confirmationSentAt: true,
+      handledAt: true,
     },
   });
 
