@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { TestLabel } from "@/components/admin-test-label";
+import { discountText } from "@/lib/discount-rules";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { eventRetentionDays } from "@/lib/download-rules";
@@ -132,6 +133,11 @@ export default async function AdminOrderPage({
     ["Country", countryLabel(order.country)],
     ["Net", amount(order.subtotal)],
     ["Tax", amount(order.tax)],
+    ...(order.discount
+      ? ([
+          [discountText(order)!, priceText(order.discount)],
+        ] satisfies [string, ReactNode][])
+      : []),
     ["Gross", priceText(order.total)],
     ["Refunded", priceText(order.refundedAmount)],
     ["Dispute", disputeLabels[order.disputeState ?? ""] ?? "None"],
@@ -205,13 +211,24 @@ export default async function AdminOrderPage({
       <OrderNote id={order.id} note={order.note} />
 
       <Section id="items-title" title="Items">
-        <Table head={["Name", "Package", "Price"]}>
+        <Table
+          head={
+            order.discount
+              ? ["Name", "Package", "List price", "Paid"]
+              : ["Name", "Package", "Price"]
+          }
+        >
           {order.items.map((item) => (
             <tr key={item.id} className={row}>
               <td className={cell}>
                 {item.name ?? `${item.scene}/${item.package}`}
               </td>
               <td className={`${cell} font-mono text-xs`}>{item.package}</td>
+              {order.discount ? (
+                <td className={`${cell} tabular-nums`}>
+                  {priceText(item.listPrice ?? item.price)}
+                </td>
+              ) : null}
               <td className={`${cell} tabular-nums`}>
                 {priceText(item.price)}
               </td>

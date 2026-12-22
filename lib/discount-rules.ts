@@ -45,6 +45,27 @@ export function stepText({ quantity, percent }: DiscountStep) {
   return `${percent}% off from ${quantity} scenes`;
 }
 
+/** What an order's discount consists of, or null if it had none. */
+export function discountText(order: {
+  discount?: number | null;
+  codeDiscount?: number | null;
+  discountCode?: string | null;
+  discountPercent?: number | null;
+}) {
+  if (!order.discount) return null;
+  const parts = [
+    order.discountPercent
+      ? `${order.discountPercent}% quantity discount`
+      : null,
+    order.codeDiscount
+      ? order.discountCode
+        ? `code ${order.discountCode}`
+        : "discount code"
+      : null,
+  ].filter(Boolean);
+  return parts.length ? `Discount (${parts.join(", ")})` : "Discount";
+}
+
 /** What the cart says about the next step. */
 export function nextStepText({
   missing,
