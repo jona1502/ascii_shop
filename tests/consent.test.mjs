@@ -2,15 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/consent.ts");
-const todo = { todo: true };
 
 // Stripe limits a metadata value to 500 characters.
-test("the wording fits into the metadata of a checkout", todo, async () => {
+test("the wording fits into the metadata of a checkout", async () => {
   const { consentText } = await load();
   assert.ok(consentText.length > 0 && consentText.length <= 500);
 });
 
-test("checkout needs consent to the current wording", todo, async () => {
+test("checkout needs consent to the current wording", async () => {
   const { consentText, consentProblem } = await load();
   assert.equal(consentProblem({ consent: true, consentText }), null);
   for (const body of [null, "x", {}, { consent: false, consentText }])

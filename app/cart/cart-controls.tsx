@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { CartEntry } from "@/lib/types";
+import { consentText } from "@/lib/consent";
 import { OwnedNotice } from "@/components/owned-notice";
 
 type Item = CartEntry & {
@@ -66,7 +67,10 @@ export function CartControls({
     setBusy(true);
     setCheckoutError("");
     try {
-      const result = await request("/api/checkout", "POST", { consent });
+      const result = await request("/api/checkout", "POST", {
+        consent,
+        consentText,
+      });
       window.location.assign(result.url);
     } catch (failure) {
       setCheckoutError(
@@ -157,11 +161,7 @@ export function CartControls({
             onChange={(event) => setConsent(event.target.checked)}
             className="mt-1 size-4 shrink-0 accent-action"
           />
-          <span>
-            I expressly agree that delivery of the digital content begins before
-            the withdrawal period expires. I acknowledge that I lose my right of
-            withdrawal once delivery begins.
-          </span>
+          <span>{consentText}</span>
         </label>
         <Link
           href="/withdrawal"
