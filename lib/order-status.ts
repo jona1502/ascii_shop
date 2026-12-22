@@ -51,6 +51,18 @@ export function orderedWhere(env: StripeEnv = process.env) {
   } satisfies Prisma.OrderWhereInput;
 }
 
+/**
+ * Orders that count for a customer: without those still waiting for their
+ * payment or failed, and without test orders of a live shop, as in the CSV
+ * export.
+ */
+export function countedOrdersWhere(env: StripeEnv = process.env) {
+  return {
+    status: { not: "PENDING" },
+    ...revenueWhere(env),
+  } satisfies Prisma.OrderWhereInput;
+}
+
 /** `statusLabels`, but telling a failed payment from a waiting one. */
 export function statusLabel(order: {
   status: OrderStatus;

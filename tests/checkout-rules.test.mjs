@@ -177,7 +177,7 @@ test("the cart of a checkout is emptied when paid or pending, not when failed", 
   assert.ok(orderedWhere({ STRIPE_SECRET_KEY: "sk_live_x" }).NOT);
 });
 
-test("a customer's order count matches the orders of the CSV export", { todo: true }, async () => {
+test("a customer's order count matches the orders of the CSV export", async () => {
   const { countedOrdersWhere } = await loadStatus();
   const { ordersCsv } = await import("../lib/report-csv.ts");
   const { revenueWhere } = await import("../lib/stripe-mode.ts");
