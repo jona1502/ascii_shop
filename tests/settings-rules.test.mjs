@@ -11,6 +11,8 @@ test("defaults keep the shop open", async () => {
     checkoutEnabled: true,
     newOrderMail: false,
     campaignPurchases: false,
+    quantityDiscounts: [],
+    promotionCodes: false,
   });
   assert.equal(checkoutOpen(defaultSettings), true);
 });
@@ -30,6 +32,8 @@ test("parseSettings reads rows and falls back per key", async () => {
     checkoutEnabled: true,
     newOrderMail: false,
     campaignPurchases: false,
+    quantityDiscounts: [],
+    promotionCodes: false,
   });
 });
 
@@ -107,4 +111,27 @@ test("counting purchases per campaign is off until switched on", async () => {
     ok: true,
     value: { campaignPurchases: true },
   });
+});
+
+test("discounts are off by default and validated", async () => {
+  const { parseSettings, validateSettingsInput } = await load();
+  const steps = [{ quantity: 3, percent: 15 }];
+  assert.deepEqual(
+    parseSettings([{ key: "quantityDiscounts", value: steps }])
+      .quantityDiscounts,
+    steps,
+  );
+  assert.deepEqual(
+    parseSettings([{ key: "quantityDiscounts", value: [{ quantity: 0 }] }])
+      .quantityDiscounts,
+    [],
+  );
+  assert.deepEqual(
+    validateSettingsInput({
+      quantityDiscounts: [{ quantity: 3, percent: 15, extra: "x" }],
+    }),
+    { ok: true, value: { quantityDiscounts: steps } },
+  );
+  assert.equal(validateSettingsInput({ quantityDiscounts: "3" }).ok, false);
+  assert.equal(validateSettingsInput({ promotionCodes: "yes" }).ok, false);
 });

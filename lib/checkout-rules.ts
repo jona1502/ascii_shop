@@ -7,11 +7,20 @@ import type { OrderStatus } from "@prisma/client";
 /** "pending": the customer is done, the money is not there yet. */
 export type CheckoutOutcome = "paid" | "pending" | "failed";
 
-/** What a checkout event says about the payment, or null to ignore it. */
+/**
+ * What a checkout event says about the payment, or null to ignore it. A
+ * discount code of 100 percent ends with `no_payment_required`: nothing is
+ * left to pay, so the order counts as paid.
+ */
 export function checkoutOutcome(
   type: string,
   paymentStatus: string,
+  amountTotal?: number | null,
 ): CheckoutOutcome | null {
+  if (paymentStatus === "no_payment_required")
+    return type === "checkout.session.completed" && amountTotal === 0
+      ? "paid"
+      : null;
   const paid = paymentStatus === "paid";
   if (type === "checkout.session.completed")
     return paid ? "paid" : paymentStatus === "unpaid" ? "pending" : null;

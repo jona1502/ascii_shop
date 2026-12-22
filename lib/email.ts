@@ -7,6 +7,7 @@ import {
   OrderEmail,
   textOptions,
 } from "@/emails/templates";
+import { legalTexts } from "@/content/legal";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -14,9 +15,11 @@ import {
   mailLogError,
   orderMailKind,
 } from "./email-log-rules";
+import { mailTexts } from "./legal-rules";
 import { notifyOperator } from "./notify";
 import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
+import { sellerDetails, sellerTaxNote } from "./seller";
 import { supportEmail } from "./support";
 
 async function send(
@@ -134,6 +137,10 @@ export async function sendOrderMail(orderId: string, renewed = false) {
       currency: true,
       total: true,
       refundedAmount: true,
+      discount: true,
+      codeDiscount: true,
+      discountCode: true,
+      discountPercent: true,
       items: {
         select: { scene: true, name: true, price: true },
         orderBy: { id: "asc" },
@@ -165,6 +172,10 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         renewUrl,
         installUrl,
         supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+        seller: sellerDetails(process.env),
+        taxNote: sellerTaxNote(process.env),
+        // A later mail must not pass off newer texts as those of the purchase.
+        legal: renewed ? [] : mailTexts(process.env, legalTexts),
       }),
       renewed ? undefined : `order-confirmation/${orderId}`,
     );

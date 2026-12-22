@@ -217,3 +217,11 @@ test("an order becomes paid once, when its money arrives", async () => {
   ])
     assert.equal(becomesPaid(step, outcome), false, `${step} ${outcome}`);
 });
+
+test("a checkout without anything to pay counts as paid", async () => {
+  const { checkoutOutcome } = await load();
+  const free = "no_payment_required";
+  assert.equal(checkoutOutcome(completed, free, 0), "paid");
+  assert.equal(checkoutOutcome(completed, free, 300), null);
+  assert.equal(checkoutOutcome(succeeded, free, 0), null);
+});

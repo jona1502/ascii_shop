@@ -10,8 +10,11 @@ import {
   Preview,
   Text,
 } from "react-email";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import type { LegalText } from "@/content/legal";
+import type { Seller } from "@/lib/seller";
 import type { SignedLink } from "@/lib/types";
+import { discountText } from "../lib/discount-rules.ts";
 
 const sans = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 const mono = "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -93,6 +96,10 @@ export type OrderSummary = {
   currency: string;
   total: number;
   refundedAmount: number;
+  discount?: number | null;
+  codeDiscount?: number | null;
+  discountCode?: string | null;
+  discountPercent?: number | null;
   items: { scene: string; name: string | null; price: number }[];
 };
 
@@ -179,6 +186,9 @@ export function OrderEmail({
   renewUrl,
   installUrl,
   supportEmail,
+  seller,
+  taxNote,
+  legal = [],
 }: {
   order: OrderSummary;
   links: SignedLink[];
@@ -186,14 +196,20 @@ export function OrderEmail({
   renewUrl: string;
   installUrl: string;
   supportEmail?: string;
+  seller?: Seller;
+  taxNote?: string;
+  /** Approved texts to repeat in full, only for the first confirmation. */
+  legal?: { title: string; text: LegalText }[];
 }) {
   const money = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: order.currency.toUpperCase(),
   });
   const amount = (cents: number) => money.format(cents / 100);
+  const discount = discountText(order);
+  const paidTitle = order.total ? "Your order is paid" : "Your order is complete";
   return (
-    <Frame title={renewed ? "Your new download links" : "Your order is paid"}>
+    <Frame title={renewed ? "Your new download links" : paidTitle}>
       <Text>
         Order number {order.id}
         <br />
@@ -232,10 +248,17 @@ export function OrderEmail({
         </div>
       ))}
       <Hr style={{ borderColor: "#111111" }} />
+      {discount && (
+        <Row
+          label={`${discount}, already included`}
+          amount={amount(order.discount!)}
+        />
+      )}
       <Row label="Order total" amount={amount(order.total)} strong />
       {renewed && order.refundedAmount > 0 && (
         <Row label="Refunded so far" amount={amount(order.refundedAmount)} />
       )}
+      {taxNote && <Text>{taxNote}</Text>}
       {order.consentText ? (
         <>
           <Text>
@@ -278,6 +301,41 @@ export function OrderEmail({
           .
         </Text>
       )}
+      {seller && (
+        <Text>
+          <strong>Seller</strong>
+          {[seller.name, ...seller.address, ...seller.contact].map(
+            (line, index) => (
+              <Fragment key={index}>
+                <br />
+                {line}
+              </Fragment>
+            ),
+          )}
+        </Text>
+      )}
+      {legal.map(({ title, text }) => (
+        <Fragment key={title}>
+          <Hr style={{ borderColor: "#e5e5e5" }} />
+          <Text>
+            <strong>{title}</strong>
+            <br />
+            Version {text.version}
+          </Text>
+          {text.sections.map(({ heading, paragraphs }, index) => (
+            <Fragment key={index}>
+              {heading && (
+                <Text>
+                  <strong>{heading}</strong>
+                </Text>
+              )}
+              {paragraphs.map((line, at) => (
+                <Text key={at}>{line}</Text>
+              ))}
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
     </Frame>
   );
 }

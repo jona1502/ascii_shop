@@ -45,7 +45,17 @@ function listen(port, handler) {
   }).listen(port, "127.0.0.1");
 }
 
+/** The code behind a promotion code id, such as "promo_WELCOME". */
+const promotion = /^\/v1\/promotion_codes\/promo_([A-Za-z0-9]+)$/;
+
 listen(ports.stripe, async (request, response) => {
+  const code = promotion.exec(request.url)?.[1];
+  if (code && request.method === "GET" && request.headers.host === hosts.stripe)
+    return json(response, 200, {
+      id: `promo_${code}`,
+      object: "promotion_code",
+      code,
+    });
   if (
     request.headers.host !== hosts.stripe ||
     request.method !== "POST" ||

@@ -176,7 +176,7 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 ## Ablauf eines Kaufs
 
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
-2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
+2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen. Der Browser nennt nur die angezeigte Summe, damit nie mehr berechnet wird als gezeigt. Mengenrabatt und Rabattcodes sind möglich und ab Werk aus, siehe [Rabatte](docs/betrieb.md#rabatte).
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten). Der Wortlaut steht an einer Stelle (`lib/consent.ts`) und wird mit der Bestellung gespeichert. Eine Warenkorbseite, die noch einen älteren Wortlaut zeigt, muss vor dem Kauf neu geladen werden.
 4. Stripe meldet den abgeschlossenen Checkout per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres. Ist die Zahlung noch nicht bestätigt, etwa bei einer Lastschrift, bleibt die Bestellung ausstehend, und erst `checkout.session.async_payment_succeeded` löst Schritt 5 aus, siehe [Zahlungsarten](docs/betrieb.md#zahlungsarten).
 5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
@@ -295,6 +295,42 @@ Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 - Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen in der Datenbank. `scripts/sync-assets` liest die Szenen von dort. Ist die Datenbank nicht erreichbar oder mit `--from-json`, nimmt es `content/products/`.
 
 Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorher müssen die Videos in `ascii_art` auf Git LFS oder Releases umgestellt werden, weil die Git-Historie sonst sehr groß wird.
+
+## Vorschauen und Ladezeit
+
+`scripts/sync-assets` erzeugt je Szene und Format, mit unverändertem Ausschnitt und Wasserzeichen:
+
+| Datei | Inhalt |
+|---|---|
+| `desktop.mp4`, `desktop.jpg` | wie bisher, H.264 und JPEG mit 960 px, eine Stunde Speicherzeit |
+| `desktop.<prüfsumme>.mp4` und `.jpg` | dieselben Dateien unter einem Namen, der sich mit dem Inhalt ändert |
+| `desktop-av1.<prüfsumme>.mp4` | AV1, nur wenn kleiner als das MP4 |
+| `desktop-card.<prüfsumme>.mp4`, `desktop-card-av1.<prüfsumme>.mp4` | 768 px für die Karten, jeweils nur wenn kleiner als die größere Fassung. Nur Format Desktop |
+| `desktop-480.<prüfsumme>.avif`, `desktop-960.<prüfsumme>.avif` | Poster für `srcset`, JPEG bleibt der Rückfall |
+| `manifest.json` (im Wurzelverzeichnis) | welche dieser Dateien es gibt |
+
+Dateien mit Prüfsumme bekommen `Cache-Control: public, max-age=31536000, immutable`. `quadrat` entsteht genauso, ohne Kartenfassung.
+
+Der Shop rät keine Dateinamen: Der Server liest `manifest.json` aus dem Vorschau-Bucket (`R2_PUBLIC_URL`), lokal aus `public/previews/`, und behält es fünf Minuten im Speicher. Was dort nicht steht, wird nicht angefragt. Ohne Manifest, also mit den bisherigen Dateien, nutzt der Shop `desktop.mp4` und `desktop.jpg`. Neue Dateien brauchen deshalb kein Deployment. Das Skript schreibt das Manifest erst nach den Dateien, die es nennt, und behält die Einträge anderer Szenen. Lässt es sich nicht lesen, bricht es ab, statt es zu überschreiben. Zwei Läufe gleichzeitig darf es nicht geben, der spätere würde Einträge des früheren verlieren.
+
+### Neue Vorschauen erzeugen und hochladen
+
+1. `ffmpeg` mit `libx264`, `libsvtav1`, `libaom-av1` und `drawtext` installiert haben, dazu den Checkout von `ascii_art` mit den fertigen Renderings.
+2. Die `R2_`-Werte in `.env.local` eintragen und `DATABASE_URL` auf die Datenbank mit den Szenen zeigen lassen (sonst `--from-json`).
+3. `scripts/sync-assets --dry-run <pfad/zu/ascii_art>` zeigt, was entsteht, und prüft, ob alle Dateien da sind.
+4. Zuerst eine Szene: `scripts/sync-assets <pfad/zu/ascii_art> aurora`. Der Aufruf lädt auch die Vollversionen dieser Szene erneut in den privaten Bucket.
+5. Nach fünf Minuten die Seite dieser Szene ansehen, vor allem die Schärfe der Zeichen.
+6. Danach alle: `scripts/sync-assets <pfad/zu/ascii_art>`. Das dauert einige Minuten.
+
+Zurück zum alten Stand: `manifest.json` im Vorschau-Bucket löschen. Alte Dateien mit Prüfsumme bleiben im Bucket liegen und können bei Bedarf von Hand entfernt werden.
+
+Ob der Shop-Stand mit diesem Verhalten ausgerollt ist, spielt für das Hochladen keine Rolle, ältere Stände nutzen weiter `desktop.mp4` und `desktop.jpg`.
+
+### Was der Browser lädt
+
+- Auf Touch-Geräten spielt höchstens ein Video, das am besten sichtbare, und erst nach 0,3 Sekunden.
+- Bei Datensparmodus oder einer Verbindung unterhalb von 4G gibt es nur Bilder. Safari und Firefox melden beides nicht, dort bleibt es bei Videos.
+- Videos werden erst geladen, wenn die Vorschau sichtbar ist. Bilder unterhalb des sichtbaren Bereichs werden verzögert geladen, das erste große Bild einer Kategorie- oder Produktseite mit Vorrang.
 
 ## Ordnerstruktur
 
@@ -450,6 +486,11 @@ R2_PUBLIC_URL=
 RESEND_API_KEY=
 EMAIL_FROM=
 SUPPORT_EMAIL=
+SELLER_NAME=
+SELLER_ADDRESS=
+SELLER_CONTACT=
+SELLER_TAX_NOTE=
+ORDER_MAIL_LEGAL_TEXTS=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
 OPERATOR_EMAIL=
@@ -463,6 +504,8 @@ POSTGRES_PASSWORD=
 `BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
+
+Die `SELLER_…`-Variablen und `ORDER_MAIL_LEGAL_TEXTS` sind ab Werk leer, siehe [Verkäufer und Rechtstexte](docs/betrieb.md#verkäufer-und-rechtstexte).
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
@@ -524,6 +567,6 @@ Gebaut sind Shop, Konto, Warenkorb, Zahlung, Auslieferung, Vorschauen und Admin.
 - Umsatzsteuer: Kleinunternehmerregelung, OSS oder Regelbesteuerung ([#34](https://github.com/jona1502/ascii_shop/issues/34))
 - Ob der Shop eine Widerrufsfunktion braucht ([#38](https://github.com/jona1502/ascii_shop/issues/38))
 - Ob und wie die Fußball-Szenen verkauft werden dürfen ([#45](https://github.com/jona1502/ascii_shop/issues/45))
-- Bundles und Rabattcodes samt Preis ([#68](https://github.com/jona1502/ascii_shop/issues/68))
+- Stufen des Mengenrabatts und ob es Rabattcodes gibt ([#68](https://github.com/jona1502/ascii_shop/issues/68)). Beides ist gebaut und aus.
 
 Entschieden: Domain `asciishop.com`, Besucherstatistik selbst und ohne Cookies ([Entscheidung](docs/decisions/2026-12-22-besucherstatistik-ohne-cookies.md)).

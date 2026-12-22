@@ -112,6 +112,9 @@ export default async function AdminPage({
     ["Net revenue", priceText(summary.net)],
     ["Tax", priceText(summary.tax)],
     ["Refunds", priceText(summary.refunds)],
+    ...(summary.discounts
+      ? [["Discounts given", priceText(summary.discounts)]]
+      : []),
     ["Net after refunds", priceText(summary.netAfterRefunds)],
     ["Orders", String(summary.orders)],
     ["Customers", String(customers)],

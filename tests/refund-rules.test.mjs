@@ -328,3 +328,17 @@ test("a failed or cancelled refund returned no money", async () => {
   for (const status of ["succeeded", "pending", "requires_action", null])
     assert.equal(refundFailed(status), false, String(status));
 });
+
+test("a free order is paid, not refunded", async () => {
+  const { paymentStatusOf } = await import("../lib/refund-rules.ts");
+  assert.equal(
+    paymentStatusOf({
+      total: 0,
+      refundedAmount: 0,
+      disputeId: null,
+      disputeState: null,
+      disputeLostAmount: 0,
+    }),
+    "PAID",
+  );
+});

@@ -17,6 +17,12 @@ type Item = CartEntry & {
   owned: boolean;
 };
 
+const legalLinks = [
+  ["/terms", "Terms and Conditions"],
+  ["/privacy", "Privacy Policy"],
+  ["/withdrawal", "Right of withdrawal"],
+];
+
 async function request(path: string, method: string, payload: object) {
   const response = await fetch(path, {
     method,
@@ -31,12 +37,23 @@ async function request(path: string, method: string, payload: object) {
 export function CartControls({
   items,
   total,
+  totalCents,
+  discount,
+  discountHint,
+  promotionCodes,
   checkoutClosed,
   signedIn,
   countCampaign,
 }: {
   items: Item[];
   total: string;
+  /** What the customer sees; the checkout never charges more. */
+  totalCents: number;
+  discount?: { before: string; label: string; amount: string };
+  /** How far the next discount step is. */
+  discountHint?: string;
+  /** Whether a code can be entered on the payment page. */
+  promotionCodes: boolean;
   /** Notice shown instead of the checkout button while checkout is paused. */
   checkoutClosed?: string;
   signedIn: boolean;
@@ -80,9 +97,12 @@ export function CartControls({
         consent,
         consentText,
         ...(channel && { channel }),
+        expectedTotal: totalCents,
       });
       window.location.assign(result.url);
     } catch (failure) {
+      // Shows the current prices, also after a refusal for a changed total.
+      router.refresh();
       setCheckoutError(
         failure instanceof Error ? failure.message : "Checkout failed.",
       );
@@ -161,6 +181,18 @@ export function CartControls({
         className="grid gap-4 rounded-md bg-surface p-4 sm:p-6"
         onSubmit={checkout}
       >
+        {discount && (
+          <dl className="grid gap-2 border-b border-line pb-4 text-sm">
+            <div className="flex items-start justify-between gap-4">
+              <dt>Sum before discount</dt>
+              <dd className="price whitespace-nowrap">{discount.before}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt>{discount.label}</dt>
+              <dd className="price whitespace-nowrap">{discount.amount}</dd>
+            </div>
+          </dl>
+        )}
         <div className="flex items-start justify-between gap-4">
           <div>
             <span className="font-medium">Total</span>
@@ -168,6 +200,12 @@ export function CartControls({
           </div>
           <strong className="price whitespace-nowrap">{total}</strong>
         </div>
+        {discountHint && <p className="text-sm">{discountHint}</p>}
+        {promotionCodes && (
+          <p className="text-sm text-ink-mute">
+            You can enter a discount code on the payment page.
+          </p>
+        )}
         <label className="flex items-start gap-3 border-t border-line pt-4 text-sm">
           <input
             type="checkbox"
@@ -178,12 +216,18 @@ export function CartControls({
           />
           <span>{consentText}</span>
         </label>
-        <Link
-          href="/withdrawal"
-          className="inline-block min-h-6 w-fit text-sm text-ink underline underline-offset-4"
-        >
-          Right of withdrawal
-        </Link>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {legalLinks.map(([href, label]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="inline-block min-h-6 text-ink underline underline-offset-4"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
         {checkoutError && (
           <p role="alert" className="text-sm text-danger">
             {checkoutError}

@@ -1,4 +1,12 @@
 /** Pure parsing and validation for the key/value `Setting` table. */
+import {
+  maxPercent,
+  maxQuantity,
+  maxSteps,
+  minQuantity,
+  parseSteps,
+  type DiscountStep,
+} from "./discount-rules.ts";
 
 export type Settings = {
   maintenanceMode: boolean;
@@ -8,6 +16,10 @@ export type Settings = {
   newOrderMail: boolean;
   /** Count purchases per campaign name, see lib/campaign-purchases.ts. */
   campaignPurchases: boolean;
+  /** Empty: no quantity discount. */
+  quantityDiscounts: DiscountStep[];
+  /** Customers can enter Stripe promotion codes on the payment page. */
+  promotionCodes: boolean;
 };
 
 export const MESSAGE_MAX = 280;
@@ -19,6 +31,8 @@ export const defaultSettings: Settings = {
   checkoutEnabled: true,
   newOrderMail: false,
   campaignPurchases: false,
+  quantityDiscounts: [],
+  promotionCodes: false,
 };
 
 const validators: { [K in keyof Settings]: (value: unknown) => value is Settings[K] } = {
@@ -26,6 +40,9 @@ const validators: { [K in keyof Settings]: (value: unknown) => value is Settings
   checkoutEnabled: (value): value is boolean => typeof value === "boolean",
   newOrderMail: (value): value is boolean => typeof value === "boolean",
   campaignPurchases: (value): value is boolean => typeof value === "boolean",
+  promotionCodes: (value): value is boolean => typeof value === "boolean",
+  quantityDiscounts: (value): value is DiscountStep[] =>
+    parseSteps(value) !== null,
   maintenanceMessage: (value): value is string =>
     typeof value === "string" && value.length <= MESSAGE_MAX,
 };
@@ -61,6 +78,8 @@ export function bannerText(settings: Settings) {
   );
 }
 
+export const stepsError = `Use at most ${maxSteps} steps. Scenes must be ${minQuantity} to ${maxQuantity} and the discount 1 to ${maxPercent} percent, both growing from step to step.`;
+
 export type SettingsInput =
   | { ok: true; value: Partial<Settings> }
   | { ok: false; error: string };
@@ -81,9 +100,14 @@ export function validateSettingsInput(
         error:
           name === "maintenanceMessage"
             ? `The message must be text of at most ${MESSAGE_MAX} characters.`
-            : `${name} must be true or false.`,
+            : name === "quantityDiscounts"
+              ? stepsError
+              : `${name} must be true or false.`,
       };
-    Object.assign(value, { [name]: input });
+    // Without extra fields that a request may have added to a step.
+    Object.assign(value, {
+      [name]: name === "quantityDiscounts" ? parseSteps(input) : input,
+    });
   }
   if (!Object.keys(value).length)
     return { ok: false, error: "No settings given." };
