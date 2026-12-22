@@ -121,6 +121,15 @@ model Order {
   tax             Int?
   currency        String      @default("eur")
   refundedAmount  Int         @default(0)
+  /// Cents off the list prices: quantity discount plus discount code. Null if
+  /// nothing was discounted, as for the three fields below.
+  discount        Int?
+  /// Part of `discount` given by a Stripe promotion code.
+  codeDiscount    Int?
+  /// The code, if Stripe told which one it was.
+  discountCode    String?
+  /// Percentage of the quantity discount.
+  discountPercent Int?
   /// Latest Stripe dispute of the payment, null if there never was one.
   disputeId       String?
   /// "open", "won" or "lost", see lib/refund-rules.ts.
@@ -143,8 +152,11 @@ model OrderItem {
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   scene   String
   package String
-  price   Int
-  name    String?
+  /// Cents really paid for this scene, after all discounts.
+  price     Int
+  /// Price before discounts, null if there were none.
+  listPrice Int?
+  name      String?
   links   DownloadLink[]
 
   @@unique([orderId, scene, package])
@@ -313,9 +325,25 @@ model PageView {
   /// Set on product pages only: slug of the primary product.
   productSlug String?
   visitorHash String
+  /// Campaign name from the fixed list, set on the first view of a visit that
+  /// came through a link with `?from=`.
+  channel     String?
 
   @@index([createdAt])
   @@index([visitorHash, createdAt])
+}
+
+/// Purchases per campaign and day. A count only, linked to no order. See
+/// lib/campaign-purchases.ts.
+model CampaignPurchase {
+  /// Berlin calendar day as YYYY-MM-DD.
+  day     String
+  channel String
+  /// Paid with a test key, left out once the shop is live.
+  test    Boolean
+  count   Int     @default(0)
+
+  @@id([day, channel, test])
 }
 
 /// Random salt per Berlin calendar day. Older salts are deleted, so the

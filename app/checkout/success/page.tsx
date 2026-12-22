@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { discountText } from "@/lib/discount-rules";
 import { canDownload } from "@/lib/order-status";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ClearGuestCart } from "@/components/ClearGuestCart";
@@ -28,6 +29,12 @@ export default async function CheckoutSuccessPage({
           id: true,
           userId: true,
           mailedAt: true,
+          total: true,
+          currency: true,
+          discount: true,
+          codeDiscount: true,
+          discountCode: true,
+          discountPercent: true,
         },
       })
     : null;
@@ -46,6 +53,12 @@ export default async function CheckoutSuccessPage({
     paid && ownsOrder
       ? await getActiveSignedLinks(order.id).catch(() => null)
       : [];
+  const discount = order && (paid || pending) ? discountText(order) : null;
+  const money = (cents: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: order?.currency.toUpperCase() ?? "EUR",
+    }).format(cents / 100);
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -103,6 +116,12 @@ export default async function CheckoutSuccessPage({
                 Refresh status
               </Link>
             </>
+          )}
+          {discount && (
+            <p className="break-words text-sm text-ink-mute">
+              Total {money(order!.total)}. {discount}, already included:{" "}
+              {money(order!.discount!)}.
+            </p>
           )}
           {ownsOrder && paid && (
             <>

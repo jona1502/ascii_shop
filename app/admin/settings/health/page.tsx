@@ -99,6 +99,12 @@ export default async function AdminHealthPage() {
             ? "Last load used the defaults (database read failed)"
             : "Last load read from the database"}
         </Row>
+        <Row label="Seller details" status={health.seller.status}>
+          {health.seller.detail}
+        </Row>
+        <Row label="Legal texts in mail" status={health.legalMail.status}>
+          {health.legalMail.detail}
+        </Row>
         <Row label="Last webhook" status={webhook.error ? "error" : "none"}>
           {webhook.error ? (
             "Could not read events"

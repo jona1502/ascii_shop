@@ -22,7 +22,7 @@ const exports = [
   {
     kind: "items",
     title: "Order items",
-    text: "One row per purchased item: scene, package, name and price.",
+    text: "One row per purchased item: scene, package, name, price paid and list price.",
   },
 ];
 

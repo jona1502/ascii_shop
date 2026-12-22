@@ -313,6 +313,8 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 | Storage (R2) | Privater Bucket nicht erreichbar oder Variable fehlt | [R2](#r2-ausfall) |
 | Email (Resend) | Nur ob `RESEND_API_KEY` und `EMAIL_FROM` gesetzt sind. Ein OK sagt nichts über die Zustellung | [Mail](#mail-resend) |
 | Settings | Einstellungen nicht lesbar, es gelten die Standardwerte (Shop offen, Checkout an) | [Datenbank](#datenbank) |
+| Seller details | Name, Anschrift oder Kontakt des Verkäufers fehlen, Mail und Impressum zeigen sie nicht | [Verkäufer und Rechtstexte](#verkäufer-und-rechtstexte) |
+| Legal texts in mail | `ORDER_MAIL_LEGAL_TEXTS=true`, aber AGB oder Widerrufsbelehrung fehlen. Aus ist kein Problem | [Verkäufer und Rechtstexte](#verkäufer-und-rechtstexte) |
 | Last webhook | Letztes Stripe-Ereignis mit Empfangs- und Verarbeitungszeit. „processed never“ heißt: noch nicht verarbeitet | Log von `web`, Zustellungen im Stripe-Dashboard |
 | Refused webhook | Ein Ereignis der letzten sieben Tage passte nicht zum Modus und wurde nicht angewendet. Erscheint nur dann | README, [Webhook und Modus](../README.md#webhook-und-modus) |
 | Last backup | Aus, unvollständig eingerichtet, fehlgeschlagen oder älter als 48 Stunden | `docker compose logs backup`, [Backup von Hand](#backups) |
@@ -467,7 +469,7 @@ Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Se
 
 1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung bei Stripe einschalten.
 2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
-3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
+3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen), für Rabattcodes zusätzlich Coupons und Promotion Codes (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
 4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen sechs Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
 5. Im Admin unter Einstellungen den Checkout ausschalten.
 6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
@@ -512,6 +514,56 @@ Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
 Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. Die beiden Ereignisse bleiben abonniert, sonst gehen offene Zahlungen verloren.
 
 Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
+
+## Herkunft messen und Bio-Links
+
+Unter `/admin/traffic` zeigt „Channels“, wie viele Besucher über Links mit Kampagnennamen kamen, pro Tag und pro Produkt. Fertige Links für die Profile:
+
+| Kanal | Link |
+|---|---|
+| TikTok (Bio) | `https://asciishop.com/?from=tiktok` |
+| Instagram (Bio) | `https://asciishop.com/?from=instagram` |
+| YouTube | `https://asciishop.com/?from=youtube` |
+| Pinterest | `https://asciishop.com/?from=pinterest` |
+| Newsletter | `https://asciishop.com/?from=newsletter` |
+
+Für ein einzelnes Produkt: `https://asciishop.com/product/<slug>?from=tiktok`, mit dem Slug der Hauptszene. Die Weiterleitung von einer Varianten-Szene verliert den Namen. Nur diese fünf Namen zählen, klein geschrieben. Ein neuer Name braucht eine Änderung in `lib/campaign-rules.ts` und im Datenschutztext.
+
+Nach dem Setzen testen: Link am Handy aus dem Profil öffnen und unter `/admin/traffic` nachsehen. Als angemeldeter Admin, mit Do Not Track oder Global Privacy Control wird nichts gezählt.
+
+Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count purchases per campaign“, erst nach anwaltlicher Prüfung des Datenschutztexts (siehe [Entscheidung](decisions/2026-12-22-besucherstatistik-ohne-cookies.md)). Gezählt wird nur ein Kauf im selben Besuch ohne Neuladen, und erst, wenn das Geld da ist (bei SEPA-Lastschrift also Tage später, am Tag des Eingangs). Wird der Schalter vorher ausgeschaltet, zählt der Kauf nicht.
+
+## Rabatte
+
+Ab Werk gibt es keine. Beides wird unter `/admin/settings` geschaltet und im Audit-Log festgehalten. Regeln und Grenzen: [Mengenrabatt und Rabattcodes](decisions/2026-12-22-mengenrabatt-und-rabattcodes.md). Vor dem Einschalten die dort genannte rechtliche Prüfung klären.
+
+### Mengenrabatt einschalten
+
+1. Unter „Quantity discount“ mit „Add step“ Stufen anlegen, etwa 3 Szenen und 15 %, dann speichern.
+2. Testen: Szenen in den Warenkorb legen. Er zeigt Summe vor Rabatt, Rabatt, Summe und den Abstand zur nächsten Stufe. Mit Test-Key bis zur Zahlungsseite gehen, dort müssen dieselben Beträge stehen.
+3. Ausschalten: alle Stufen entfernen und speichern.
+
+### Rabattcodes einschalten
+
+1. Reicht der Key nicht aus: Ein eingeschränkter Key (`rk_…`) braucht zusätzlich Leserecht auf Coupons und Promotion Codes. Ohne dieses Recht fehlt nur der Name des Codes an der Bestellung.
+2. Im Stripe-Dashboard einen Gutschein und darin einen Promotion-Code anlegen, für Test- und Livemodus getrennt ([Anleitung](https://docs.stripe.com/payments/checkout/discounts)). Nicht auf einzelne Produkte beschränken.
+3. Im Admin „Discount codes“ ankreuzen und speichern.
+4. Mit Test-Key und `stripe listen` durchspielen, jeweils Bestellmail, Admin und Konto ansehen:
+   - Teilrabatt mit Testkarte: Der Betrag stimmt, der Code steht an der Bestellung.
+   - Code über 100 %: Die Bestellung entsteht ohne Zahlung und wird geliefert.
+   - Code zusammen mit dem Mengenrabatt.
+   - Teil erstatten.
+5. Ausschalten: den Haken entfernen. Bereits offene Zahlungsseiten nehmen den Code noch bis zu 24 Stunden an.
+
+Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do not match the payment.` und Stripe wiederholt das Ereignis.
+
+**Vor einem Rollback** auf ein Image ohne diese Funktion die Codes ausschalten und warten, bis offene Zahlungen abgeschlossen sind. Das alte Image lehnt Bestellungen mit Code ab und liefert Bestellungen über 0 € nicht. Bestellungen mit Mengenrabatt allein verarbeitet es.
+
+## Verkäufer und Rechtstexte
+
+**Verkäuferangaben** stehen in der `.env` und haben keinen Standardwert: `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_CONTACT` und freiwillig `SELLER_TAX_NOTE` (eine Zeile unter der Summe der Mail, Wortlaut mit dem Steuerberater klären). `|` trennt Zeilen, zum Beispiel `SELLER_ADDRESS=Straße 1|PLZ Ort|Land`, mit den eigenen Daten. Erst wenn Name, Anschrift und Kontakt gesetzt sind, erscheinen sie in der Bestellmail und auf `/imprint`. Danach `docker compose up -d --wait web` und die Health-Seite sowie `/imprint` prüfen.
+
+**Rechtstexte** (nur vom Anwalt freigegebene) kommen als `terms` und `withdrawal` in `content/legal.ts`, mit `version` und Abschnitten. Nach dem Ausspielen zeigen `/terms` und `/withdrawal` sie statt des Platzhalters. Sollen sie auch in der Bestellbestätigung stehen, `ORDER_MAIL_LEGAL_TEXTS=true` setzen, den Container neu anlegen und mit einer Testbestellung die Mail ansehen. Datenschutz und Impressumstext pflegt man weiter in den Seiten. Grenzen: [Bestellbutton, Rechtstexte und Verkäuferangaben](decisions/2026-12-22-bestellbutton-und-rechtstexte.md).
 
 ## Offene Punkte
 

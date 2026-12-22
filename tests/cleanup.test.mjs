@@ -38,6 +38,7 @@ const everything = () => ({
   downloadLink: [{ id: "l", expiresAt: old }],
   downloadEvent: [{ id: "e", createdAt: old }],
   pageView: [{ id: "p", createdAt: old }],
+  campaignPurchase: [{ day: "2020-01-01", channel: "tiktok" }],
   analyticsSalt: [{ day: "2020-01-01" }],
   user: [account("u")],
   emailLog: [{ id: "m", createdAt: old, userId: "u", orderId: null }],
@@ -378,4 +379,20 @@ test("a ban reason stays without a record of an anonymization", async () => {
   const result = await run(fake, { CLEANUP_BAN_REASON_DAYS: "7" });
   assert.equal(result.deleted.banReasons, 0);
   assert.equal(fake.table("auditLog")[0].after.banReason, "Chargeback");
+});
+
+test("a day of campaign purchases goes as a whole, across batches", async () => {
+  const day = (day) =>
+    ["tiktok", "instagram", "youtube"].map((channel) => ({ day, channel }));
+  const fake = fakeDb({
+    campaignPurchase: [
+      ...day("2020-01-01"),
+      ...day("2020-01-02"),
+      ...day("2026-12-21"),
+    ],
+  });
+  const result = await run(fake, {}, { batchSize: 2 });
+  assert.deepEqual(result.failed, []);
+  assert.equal(result.deleted.campaignPurchases, 6);
+  assert.deepEqual(fake.table("campaignPurchase"), day("2026-12-21"));
 });

@@ -185,6 +185,17 @@ export function AuthForm({
           {failure}
         </p>
       )}
+      {register && (
+        <p className="text-sm text-ink-mute">
+          How we handle your data:{" "}
+          <Link
+            href="/privacy"
+            className="inline-block min-h-6 text-ink underline underline-offset-4"
+          >
+            Privacy Policy
+          </Link>
+        </p>
+      )}
       <button className="btn w-full" disabled={busy}>
         {login
           ? "Sign in"

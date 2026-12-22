@@ -152,6 +152,12 @@ export const cleanupRules = {
     limit: () => `older than ${RETENTION_MONTHS} months`,
     where: (now) => ({ createdAt: { lt: retentionCutoff(now) } }),
   },
+  campaignPurchases: {
+    model: "CampaignPurchase",
+    label: "Purchases per campaign",
+    limit: () => `older than ${RETENTION_MONTHS} months`,
+    where: (now) => ({ day: { lt: berlinDay(retentionCutoff(now)) } }),
+  },
   salts: {
     model: "AnalyticsSalt",
     label: "Old visitor hash keys",
@@ -291,6 +297,10 @@ export const modelRetention: Record<
   PageView: {
     handling: "default",
     reason: "Statistics, period as published.",
+  },
+  CampaignPurchase: {
+    handling: "default",
+    reason: "Statistics, kept as long as the page views.",
   },
   AnalyticsSalt: {
     handling: "default",

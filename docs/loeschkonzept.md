@@ -30,7 +30,8 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 | `AuditLog` | E-Mail und IP-Adresse des Admins, IDs der betroffenen Konten und Bestellungen, Werte vorher und nachher, darunter der Sperrgrund als Freitext | Nachvollziehen von Admin-Aktionen | Aus (`CLEANUP_AUDIT_LOG_DAYS`). Sperrgrund anonymisierter Kunden: aus (`CLEANUP_BAN_REASON_DAYS`) | Welche Frist? Darf der Freitext nach dem Anonymisieren stehen bleiben? Zählen Einträge zu Erstattungen zu den Buchhaltungsunterlagen? |
 | `EmailLog` | Empfängeradresse, Art der Mail, Bestellung, Fehlertext | Nachweis des Versands, Hilfe bei Problemen | Aus (`CLEANUP_MAIL_LOG_DAYS`) | Welche Frist? Länger für Mails zu Bestellungen (nicht gebaut)? |
 | `StripeEvent` | keine: ID, Art und Zeit eines Ereignisses | Verhindert doppelte Verarbeitung von Zahlungen | Aus (`CLEANUP_STRIPE_EVENT_DAYS`, mindestens 30) | Muss das Protokoll für die Buchhaltung länger bleiben? |
-| `PageView` | Seite, Stunde, Tages-Hash aus IP-Adresse und Browser-Kennung | Besucherstatistik | 25 Monate, so auch in der Datenschutzerklärung genannt | Frist bestätigen |
+| `PageView` | Seite, Stunde, Kampagnenname des Links, Tages-Hash aus IP-Adresse und Browser-Kennung | Besucherstatistik | 25 Monate, so auch in der Datenschutzerklärung genannt | Frist bestätigen |
+| `CampaignPurchase` | keine: Zahl der Käufe je Tag und Kampagnenname, ohne Bezug zur Bestellung | Erfolg der Kampagnen | 25 Monate, wie `PageView`. Gezählt wird nur, wenn der Schalter an ist | Frist bestätigen. Bei sehr wenigen Käufen am Tag ist ein Rückschluss auf die Bestellung möglich |
 | `AnalyticsSalt` | keine: Zufallswert je Tag | Schlüssel für den Tages-Hash | Am nächsten Tag gelöscht | keine |
 | `Setting` | Konto-ID des Admins, der zuletzt geändert hat | Einstellungen, Stand von Backup und Aufräumlauf | Bleibt | keine |
 | `Category`, `Product`, `ProductFile` | keine | Katalog | Bleiben | keine |

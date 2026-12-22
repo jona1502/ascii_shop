@@ -68,6 +68,14 @@ test("download records and page views keep the periods they have today", async (
   assert.deepEqual(around(await where("pageViews", off), "createdAt", retentionCutoff(now)), olderThan);
 });
 
+test("campaign purchases are kept as long as the page views", async () => {
+  const { cleanupConfig, ruleWhere } = await load();
+  // 25 months before, on the calendar of Berlin.
+  const condition = ruleWhere("campaignPurchases", new Date("2026-12-22T12:00:00.000Z"), cleanupConfig(off), off);
+  assert.equal(matches(condition, "day", "2024-11-21"), true);
+  assert.equal(matches(condition, "day", "2024-11-22"), false);
+});
+
 test("the salt of today stays, older days go", async () => {
   const { cleanupConfig, ruleWhere } = await load();
   // 23:30 UTC is already the next day in Berlin.

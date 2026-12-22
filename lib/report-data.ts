@@ -30,8 +30,16 @@ export async function loadReportOrders(
       tax: true,
       currency: true,
       refundedAmount: true,
+      discount: true,
+      discountCode: true,
       items: {
-        select: { scene: true, package: true, price: true, name: true },
+        select: {
+          scene: true,
+          package: true,
+          price: true,
+          listPrice: true,
+          name: true,
+        },
         orderBy: { id: "asc" },
       },
     },

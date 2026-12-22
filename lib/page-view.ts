@@ -1,6 +1,7 @@
 // Server only: writes the cookieless page view statistics. IP address and user
 // agent go into the daily hash and are neither stored nor logged.
 import { randomBytes } from "node:crypto";
+import type { Campaign } from "./campaign-rules";
 import { getProduct } from "./catalog";
 import { getListedCategories } from "./categories";
 import { prisma } from "./db";
@@ -61,11 +62,14 @@ async function saltOfDay(day: string) {
  */
 export async function recordPageView({
   view,
+  channel = null,
   ip,
   userAgent,
   now = new Date(),
 }: {
   view: TrackedPath;
+  /** A name from the fixed campaign list, or null. */
+  channel?: Campaign | null;
   ip: string | null;
   userAgent: string;
   now?: Date;
@@ -84,6 +88,6 @@ export async function recordPageView({
   if (!(await withinDailyCap(salt, ip, userAgent, now))) return;
   const hash = visitorHash(salt, ip, userAgent);
   await prisma.pageView.create({
-    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash },
+    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash, channel },
   });
 }

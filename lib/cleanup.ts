@@ -38,8 +38,14 @@ const table = (db: PrismaClient, model: string) =>
     model[0].toLowerCase() + model.slice(1)
   ];
 
+/**
+ * What pages and deletions go by. A day of `CampaignPurchase` has several rows:
+ * they are due together, and deleting the day takes all of them.
+ */
 const keyOf = (model: string) =>
-  ({ RateLimit: "key", AnalyticsSalt: "day" })[model] ?? "id";
+  ({ RateLimit: "key", AnalyticsSalt: "day", CampaignPurchase: "day" })[
+    model
+  ] ?? "id";
 
 /** A page of rows in the order of their key. */
 async function pageOf(

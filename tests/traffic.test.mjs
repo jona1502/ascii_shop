@@ -75,3 +75,22 @@ test("niceMax rounds up to an even, clean axis maximum", async () => {
   assert.equal(niceMax(130), 200);
   assert.equal(niceMax(1000), 1000);
 });
+
+test("channel visitors are listed by day and only for known channels", async () => {
+  const { channelTable } = await load();
+  const rows = [
+    { key: "2026-12-02", channel: "youtube", count: 1 },
+    { key: "2026-12-01", channel: "tiktok", count: 2 },
+    { key: "2026-12-02", channel: "tiktok", count: 3 },
+    { key: "2026-12-02", channel: "other", count: 9 },
+  ];
+  assert.deepEqual(channelTable(rows, "day"), {
+    channels: ["tiktok", "youtube"],
+    rows: [
+      { key: "2026-12-01", counts: [2, 0] },
+      { key: "2026-12-02", counts: [3, 1] },
+    ],
+  });
+  assert.deepEqual(channelTable(rows, "month").rows, [{ key: "2026-12", counts: [5, 1] }]);
+  assert.deepEqual(channelTable([], "day"), { channels: [], rows: [] });
+});
