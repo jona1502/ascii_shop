@@ -149,3 +149,34 @@ test("the admin sees every file of an order with its downloads", async () => {
     ],
   );
 });
+
+test("no IP hash is kept for an anonymized customer", { todo: true }, async () => {
+  const { eventIpHash, ipHash } = await load();
+  assert.equal(
+    eventIpHash("203.0.113.7", "buyer@example.com", secret),
+    ipHash("203.0.113.7", secret),
+  );
+  for (const email of ["deleted-c@anonymized.invalid", "Deleted-C@Anonymized.Invalid"])
+    assert.equal(eventIpHash("203.0.113.7", email, secret), null);
+  assert.equal(eventIpHash(null, "buyer@example.com", secret), null);
+});
+
+// The id is the primary key, so the database drops the repeats by itself.
+test("a refusal is recorded once per link, result and hour", { todo: true }, async () => {
+  const { refusalEventId } = await load();
+  const at = (time) => new Date(`2026-12-22T${time}Z`);
+  const first = refusalEventId(id, "revoked", at("12:00:00.000"));
+  assert.equal(refusalEventId(id, "revoked", at("12:59:59.999")), first);
+  assert.notEqual(refusalEventId(id, "revoked", at("13:00:00.000")), first);
+  assert.notEqual(refusalEventId(id, "limit", at("12:00:00.000")), first);
+  assert.notEqual(refusalEventId(`${id}x`, "revoked", at("12:00:00.000")), first);
+  assert.notEqual(
+    refusalEventId(id, "revoked", new Date("2026-12-23T12:00:00Z")),
+    first,
+  );
+});
+
+test("every redirect gets its own record", { todo: true }, async () => {
+  const { refusalEventId } = await load();
+  assert.equal(refusalEventId(id, "redirected", now), undefined);
+});
