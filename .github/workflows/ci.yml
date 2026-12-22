@@ -21,6 +21,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     outputs:
+      code: ${{ steps.changes.outputs.code }}
       image: ${{ steps.changes.outputs.image }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -50,11 +51,57 @@ jobs:
       - name: Tests
         run: npm test
 
-      # Only if the image job is skipped: it runs "next build" itself, and after
-      # a merge the deploy builds the image anyway.
+  e2e:
+    # The purchase in a browser, against a production build. Its build is also
+    # the build check of pull requests that do not build the image. Runs on
+    # every push to main, and on pull requests unless only documentation changed.
+    needs: verify
+    if: needs.verify.outputs.code != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+          POSTGRES_DB: shop
+        ports:
+          - 55460:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U shop -d shop"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Build
-        if: steps.changes.outputs.code == 'true' && steps.changes.outputs.image == 'false'
         run: npm run build
+
+      # All other settings are invented values in e2e/env.ts: no secrets.
+      - name: Browser tests
+        run: npx playwright test
+        env:
+          # The Chrome of the runner: nothing to download or cache.
+          E2E_CHANNEL: chrome
+
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 3
+          if-no-files-found: ignore
 
   image:
     # Catches a broken Dockerfile in the PR instead of after the merge. Runs
