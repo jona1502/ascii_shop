@@ -1,24 +1,29 @@
 import Link from "next/link";
 import { Hero } from "@/components/hero";
+import { JsonLd } from "@/components/json-ld";
 import { Preview } from "@/components/preview";
 import { getPreviewSources } from "@/components/preview-source";
 import { ProductCard } from "@/components/product-card";
 import { getCatalog } from "@/lib/catalog";
 import { homeSelection } from "@/lib/catalog-home";
-import { categories, type Category, type Product } from "@/lib/types";
+import { getListedCategories } from "@/lib/categories";
+import { coverSceneOf } from "@/lib/category-rules";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { socialLinks } from "@/lib/social-links";
+import { homeData } from "@/lib/structured-data";
+import type { Product } from "@/lib/types";
 
-const categoryScenes = {
-  nature: "aurora",
-  cities: "cologne_day",
-  football: "arminia",
-} satisfies Record<Category, string>;
+export const metadata = pageMetadata({ path: "/" });
 
 const steps = [
   [
     "Pick a scene",
     "Browse the wallpapers in the previews and find your favorite.",
   ],
-  ["Buy a package", "One wallpaper pack per scene: desktop and square videos plus stills."],
+  [
+    "Buy the wallpaper pack",
+    "One pack per scene: desktop and square videos plus stills.",
+  ],
   ["Download instantly", "After payment, you get the download links by email."],
 ] as const;
 
@@ -45,9 +50,19 @@ function ProductSection({
 }
 
 export default async function Home() {
-  const { fresh, popular, hero, heroFeatured } = homeSelection(await getCatalog());
+  const [catalog, categories] = await Promise.all([
+    getCatalog(),
+    getListedCategories(),
+  ]);
+  const { fresh, popular, hero, heroFeatured } = homeSelection(catalog);
   return (
     <main>
+      {homeData(
+        siteUrl(process.env.BETTER_AUTH_URL),
+        socialLinks.map(({ href }) => href),
+      ).map((data) => (
+        <JsonLd key={data["@type"]} data={data} />
+      ))}
       <Hero
         target={
           hero && {
@@ -58,30 +73,38 @@ export default async function Home() {
         }
       />
       <div className="wrap shop-home">
-        <ProductSection id="neu" title="New" products={fresh} />
-        <section className="shop-section" aria-labelledby="kategorien">
-          <h2 id="kategorien">Categories</h2>
-          <div className="shop-category-grid">
-            {(Object.keys(categories) as Category[]).map((category) => {
-              const scene = categoryScenes[category];
-              return (
-                <Link
-                  key={category}
-                  href={`/category/${category}`}
-                  className="shop-category-card"
-                >
-                  <Preview
-                    slug={scene}
-                    src={getPreviewSources(scene).desktop}
-                  />
-                  <span>{categories[category]}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-        <section className="shop-section" aria-labelledby="ablauf">
-          <h2 id="ablauf">How it works</h2>
+        <ProductSection id="new" title="New" products={fresh} />
+        {categories.length > 0 && (
+          <section
+            id="categories"
+            className="shop-section"
+            aria-labelledby="categories-title"
+          >
+            <h2 id="categories-title">Categories</h2>
+            <div className="shop-category-grid">
+              {categories.map((category) => {
+                // A listed category has a scene, so there is always a cover.
+                const scene = coverSceneOf(category, catalog)!;
+                return (
+                  <Link
+                    key={category.slug}
+                    href={`/category/${category.slug}`}
+                    className="shop-category-card"
+                  >
+                    <Preview src={getPreviewSources(scene).desktop} />
+                    <span>{category.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        <section
+          id="how-it-works"
+          className="shop-section"
+          aria-labelledby="how-it-works-title"
+        >
+          <h2 id="how-it-works-title">How it works</h2>
           <ol className="shop-steps">
             {steps.map(([title, detail], index) => (
               <li key={title}>
@@ -92,7 +115,7 @@ export default async function Home() {
             ))}
           </ol>
         </section>
-        <ProductSection id="beliebt" title="Popular" products={popular} />
+        <ProductSection id="popular" title="Popular" products={popular} />
       </div>
     </main>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { mono } from "@/app/fonts";
+import { motion as choice, MotionToggle } from "./motion-toggle";
 
 const ramp = " .:-=+*#%@";
 const title = "ascii_shop";
@@ -60,7 +61,10 @@ function drawHero(canvas: HTMLCanvasElement) {
     if (visible) paint(performance.now());
   }
   function paint(now: number) {
-    const progress = motion.matches ? 1 : Math.min(1, (now - start) / 1000);
+    const progress =
+      motion.matches || choice.paused()
+        ? 1
+        : Math.min(1, (now - start) / 1000);
     const t = motion.matches ? 0 : elapsed / 3000;
     ctx.clearRect(0, 0, cols * dx, rows * dy);
     for (let y = 0; y < rows; y++) {
@@ -103,7 +107,8 @@ function drawHero(canvas: HTMLCanvasElement) {
   function sync() {
     cancelAnimationFrame(raf);
     if (!visible || document.hidden) return;
-    if (motion.matches) paint(performance.now());
+    // Paused by the visitor: the frame stays where it stopped.
+    if (motion.matches || choice.paused()) paint(performance.now());
     else raf = requestAnimationFrame(tick);
   }
   const sizeObserver = new ResizeObserver(resize);
@@ -111,6 +116,7 @@ function drawHero(canvas: HTMLCanvasElement) {
     visible = entry.isIntersecting;
     sync();
   });
+  const leaveChoice = choice.subscribe(sync);
   resize();
   sizeObserver.observe(canvas);
   observer.observe(canvas);
@@ -118,6 +124,7 @@ function drawHero(canvas: HTMLCanvasElement) {
   document.addEventListener("visibilitychange", sync);
   return () => {
     cancelAnimationFrame(raf);
+    leaveChoice();
     observer.disconnect();
     sizeObserver.disconnect();
     motion.removeEventListener("change", sync);
@@ -130,7 +137,7 @@ export function Hero({
 }: {
   /**
    * Scene the second button points at. Without one (no live scene) both
-   * buttons are left out: "#neu" would lead nowhere.
+   * buttons are left out: "#new" would lead nowhere.
    */
   target?: { slug: string; name: string; featured: boolean };
 }) {
@@ -163,7 +170,7 @@ export function Hero({
       </p>
       {target && (
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="#neu" className="btn max-sm:px-4">
+          <Link href="#new" className="btn max-sm:px-4">
             Browse the shop
           </Link>
           <Link
@@ -174,6 +181,7 @@ export function Hero({
           </Link>
         </div>
       )}
+      <MotionToggle />
     </section>
   );
 }

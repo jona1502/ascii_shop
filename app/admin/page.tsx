@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminPeriodFilter } from "@/components/admin-period-filter";
+import { TestLabel } from "@/components/admin-test-label";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
 import { statusLabels } from "@/lib/order-status";
 import { MAX_REPORT_ORDERS, summarize, type Group } from "@/lib/report";
 import { loadReportOrders } from "@/lib/report-data";
 import { parsePeriod } from "@/lib/report-period";
+import { stripeKeyMode } from "@/lib/stripe-mode";
 import { priceText } from "@/components/price-text";
 
 export const metadata: Metadata = {
@@ -51,7 +54,12 @@ function GroupTable<K>({
       {rows.length === 0 ? (
         <p className="text-ink-mute">No orders in this period.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={title}
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-ink-mute">
               <tr>
@@ -118,6 +126,11 @@ export default async function AdminPage({
       </header>
 
       <AdminPeriodFilter basePath="/admin" period={period} />
+      {stripeKeyMode(process.env.STRIPE_SECRET_KEY) === "live" && (
+        <p className="text-sm text-ink-mute">
+          Test orders are not counted in these figures.
+        </p>
+      )}
 
       {tooLarge && (
         <p className="rounded-md bg-surface p-6 text-ink-mute">
@@ -148,7 +161,12 @@ export default async function AdminPage({
         {summary.scenes.length === 0 ? (
           <p className="text-ink-mute">No sales in this period.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Top scenes"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>
@@ -186,6 +204,7 @@ export default async function AdminPage({
               <thead className="border-b border-line text-ink-mute">
                 <tr>
                   <th className="py-2 pr-4 font-medium">Date</th>
+                  <th className="py-2 pr-4 font-medium">Order</th>
                   <th className="py-2 pr-4 font-medium">Email</th>
                   <th className="py-2 pr-4 font-medium">Items</th>
                   <th className="py-2 pr-4 font-medium">Status</th>
@@ -197,6 +216,15 @@ export default async function AdminPage({
                   <tr key={order.id} className="border-b border-line">
                     <td className="py-3 pr-4 whitespace-nowrap">
                       {date.format(order.createdAt)}
+                    </td>
+                    <td className="py-3 pr-4 font-mono text-xs">
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="underline"
+                      >
+                        {order.id}
+                      </Link>
+                      <TestLabel sessionId={order.stripeSessionId} />
                     </td>
                     <td className="py-3 pr-4">{order.email}</td>
                     <td className="py-3 pr-4 font-mono text-xs">

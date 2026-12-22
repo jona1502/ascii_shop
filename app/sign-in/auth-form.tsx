@@ -4,19 +4,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { authFailure } from "@/lib/auth-failure";
+import { safeReturnPath } from "@/lib/return-path";
 
 import { Toast } from "@/components/toast";
 
 type Mode = "login" | "register" | "request" | "reset";
 
-async function finishLogin() {
+async function finishLogin(next?: string) {
   await fetch("/api/cart/merge", { method: "POST" }).catch(() => undefined);
   // Reload the shared layout with the new session and merged cart.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/account");
+  window.location.assign(safeReturnPath(next));
 }
 
-export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
+export function AuthForm({
+  mode,
+  token,
+  next,
+  support,
+}: {
+  mode: Mode;
+  token?: string;
+  /** Path to return to after sign-in. */
+  next?: string;
+  /** Contact address shown to suspended accounts. */
+  support?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -26,6 +39,8 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
   const request = mode === "request";
   const login = mode === "login";
   const register = mode === "register";
+  // Read out again when the focus returns to a field.
+  const described = failure ? "auth-error" : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +65,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             callbackURL,
           });
           if (error?.status === 429) {
-            setFailure("Please wait before trying again.");
+            setFailure(authFailure(error, ""));
             setCanResend(true);
             return;
           }
@@ -60,13 +75,17 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         } else {
           const { error } = await authClient.signIn.email({ email, password });
           if (!error) {
-            await finishLogin();
+            await finishLogin(next);
           } else if (error.code === "EMAIL_NOT_VERIFIED") {
             setFailure("Confirm your email address first.");
             setCanResend(true);
           } else {
             setFailure(
-              "Sign-in failed. Check your email address and password.",
+              authFailure(
+                error,
+                "Sign-in failed. Check your email address and password.",
+                support,
+              ),
             );
           }
         }
@@ -78,9 +97,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
           callbackURL,
         });
         if (error)
-          setFailure(
-            "Sign-up failed. Check your details.",
-          );
+          setFailure(authFailure(error, "Sign-up failed. Check your details."));
         else
           setMessage(
             "If a confirmation is pending for this address, you'll receive a link by email.",
@@ -92,7 +109,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "The request failed. Please try again later.",
+            authFailure(error, "The request failed. Please try again later."),
           );
         else
           setMessage(
@@ -105,7 +122,10 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         });
         if (error)
           setFailure(
-            "Your password could not be changed. Request a new link if needed.",
+            authFailure(
+              error,
+              "Your password could not be changed. Request a new link if needed.",
+            ),
           );
         else router.replace("/sign-in?password=1");
       }
@@ -140,6 +160,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             name="email"
             type="email"
             autoComplete="email"
+            aria-describedby={described}
             required
           />
         </label>
@@ -151,6 +172,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
             className="field"
             name="password"
             type="password"
+            aria-describedby={described}
             autoComplete={login ? "current-password" : "new-password"}
             minLength={login ? undefined : 8}
             maxLength={128}
@@ -159,7 +181,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
         </label>
       )}
       {failure && (
-        <p role="alert" className="text-sm text-danger">
+        <p id="auth-error" role="alert" className="text-sm text-danger">
           {failure}
         </p>
       )}
@@ -174,7 +196,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       </button>
       {canResend && (
         <button
-          className="block text-sm disabled:text-ink-faint hover:underline"
+          className="block min-h-11 text-sm disabled:text-ink-faint hover:underline"
           name="intent"
           value="resend"
           formNoValidate
@@ -185,7 +207,7 @@ export function AuthForm({ mode, token }: { mode: Mode; token?: string }) {
       )}
       <Toast message={message} />
       {login && (
-        <Link className="block text-sm" href="/forgot-password">
+        <Link className="block py-1 text-sm" href="/forgot-password">
           Forgot password?
         </Link>
       )}

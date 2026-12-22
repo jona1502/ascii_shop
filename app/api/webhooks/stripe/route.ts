@@ -1,10 +1,14 @@
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
-import { sendOrderMail } from "@/lib/email";
 import { getProductsAnyStatus } from "@/lib/catalog";
-import { checkoutSource, currency, getStripe } from "@/lib/stripe";
+import { deliverOrderMail } from "@/lib/order-delivery";
+import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
+import { canDownload } from "@/lib/order-status";
+import { checkoutSource, currency } from "@/lib/stripe";
+import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
+import { notifyNewOrder, notifyOperator } from "@/lib/notify";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -51,6 +55,8 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
     email,
     total,
     consentAt,
+    // Missing for checkouts opened before the wording was passed on.
+    consentText: metadata.consent_text || null,
     items,
     ...orderFieldsFromSession(checkout),
   };
@@ -83,6 +89,7 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
         email: purchase.email,
         total: purchase.total,
         consentAt: purchase.consentAt,
+        consentText: purchase.consentText,
         userId: account?.id,
         paymentIntentId: purchase.paymentIntentId,
         country: purchase.country,
@@ -112,24 +119,41 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
     }
     return saved;
   });
+  notifyNewOrder(order.id);
 
-  if (order.status !== "PAID" || order.mailedAt) return;
-  await prisma.$transaction(
-    async (tx) => {
-      // Stripe can retry while an earlier delivery still has an email in flight.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkout.id}, 0))`;
-      const current = await tx.order.findUniqueOrThrow({
-        where: { id: order.id },
-      });
-      if (current.status !== "PAID" || current.mailedAt) return;
-      await sendOrderMail(order.id);
-      await tx.order.update({
-        where: { id: order.id },
-        data: { mailedAt: new Date() },
-      });
-    },
-    { timeout: 55_000 },
+  // A replay must not mail an order that was refunded or disputed since.
+  if (!canDownload(order) || order.mailedAt) return;
+  // Throws when the mail could not be sent, so that Stripe retries.
+  await deliverOrderMail(order.id);
+}
+
+function isHandled(event: Stripe.Event) {
+  // Refunds and disputes are matched to an order by their payment intent.
+  if (isPaymentEvent(event)) return true;
+  if (event.type !== "checkout.session.completed") return false;
+  const checkout = event.data.object;
+  return (
+    checkout.mode === "payment" &&
+    checkout.payment_status === "paid" &&
+    checkout.metadata?.source === checkoutSource
   );
+}
+
+/** Keeps an event that was not applied visible on the health page. */
+async function recordRefused(event: Stripe.Event) {
+  const refusedLivemode = event.livemode;
+  try {
+    await prisma.stripeEvent.upsert({
+      where: { id: event.id },
+      create: { id: event.id, type: event.type, refusedLivemode },
+      update: { refusedLivemode },
+    });
+  } catch (error) {
+    console.error("Refused Stripe event could not be recorded", {
+      stripeEventId: event.id,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
 }
 
 export async function POST(request: Request) {
@@ -145,19 +169,33 @@ export async function POST(request: Request) {
   const payload = await request.text();
   let event: Stripe.Event;
   try {
-    event = getStripe().webhooks.constructEvent(payload, signature, secret);
+    // Needs no API key, so that events are also checked while the key is
+    // refused.
+    event = Stripe.webhooks.constructEvent(payload, signature, secret);
   } catch {
+    console.error(
+      "Stripe webhook rejected: the signature does not match STRIPE_WEBHOOK_SECRET.",
+    );
     return new Response("Invalid Stripe signature.", { status: 400 });
   }
-  if (event.livemode || event.type !== "checkout.session.completed")
-    return new Response(null, { status: 204 });
-  const checkout = event.data.object;
-  if (
-    checkout.mode !== "payment" ||
-    checkout.payment_status !== "paid" ||
-    checkout.metadata?.source !== checkoutSource
-  )
-    return new Response(null, { status: 204 });
+  if (!isHandled(event)) return new Response(null, { status: 204 });
+  const action = webhookAction(process.env, event.livemode);
+  if (action !== "process") {
+    console.error("Stripe event was not applied", {
+      stripeEventId: event.id,
+      type: event.type,
+      livemode: event.livemode,
+      action,
+      problems: shopStripe(process.env).problems,
+    });
+    await recordRefused(event);
+    // A 2xx ends the retries, so it is only given when no money moved.
+    return action === "ignore"
+      ? new Response(null, { status: 204 })
+      : new Response("The shop does not accept events of this mode.", {
+          status: 503,
+        });
+  }
   try {
     const known = await prisma.stripeEvent.findUnique({
       where: { id: event.id },
@@ -167,20 +205,31 @@ export async function POST(request: Request) {
     await prisma.stripeEvent.upsert({
       where: { id: event.id },
       create: { id: event.id, type: event.type },
-      update: {},
+      // Accepted now, even if it was refused before: it must not show as
+      // "not applied" when a later step fails.
+      update: { refusedLivemode: null },
     });
-    await fulfillCheckout(checkout);
+    if (event.type === "checkout.session.completed") {
+      await fulfillCheckout(event.data.object);
+    } else if (
+      isPaymentEvent(event) &&
+      (await applyPaymentEvent(event)) === "retry"
+    ) {
+      // Left unprocessed: the order is created by the checkout event.
+      return new Response("The order is not stored yet.", { status: 503 });
+    }
     await prisma.stripeEvent.update({
       where: { id: event.id },
       data: { processedAt: new Date() },
     });
     return new Response(null, { status: 204 });
   } catch (error) {
-    console.error("Shop order could not be processed", {
+    console.error("Stripe event could not be processed", {
       stripeEventId: event.id,
       error: error instanceof Error ? error.message : "Unknown error",
     });
-    return new Response("Order could not be processed.", {
+    notifyOperator("webhook", { stripeEventId: event.id });
+    return new Response("Event could not be processed.", {
       status: 500,
     });
   }

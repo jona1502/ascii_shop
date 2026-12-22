@@ -11,7 +11,7 @@ const { PrismaClient } = require("@prisma/client");
 const { loadJsonCatalog } = require("./catalog-json");
 const { importCatalog } = require("../lib/catalog-import.ts");
 const { seedCatalog } = require("../lib/catalog-seed.ts");
-const { categories } = require("../lib/types.ts");
+const seedCategories = require("../content/categories.json");
 
 const projectRoot = resolve(__dirname, "..");
 
@@ -21,7 +21,12 @@ async function main() {
   if (unknown.length) throw new Error("Unknown argument: " + unknown[0]);
   const overwrite = args.includes("--overwrite");
   loadEnvConfig(projectRoot);
-  const catalog = importCatalog(loadJsonCatalog(projectRoot), categories);
+  const entries = Object.entries(seedCategories);
+  const catalog = importCatalog(
+    loadJsonCatalog(projectRoot),
+    Object.fromEntries(entries.map(([slug, { name }]) => [slug, name])),
+    Object.fromEntries(entries.map(([slug, { cover }]) => [slug, cover])),
+  );
   const db = new PrismaClient();
   try {
     const written = await seedCatalog(db, catalog, { overwrite });

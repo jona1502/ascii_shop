@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
+import { targetHistoryHref } from "@/lib/audit-rules";
 import { isAnonymizedEmail } from "@/lib/customer-rules";
 import { getCustomer } from "@/lib/customers";
 import { statusLabels } from "@/lib/order-status";
@@ -61,6 +63,11 @@ export default async function AdminCustomerPage({
         {anonymized && (
           <p className="text-ink-mute">This account has been anonymized.</p>
         )}
+        <p className="text-sm">
+          <Link href={targetHistoryHref("user", user.id)} className="inline-block py-1 underline">
+            Audit log of this account
+          </Link>
+        </p>
       </header>
 
       <section aria-labelledby="profile-title" className="space-y-4">
@@ -112,7 +119,13 @@ export default async function AdminCustomerPage({
                       {dateTime.format(order.createdAt)}
                     </td>
                     <td className="py-3 pr-4 font-mono text-xs">
-                      {order.id}
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="underline"
+                      >
+                        {order.id}
+                      </Link>
+                      <TestLabel sessionId={order.stripeSessionId} />
                       {!order.userId && (
                         <span className="ml-2 font-sans text-ink-mute">
                           guest
@@ -148,7 +161,12 @@ export default async function AdminCustomerPage({
         {sessions.length === 0 ? (
           <p className="text-ink-mute">No active sessions.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Session list"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>

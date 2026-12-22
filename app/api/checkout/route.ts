@@ -6,6 +6,7 @@ import {
   mergeGuestCart,
   resolveCartEntries,
 } from "@/lib/cart";
+import { consentProblem, consentText } from "@/lib/consent";
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
@@ -16,20 +17,8 @@ export async function POST(request: Request) {
   if (!checkoutOpen(await loadSettings()))
     return Response.json({ error: checkoutClosedMessage }, { status: 503 });
   const body: unknown = await request.json().catch(() => null);
-  if (
-    !body ||
-    typeof body !== "object" ||
-    !("consent" in body) ||
-    body.consent !== true
-  ) {
-    return Response.json(
-      {
-        error:
-          "Please confirm that delivery starts immediately and that you thereby lose your right of withdrawal.",
-      },
-      { status: 400 },
-    );
-  }
+  const problem = consentProblem(body);
+  if (problem) return Response.json({ error: problem }, { status: 400 });
   await mergeGuestCart();
   const [entries, account] = await Promise.all([getCart(), getSession()]);
   if (!entries.length || entries.length > 40) {
@@ -43,7 +32,7 @@ export async function POST(request: Request) {
   );
   if (items.length !== entries.length) {
     return Response.json(
-      { error: "Please remove unavailable packages from your cart." },
+      { error: "Please remove unavailable wallpaper packs from your cart." },
       { status: 400 },
     );
   }
@@ -52,6 +41,7 @@ export async function POST(request: Request) {
   const metadata: Record<string, string> = {
     source: checkoutSource,
     consent_at: new Date().toISOString(),
+    consent_text: consentText,
   };
   if (account?.user.emailVerified) metadata.user_id = account.user.id;
   for (const [index, { entry, plan }] of items.entries()) {
@@ -73,6 +63,9 @@ export async function POST(request: Request) {
         ? { customer_email: account.user.email }
         : {}),
       metadata,
+      // Marks the charge as ours, so that the webhook can tell its refunds
+      // from those of other payments in the Stripe account.
+      payment_intent_data: { metadata: { source: checkoutSource } },
       line_items: items.map(({ product, plan }) => ({
         quantity: 1,
         price_data: {

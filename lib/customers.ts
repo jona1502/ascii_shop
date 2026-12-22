@@ -7,6 +7,7 @@ import {
   shapeCustomerExport,
   spentStatuses,
 } from "@/lib/customer-rules";
+import { revenueWhere } from "@/lib/stripe-mode";
 
 /** Orders of a customer: linked by user, or guest orders with the same email. */
 function ordersOf(user: { id: string; email: string }): Prisma.OrderWhereInput {
@@ -53,6 +54,7 @@ export async function listCustomers(query: string, requestedPage: number) {
     where: {
       userId: { in: users.map((user) => user.id) },
       status: { in: [...spentStatuses] },
+      ...revenueWhere(process.env),
     },
     _sum: { total: true, refundedAmount: true },
   });
@@ -112,6 +114,7 @@ export async function getCustomer(id: string) {
       select: {
         id: true,
         createdAt: true,
+        stripeSessionId: true,
         status: true,
         total: true,
         refundedAmount: true,
@@ -130,7 +133,12 @@ export async function buildCustomerExport(id: string, now = new Date()) {
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) return null;
 
-  const [accounts, sessions, orders, emails] = await Promise.all([
+  // Guest mails carry no user id, only the order.
+  const ownOrders = await prisma.order.findMany({
+    where: ordersOf(user),
+    select: { id: true },
+  });
+  const [accounts, sessions, orders, emails, downloads] = await Promise.all([
     prisma.account.findMany({
       where: { userId: id },
       select: { providerId: true, createdAt: true },
@@ -164,12 +172,27 @@ export async function buildCustomerExport(id: string, now = new Date()) {
         OR: [
           { userId: id },
           { to: { equals: user.email, mode: "insensitive" } },
+          { orderId: { in: ownOrders.map((order) => order.id) } },
         ],
       },
       orderBy: { createdAt: "asc" },
       select: { kind: true, status: true, createdAt: true },
     }),
+    prisma.downloadEvent.findMany({
+      where: { orderId: { in: ownOrders.map((order) => order.id) } },
+      orderBy: { createdAt: "asc" },
+      select: {
+        orderId: true,
+        file: true,
+        result: true,
+        ipHash: true,
+        createdAt: true,
+      },
+    }),
   ]);
 
-  return shapeCustomerExport({ user, accounts, sessions, orders, emails }, now);
+  return shapeCustomerExport(
+    { user, accounts, sessions, orders, emails, downloads },
+    now,
+  );
 }

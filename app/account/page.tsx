@@ -2,10 +2,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { statusLabels } from "@/lib/order-status";
+import {
+  canDownload,
+  hasDownloads,
+  statusLabels,
+} from "@/lib/order-status";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { title: "Account", robots: noindex };
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -41,10 +48,12 @@ export default async function AccountPage() {
       {orders.length === 0 && <p>You have no orders yet.</p>}
       {await Promise.all(
         orders.map(async (order) => {
-          const links =
-            order.status === "PAID"
-              ? await getActiveSignedLinks(order.id).catch(() => null)
-              : [];
+          const downloadable = canDownload(order);
+          // Paid, but with a test card before the shop took real payments.
+          const testPurchase = !downloadable && hasDownloads(order.status);
+          const links = downloadable
+            ? await getActiveSignedLinks(order.id).catch(() => null)
+            : [];
           return (
             <section
               className="space-y-4 border-t border-line pt-6"
@@ -73,7 +82,13 @@ export default async function AccountPage() {
                   );
                 })}
               </ul>
-              {order.status === "PAID" && (
+              {testPurchase && (
+                <p className="text-sm text-ink-mute">
+                  This was a test purchase without a real payment, so it has no
+                  downloads.
+                </p>
+              )}
+              {downloadable && (
                 <>
                   {links === null ? (
                     <p className="text-sm">
@@ -86,8 +101,11 @@ export default async function AccountPage() {
                   ) : (
                     <ul className="space-y-2 rounded-md bg-surface p-4 text-sm">
                       {links.map(({ file, url, expiresAt }) => (
-                        <li key={url} className="break-all">
-                          <a className="font-mono underline" href={url}>
+                        <li key={url} className="break-words">
+                          <a
+                            className="inline-block min-h-6 break-all font-mono underline"
+                            href={url}
+                          >
                             {file.split("/").pop()}
                           </a>
                           <span className="text-ink-mute">
@@ -99,6 +117,11 @@ export default async function AccountPage() {
                     </ul>
                   )}
                   <ResendLinks orderId={order.id} email={order.email} />
+                  <p className="text-sm">
+                    <Link className="inline-block py-1 underline" href="/install">
+                      How to install
+                    </Link>
+                  </p>
                 </>
               )}
             </section>

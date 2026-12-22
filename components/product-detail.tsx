@@ -3,23 +3,31 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { categories, type Product } from "@/lib/types";
+import type { Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
-import type { VariantEntry } from "@/lib/variants";
+import { OwnedNotice } from "./owned-notice";
+import { MotionToggle } from "./motion-toggle";
+import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
+import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
+import { descriptionParagraphs } from "@/lib/description";
 
-const packContents =
-  "Desktop video in FHD, 2K, ultrawide and 4K · Still images in every size · Square video";
+// Shown instead of the internal pack id, which orders keep.
+const packFolder = "wallpaper-pack";
 
 export function ProductDetail({
   product: primary,
+  category,
   variants = [],
   initialVariant,
   sources,
   checkoutClosed,
+  owned = [],
 }: {
   product: Product;
+  /** Name of its category, with a link while the shop offers it. */
+  category: { name: string; href?: string };
   /** Day/night style variants of the primary product; empty if it has none. */
   variants?: VariantEntry[];
   initialVariant?: string;
@@ -27,6 +35,8 @@ export function ProductDetail({
   sources: Record<string, Partial<Record<PreviewFormat, string>>>;
   /** Notice shown instead of the buy button while checkout is paused. */
   checkoutClosed?: string;
+  /** Scenes (or variants) the signed-in customer has bought already. */
+  owned?: string[];
 }) {
   const [variantId, setVariantId] = useState(initialVariant);
   const variant = variants.find(({ param }) => param === variantId);
@@ -35,14 +45,21 @@ export function ProductDetail({
   const [format, setFormat] = useState<PreviewFormat>("desktop");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean }>();
+  // The notice stays while its link is focused.
+  const [reading, setReading] = useState(false);
   const router = useRouter();
   const selected = product.packages[0];
+  const note = videoNote(selected.files);
 
   useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(undefined), 4000);
+    if (!notice || reading) return;
+    // The success notice has a link, which needs more time to reach.
+    const timeout = window.setTimeout(
+      () => setNotice(undefined),
+      notice.success ? 8000 : 4000,
+    );
     return () => window.clearTimeout(timeout);
-  }, [notice]);
+  }, [notice, reading]);
 
   function selectVariant(param: string) {
     setVariantId(param);
@@ -54,6 +71,7 @@ export function ProductDetail({
   }
 
   async function add() {
+    if (busy) return;
     setBusy(true);
     setNotice(undefined);
     try {
@@ -76,7 +94,7 @@ export function ProductDetail({
       <section aria-label="Preview">
         <div className="shop-product-media">
           <Preview
-            slug={product.slug}
+            name={product.name}
             src={sources[product.slug]?.[format]}
             format={format}
           />
@@ -96,18 +114,29 @@ export function ProductDetail({
             </label>
           ))}
         </fieldset>
+        <div className="mt-3 flex justify-center">
+          <MotionToggle />
+        </div>
       </section>
       <section className="shop-product-info">
-        <Link
-          className="shop-muted shop-product-category"
-          href={`/category/${product.category}`}
-        >
-          {categories[product.category]}
-        </Link>
+        {category.href ? (
+          <Link
+            className="shop-muted shop-product-category"
+            href={category.href}
+          >
+            {category.name}
+          </Link>
+        ) : (
+          <span className="shop-muted shop-product-category">
+            {category.name}
+          </span>
+        )}
         <h1>{product.name}</h1>
         {variants.length > 1 && (
           <fieldset className="shop-formats shop-variants">
-            <legend className="sr-only">Time of day</legend>
+            <legend className="sr-only">
+              {variantGroupLabel(variants.map(({ label }) => label))}
+            </legend>
             {variants.map(({ param, label }) => (
               <label key={param}>
                 <input
@@ -122,14 +151,20 @@ export function ProductDetail({
             ))}
           </fieldset>
         )}
-        <p className="text-ink-mute">{product.description}</p>
+        {descriptionParagraphs(product.description).map((paragraph, index) => (
+          <p key={index} className="whitespace-pre-line text-ink-mute">
+            {paragraph}
+          </p>
+        ))}
         <div className="shop-pack">
           <span className="font-medium">{selected.name}</span>
-          <small>{packContents}</small>
+          <small>{packSummary(selected.files)}</small>
+          {note && <small>{note}</small>}
           <small>
             <Link href="/install">How to install</Link>
           </small>
         </div>
+        {owned.includes(product.slug) && <OwnedNotice />}
         {product.available ? (
           <div className="shop-purchase">
             <p>
@@ -144,7 +179,9 @@ export function ProductDetail({
             <button
               type="button"
               className="btn"
-              disabled={busy || Boolean(checkoutClosed)}
+              // Not disabled while busy: that would drop the keyboard focus.
+              aria-disabled={busy || undefined}
+              disabled={Boolean(checkoutClosed)}
               onClick={add}
             >
               {busy ? "Adding…" : "Add to cart"}
@@ -155,19 +192,33 @@ export function ProductDetail({
             Coming soon
           </button>
         )}
-        <div role="status" aria-live="polite">
+        <div
+          role="status"
+          aria-live="polite"
+          onFocus={() => setReading(true)}
+          onBlur={() => setReading(false)}
+        >
           {notice && (
             <p
               className={`toast ${notice.success ? "text-success" : "text-danger"}`}
             >
-              {notice.success ? "Added to cart." : "Could not add to cart."}
+              {notice.success ? (
+                <>
+                  Added to cart.{" "}
+                  <Link className="underline underline-offset-4" href="/cart">
+                    View cart
+                  </Link>
+                </>
+              ) : (
+                "Could not add to cart."
+              )}
             </p>
           )}
         </div>
         <div className="shop-files">
           <h2>Included files</h2>
           <div className="shop-file-tree">
-            <p>{selected.id}/</p>
+            <p>{packFolder}/</p>
             <ul>
               {selected.files.map((file, index) => (
                 <li key={file}>
@@ -175,6 +226,14 @@ export function ProductDetail({
                     {index === selected.files.length - 1 ? "└── " : "├── "}
                   </span>
                   {file}
+                  {describeFile(file) && (
+                    <>
+                      {" "}
+                      <span className="whitespace-nowrap text-ink-mute">
+                        ({describeFile(file)})
+                      </span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,9 +1,23 @@
 import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
-import { AuthEmail, OrderEmail } from "@/emails/templates";
+import {
+  AuthEmail,
+  OperatorEmail,
+  OrderEmail,
+  textOptions,
+} from "@/emails/templates";
 import { prisma } from "./db";
+import {
+  type AuthMailKind,
+  type MailKind,
+  mailLogError,
+  orderMailKind,
+} from "./email-log-rules";
+import { notifyOperator } from "./notify";
+import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
+import { supportEmail } from "./support";
 
 async function send(
   to: string,
@@ -16,7 +30,7 @@ async function send(
     throw new Error("Resend is not configured.");
   const [html, text] = await Promise.all([
     render(template),
-    render(template, { plainText: true }),
+    render(template, { plainText: true, htmlToTextOptions: textOptions }),
   ]);
   const result = await new Resend(RESEND_API_KEY).emails.send(
     { from: EMAIL_FROM, to, subject, html, text },
@@ -24,40 +38,135 @@ async function send(
   );
   if (result.error)
     throw new Error(`Resend did not accept the email (${result.error.name}).`);
+  return result.data?.id;
 }
 
-const authTitles = {
+type MailEntry = {
+  kind: MailKind;
+  to: string;
+  orderId?: string;
+  userId?: string;
+};
+
+// Always the global client: a row must survive the rollback of a caller's
+// transaction. A log that cannot be written never fails the mail.
+async function writeMailLog(
+  entry: MailEntry & {
+    status: "sent" | "failed";
+    providerId?: string;
+    error?: string;
+  },
+) {
+  try {
+    await prisma.emailLog.create({ data: entry });
+  } catch (error) {
+    console.error("Mail log could not be written", {
+      kind: entry.kind,
+      status: entry.status,
+      error: mailLogError(error),
+    });
+  }
+}
+
+/** Runs everything needed for one mail and logs how it ended. */
+async function logged(
+  entry: MailEntry,
+  deliver: () => Promise<string | undefined>,
+) {
+  let providerId: string | undefined;
+  try {
+    providerId = await deliver();
+  } catch (error) {
+    await writeMailLog({
+      ...entry,
+      status: "failed",
+      error: mailLogError(error),
+    });
+    if (entry.orderId)
+      notifyOperator("order-mail", { orderId: entry.orderId });
+    throw error;
+  }
+  await writeMailLog({ ...entry, status: "sent", providerId });
+}
+
+/** Not written to the mail log, which holds the mails to customers. */
+export async function sendOperatorMail(to: string, mail: OperatorMail) {
+  await send(
+    to,
+    mail.subject,
+    createElement(OperatorEmail, {
+      title: mail.subject,
+      lines: mail.lines,
+      url: mail.url,
+    }),
+  );
+}
+
+const authTitles: Record<AuthMailKind, string> = {
   verify: "Confirm your email address",
   reset: "Reset your password",
   delete: "Confirm account deletion",
   change: "Confirm your email change",
-} as const;
+};
 
 export async function sendAuthMail(
   email: string,
   url: string,
-  kind: keyof typeof authTitles,
+  kind: AuthMailKind,
+  userId?: string,
 ) {
   const title = authTitles[kind];
-  await send(email, title, createElement(AuthEmail, { title, url }));
+  await logged({ kind, to: email, userId }, () =>
+    send(email, title, createElement(AuthEmail, { title, url })),
+  );
 }
 
 export async function sendOrderMail(orderId: string, renewed = false) {
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },
-    select: { email: true },
+    select: {
+      id: true,
+      email: true,
+      userId: true,
+      createdAt: true,
+      consentAt: true,
+      consentText: true,
+      currency: true,
+      total: true,
+      refundedAmount: true,
+      items: {
+        select: { scene: true, name: true, price: true },
+        orderBy: { id: "asc" },
+      },
+    },
   });
-  const origin = process.env.BETTER_AUTH_URL;
-  if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
-  const renewUrl = new URL("/checkout/success", origin).toString();
-  const links = await createSignedLinks(orderId, !renewed);
-  const subject = renewed
-    ? "New download links for your order"
-    : "Order confirmation and downloads";
-  await send(
-    order.email,
-    subject,
-    createElement(OrderEmail, { orderId, links, renewed, renewUrl }),
-    renewed ? undefined : `order-confirmation/${orderId}`,
-  );
+  const entry = {
+    kind: orderMailKind(renewed),
+    to: order.email,
+    orderId,
+    userId: order.userId ?? undefined,
+  };
+  await logged(entry, async () => {
+    const origin = process.env.BETTER_AUTH_URL;
+    if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
+    const renewUrl = new URL("/help#new-links", origin).toString();
+    const installUrl = new URL("/install", origin).toString();
+    const links = await createSignedLinks(orderId, !renewed);
+    const subject = renewed
+      ? "New download links for your order"
+      : "Order confirmation and downloads";
+    return send(
+      order.email,
+      subject,
+      createElement(OrderEmail, {
+        order,
+        links,
+        renewed,
+        renewUrl,
+        installUrl,
+        supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+      }),
+      renewed ? undefined : `order-confirmation/${orderId}`,
+    );
+  });
 }

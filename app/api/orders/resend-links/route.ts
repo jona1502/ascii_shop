@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { prisma } from "@/lib/db";
 import { sendOrderMail } from "@/lib/email";
+import { downloadableWhere } from "@/lib/order-status";
 
 const windowSeconds = 15 * 60;
 
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
         where: {
           id: orderId,
           email: { equals: email, mode: "insensitive" },
-          status: "PAID",
+          ...downloadableWhere(),
         },
         select: { id: true },
       });

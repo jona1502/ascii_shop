@@ -17,7 +17,10 @@ type Audit = AdminContext["audit"];
  * - sessions, accounts (password hashes, OAuth tokens), cart: deleted
  * - pending verification and reset tokens for the old address: deleted
  * - orders and mail log entries with the old address: address replaced,
- *   error texts of the rewritten mail log rows cleared
+ *   internal order notes and error texts of the rewritten mail log rows
+ *   cleared
+ * - download records of those orders: kept as proof of delivery, the IP
+ *   hashes cleared
  *
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
@@ -54,13 +57,31 @@ export async function anonymizeCustomer(
     await tx.verification.deleteMany({
       where: { OR: [{ identifier: byAddress }, { value: user.id }] },
     });
-    const orders = await tx.order.updateMany({
+    // Read first: guest mails were logged without a user, possibly to an
+    // address the customer has changed since, so they match by order only.
+    const ownOrders = await tx.order.findMany({
       where: { OR: [{ userId: user.id }, { email: byAddress }] },
-      data: { email: replacement },
+      select: { id: true },
+    });
+    const orderIds = ownOrders.map((order) => order.id);
+    const orders = await tx.order.updateMany({
+      where: { id: { in: orderIds } },
+      // Notes are free text and may name the person.
+      data: { email: replacement, note: null },
     });
     const mails = await tx.emailLog.updateMany({
-      where: { OR: [{ userId: user.id }, { to: byAddress }] },
+      where: {
+        OR: [
+          { userId: user.id },
+          { to: byAddress },
+          { orderId: { in: orderIds } },
+        ],
+      },
       data: { to: replacement, error: null },
+    });
+    const downloads = await tx.downloadEvent.updateMany({
+      where: { orderId: { in: orderIds }, ipHash: { not: null } },
+      data: { ipHash: null },
     });
     await tx.user.update({
       where: { id: user.id },
@@ -72,6 +93,7 @@ export async function anonymizeCustomer(
       accountsDeleted: accounts.count,
       ordersAnonymized: orders.count,
       mailLogsAnonymized: mails.count,
+      downloadIpsCleared: downloads.count,
     };
     await audit(
       {

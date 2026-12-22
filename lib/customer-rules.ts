@@ -105,10 +105,15 @@ export function pageCount(total: number) {
   return Math.max(1, Math.ceil(total / pageSize));
 }
 
-/** Orders whose money counts as spent. Refunds are subtracted in netSpent. */
+/**
+ * Orders whose money counts as spent: every paid one, as in the reports.
+ * Refunds are subtracted in netSpent, so a fully refunded order adds nothing.
+ */
 export const spentStatuses = [
   "PAID",
   "PARTIALLY_REFUNDED",
+  "REFUNDED",
+  "DISPUTED",
 ] as const satisfies readonly OrderStatus[];
 
 export function netSpent(
@@ -154,7 +159,9 @@ export type CustomerExportInput = {
     refundedAmount: number;
     stripeSessionId: string;
     paymentIntentId: string | null;
+    note: string | null;
     consentAt: Date;
+    consentText: string | null;
     createdAt: Date;
     items: {
       scene: string;
@@ -165,6 +172,13 @@ export type CustomerExportInput = {
     }[];
   }[];
   emails: { kind: string; status: string; createdAt: Date }[];
+  downloads: {
+    orderId: string;
+    file: string;
+    result: string;
+    ipHash: string | null;
+    createdAt: Date;
+  }[];
 };
 
 /**
@@ -212,7 +226,9 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       refundedAmount: order.refundedAmount,
       stripeSessionId: order.stripeSessionId,
       paymentIntentId: order.paymentIntentId,
+      note: order.note,
       consentAt: iso(order.consentAt),
+      consentText: order.consentText,
       createdAt: iso(order.createdAt),
       items: order.items.map((item) => ({
         scene: item.scene,
@@ -230,6 +246,13 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       kind: mail.kind,
       status: mail.status,
       createdAt: iso(mail.createdAt),
+    })),
+    downloads: input.downloads.map((event) => ({
+      orderId: event.orderId,
+      file: event.file,
+      result: event.result,
+      ipHash: event.ipHash,
+      createdAt: iso(event.createdAt),
     })),
   };
 }

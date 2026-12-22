@@ -1,0 +1,44 @@
+import { prisma } from "./db";
+import { sendOrderMail } from "./email";
+import { canDownload } from "./order-status";
+
+/**
+ * "sent": the confirmation went out now. "already": it had been sent before.
+ * "unpaid": the order has no download access (unpaid, refunded, disputed or a
+ * test order in a live shop), nothing was sent.
+ */
+export type DeliveryResult = "sent" | "already" | "unpaid";
+
+/**
+ * Sends the order confirmation once and sets `Order.mailedAt`. Safe to call
+ * concurrently for the same order. Throws when the mail could not be sent;
+ * `mailedAt` then stays empty, so a later call tries again.
+ */
+export async function deliverOrderMail(
+  orderId: string,
+): Promise<DeliveryResult> {
+  const { stripeSessionId } = await prisma.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: { stripeSessionId: true },
+  });
+  return prisma.$transaction(
+    async (tx) => {
+      // Stripe can retry while an earlier delivery still has an email in flight.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${stripeSessionId}, 0))`;
+      const current = await tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        select: { status: true, mailedAt: true },
+      });
+      if (!canDownload({ status: current.status, stripeSessionId }))
+        return "unpaid";
+      if (current.mailedAt) return "already";
+      await sendOrderMail(orderId);
+      await tx.order.update({
+        where: { id: orderId },
+        data: { mailedAt: new Date() },
+      });
+      return "sent";
+    },
+    { timeout: 55_000 },
+  );
+}

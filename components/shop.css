@@ -8,6 +8,34 @@
   flex: 1;
 }
 
+/* Target of the skip link, not a control. */
+.shop-page:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+}
+
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .shop-header {
   position: sticky;
   top: 0;
@@ -40,6 +68,14 @@
 
 .shop-nav-categories {
   height: 100%;
+  /* Any number of categories: scroll instead of widening the page. */
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.shop-nav-categories a:focus-visible {
+  outline-offset: -3px;
 }
 
 .shop-nav-categories a {
@@ -280,9 +316,14 @@
   padding-block: 32px 96px;
 }
 
+.shop-related {
+  margin-top: 96px;
+}
+
 .shop-breadcrumb {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 8px;
   margin-bottom: 32px;
   color: var(--color-ink-mute);
@@ -366,6 +407,11 @@
   border-radius: var(--radius-sm);
 }
 
+.shop-pack a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .shop-pack small {
   color: var(--color-ink-mute);
   font-size: 14px;
@@ -441,6 +487,51 @@
   }
 }
 
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: 14px;
+}
+
+.motion-toggle:hover {
+  background: var(--color-surface);
+}
+
+.motion-toggle[aria-pressed="true"] {
+  background: var(--color-action);
+  border-color: var(--color-action);
+  color: var(--color-on-action);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle {
+    display: none;
+  }
+}
+
+/* Links that stand on their own are at least 24px tall, in the header 44px. */
+.shop-footer a,
+.shop-breadcrumb a,
+.shop-product-category,
+.shop-pack a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.shop-nav .shop-brand,
+.shop-desktop-account > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* Keep the link as the hit target while the poster swaps with a video. */
 a .shop-preview {
   pointer-events: none;
@@ -502,7 +593,8 @@ a .shop-preview {
 
 .notfound-cursor {
   margin-left: 2px;
-  animation: notfound-blink 1.1s steps(1) infinite;
+  /* Stops within five seconds. */
+  animation: notfound-blink 1.1s steps(1) 4;
 }
 
 @keyframes notfound-blink {

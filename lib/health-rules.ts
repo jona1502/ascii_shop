@@ -1,14 +1,6 @@
 /** Pure helpers for the admin health page. Nothing here prints secret values. */
 
-export type StripeMode = "missing" | "test" | "live" | "invalid";
-
-/** Classifies a Stripe secret key by its prefix only. */
-export function stripeKeyMode(key: string | undefined): StripeMode {
-  if (!key) return "missing";
-  if (/^(?:sk|rk)_test_/.test(key)) return "test";
-  if (/^(?:sk|rk)_live_/.test(key)) return "live";
-  return "invalid";
-}
+export { stripeKeyMode, type StripeMode } from "./stripe-mode.ts";
 
 /** Names of variables that are unset or empty. */
 export function missingVars(
@@ -59,3 +51,9 @@ export async function runCheck(
 }
 
 class TimeoutError extends Error {}
+
+/** Answer of the public /api/health: no detail leaves the server. */
+export function healthReply(result: CheckResult) {
+  const ok = result.status === "ok";
+  return { status: ok ? 200 : 503, body: { ok } };
+}

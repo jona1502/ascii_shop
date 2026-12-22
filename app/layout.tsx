@@ -6,20 +6,33 @@ import { Brand, Navbar } from "@/components/navbar";
 import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
+import { getCategoryLinks } from "@/lib/categories";
+import { socialLinks } from "@/lib/social-links";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
+import {
+  defaultDescription,
+  defaultShareImage,
+  defaultTitle,
+  siteName,
+  siteUrl,
+} from "@/lib/seo";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
+import { PageViewTracker } from "@/components/page-view-tracker";
 import "./globals.css";
 import "@/components/shop.css";
 
-export const metadata: Metadata = {
-  title: {
-    default: "ASCII Shop · Animated Wallpapers",
-    template: "%s · ASCII Shop",
-  },
-  description:
-    "Animated ASCII wallpapers for your desktop. As seamless video loops and still images.",
-};
+// Read at request time: the shop address is not known at build.
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: siteUrl(process.env.BETTER_AUTH_URL),
+    title: { default: defaultTitle, template: `%s · ${siteName}` },
+    description: defaultDescription,
+    // For pages without pageMetadata; title and description follow the page.
+    openGraph: { type: "website", siteName, images: [defaultShareImage] },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 const legalPages = {
   imprint: "Imprint",
@@ -33,22 +46,30 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const [session, count, settings] = await Promise.all([
+  const [session, count, settings, categories] = await Promise.all([
     getSession(),
     getCartCount(),
     getSettings(),
+    getCategoryLinks(),
   ]);
   const banner = bannerText(settings);
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
+        <a href="#content" className="skip-link">
+          Skip to content
+        </a>
         <Navbar
           signedIn={Boolean(session)}
           admin={isAdmin(session?.user)}
           count={count}
+          categories={categories}
         />
+        {!isAdmin(session?.user) && <PageViewTracker />}
         {banner && <MaintenanceBanner text={banner} />}
-        <div className="shop-page">{children}</div>
+        <div id="content" className="shop-page" tabIndex={-1}>
+          {children}
+        </div>
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">
             <Brand />
@@ -57,6 +78,22 @@ export default async function RootLayout({
                 <Link key={slug} href={`/${slug}`}>
                   {label}
                 </Link>
+              ))}
+            </nav>
+            <nav aria-label="Help">
+              <Link href="/help">Help</Link>
+              <Link href="/install">How to install</Link>
+            </nav>
+            <nav aria-label="Social media">
+              {socialLinks.map(({ label, href }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                >
+                  {label}
+                </a>
               ))}
             </nav>
           </div>

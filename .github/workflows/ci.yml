@@ -10,13 +10,31 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the older run of that pull request only.
+# Called by deploy.yml the event is "push": every such run is its own group and
+# is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+      image: ${{ steps.changes.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and its parents, to list what a pull request changes.
+          fetch-depth: 2
 
-      - uses: actions/setup-node@v4
+      - name: Detect changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: bash .github/scripts/changes.sh >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
@@ -33,15 +51,69 @@ jobs:
       - name: Tests
         run: npm test
 
+  e2e:
+    # The purchase in a browser, against a production build. Its build is also
+    # the build check of pull requests that do not build the image. Runs on
+    # every push to main, and on pull requests unless only documentation changed.
+    needs: verify
+    if: needs.verify.outputs.code != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+          POSTGRES_DB: shop
+        ports:
+          - 55460:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U shop -d shop"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # All other settings are invented values in e2e/env.ts: no secrets.
+      - name: Browser tests
+        run: npx playwright test
+        env:
+          # The Chrome of the runner: nothing to download or cache.
+          E2E_CHANNEL: chrome
+
+      - name: Upload traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 3
+          if-no-files-found: ignore
+
   image:
-    # Catches a broken Dockerfile in the PR instead of after the merge.
-    if: github.event_name == 'pull_request'
+    # Catches a broken Dockerfile in the PR instead of after the merge. Runs
+    # after "verify", and also if the detection gave no clear "false".
+    needs: verify
+    if: github.event_name == 'pull_request' && needs.verify.outputs.image != 'false'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Build image (no push)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         env:
           DOCKER_BUILD_SUMMARY: false
         with:
