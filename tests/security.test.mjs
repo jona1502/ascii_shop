@@ -56,7 +56,7 @@ test("without a Cloudflare address X-Forwarded-For is not trusted", async () => 
   assert.deepEqual(statuses.slice(3), [429, 429]);
 });
 
-test("every page forbids framing and MIME sniffing", { todo: true }, async () => {
+test("every page forbids framing and MIME sniffing", async () => {
   const { securityHeaders } = await import("../lib/security-rules.ts");
   const headers = new Headers(securityHeaders.map(({ key, value }) => [key, value]));
   assert.match(headers.get("content-security-policy"), /frame-ancestors 'none'/);
