@@ -354,6 +354,23 @@ Deploy und Rollback stehen im Betriebshandbuch unter [Deploy](docs/betrieb.md#de
 
 Abhängigkeiten: Dependabot (`.github/dependabot.yml`) öffnet einmal im Monat Pull Requests für npm, GitHub Actions und das Node-Image, Minor und Patch gebündelt, Major einzeln. Sicherheitsupdates werden in den Repository-Einstellungen unter "Code security" eingeschaltet. Das Postgres-Image in den Compose-Dateien ist ausgenommen, weil ein neues Major die vorhandenen Daten nicht lesen kann. Actions sind auf Commit-Hashes festgelegt, die Version steht als Kommentar dahinter.
 
+## Browser-Tests
+
+Playwright (nur Chromium) prüft den Weg durch den Shop gegen den Produktions-Build und eine Wegwerf-Datenbank: Gastkauf mit signiertem Test-Webhook und Download-Links, Registrieren mit Bestätigungsmail und Zusammenführen der Warenkörbe, Wartungsmodus und Checkout-Stopp, Anlegen, Veröffentlichen und Archivieren einer Szene im Admin.
+
+```
+E2E_CHANNEL=chrome npm run e2e              # baut und testet
+E2E_CHANNEL=chrome npm run e2e -- --no-build  # testet den vorhandenen Build
+```
+
+`E2E_CHANNEL=chrome` nutzt das installierte Google Chrome. Ohne die Variable läuft das Chromium von Playwright, das einmalig mit `npx playwright install chromium` geladen wird. Der Befehl startet Postgres im Docker-Container `e2e-db-tmp` (Port 55460) und entfernt ihn danach wieder. Mit `E2E_DATABASE_URL` wird stattdessen diese Datenbank benutzt; sie muss leer und entbehrlich sein. Außerdem sind die Ports 3160 bis 3164 belegt. `npm test` startet keinen Browser.
+
+Es werden keine echten Dienste angesprochen. `e2e/stand-ins/server.mjs` ersetzt Stripe, Resend und R2. Der Shop-Code bleibt dafür unverändert: `e2e/stand-ins/redirect.mjs` wird nur in den Testserver vorgeladen (`node --import`), leitet `api.stripe.com`, `api.resend.com` und den Bucket-Host von R2 lokal um und verweigert jede andere Verbindung nach außen. Jede unerwartete Anfrage von Server oder Browser lässt den Lauf scheitern. Alle Schlüssel und Secrets in `e2e/env.ts` sind erfunden.
+
+Anpassungen nach Änderungen am Shop haben je einen Ort: sichtbare Texte in `e2e/support/labels.ts`, Anmeldung in `e2e/support/auth.ts`, Download-Adressen in `e2e/support/downloads.ts`, Umgebungsvariablen in `e2e/env.ts`.
+
+In der CI läuft der Job `e2e` nach `verify`, bei Pull Requests nur, wenn sich mehr als Dokumentation geändert hat, und vor jedem Deploy. Er nutzt das Chrome des Runners. Scheitert er, liegen Traces und Screenshots drei Tage als Artefakt `e2e-results` am Lauf (ansehen mit `npx playwright show-trace <datei.zip>`). Automatische Wiederholungen gibt es nicht: Ein wackliger Test soll auffallen.
+
 ## Shop-Einstellungen: Fail-open
 
 Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lesen fehl, gelten die Standardwerte: Shop offen, Checkout an. Der Fehler wird nur ins Log geschrieben (`[settings] read failed, using defaults`), die Besucher sehen nichts. Ein gesetzter Wartungsmodus oder Checkout-Stopp greift bei einem Datenbankausfall daher nicht. Die Health-Seite zeigt, ob der letzte Ladevorgang auf die Standardwerte zurückgefallen ist.
