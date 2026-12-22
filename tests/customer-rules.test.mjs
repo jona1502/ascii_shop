@@ -139,6 +139,7 @@ const sample = () => ({
       refundedAmount: 0,
       stripeSessionId: "cs_1",
       paymentIntentId: "pi_1",
+      note: "called about the download",
       consentAt: new Date("2026-03-02T10:00:00Z"),
       createdAt: new Date("2026-03-02T10:00:00Z"),
       items: [
@@ -193,6 +194,12 @@ test("GDPR export contains the data but no secrets", async () => {
   for (const secret of ["scrypt$hash", "secret-token", "\"at\"", "\"rt\"", "\"it\"", "internal detail"])
     assert.ok(!text.includes(secret), secret);
   assert.ok(!/password|token/i.test(text.replace(/"exportedAt"/g, "")));
+});
+
+test("GDPR export includes the internal order note", { todo: true }, async () => {
+  const { shapeCustomerExport } = await load();
+  const out = shapeCustomerExport(sample(), new Date("2026-12-20T00:00:00Z"));
+  assert.equal(out.orders[0].note, "called about the download");
 });
 
 test("GDPR export copes with empty collections", async () => {
