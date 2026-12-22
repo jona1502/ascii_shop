@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AsciiCity } from "@/components/ascii-city";
+import { MotionToggle } from "@/components/motion-toggle";
 
 /**
  * Two-column layout for sign-in, sign-up and password pages:
@@ -47,6 +48,7 @@ export function AuthShell({
           </div>
           {children}
         </div>
+        <MotionToggle className="mx-auto mt-6" />
         <nav
           aria-label="Legal information"
           className="mx-auto mt-8 flex w-full max-w-[400px] gap-4 text-xs text-ink-faint"

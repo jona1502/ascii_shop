@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/motion-preference.ts");
-const todo = { todo: true };
 
 function memory() {
   const values = new Map();
@@ -13,13 +12,13 @@ function memory() {
   };
 }
 
-test("animations run until the visitor pauses them", todo, async () => {
+test("animations run until the visitor pauses them", async () => {
   const { createMotionPreference } = await load();
   const store = memory();
   assert.equal(createMotionPreference(() => store).paused(), false);
 });
 
-test("the choice is kept for the next page", todo, async () => {
+test("the choice is kept for the next page", async () => {
   const { createMotionPreference } = await load();
   const store = memory();
   createMotionPreference(() => store).set(true);
@@ -29,7 +28,7 @@ test("the choice is kept for the next page", todo, async () => {
   assert.equal(createMotionPreference(() => store).paused(), false);
 });
 
-test("subscribers hear about a change until they leave", todo, async () => {
+test("subscribers hear about a change until they leave", async () => {
   const { createMotionPreference } = await load();
   const store = memory();
   const preference = createMotionPreference(() => store);
@@ -41,7 +40,7 @@ test("subscribers hear about a change until they leave", todo, async () => {
   assert.equal(calls, 1);
 });
 
-test("pausing works without usable storage", todo, async () => {
+test("pausing works without usable storage", async () => {
   const { createMotionPreference } = await load();
   const preference = createMotionPreference(() => {
     throw new Error("blocked");

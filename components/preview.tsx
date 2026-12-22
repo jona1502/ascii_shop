@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAnimationsPaused } from "./motion-toggle";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 
 export function Preview({
@@ -21,6 +22,7 @@ export function Preview({
   const [touch, setTouch] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [missing, setMissing] = useState<string>();
+  const paused = useAnimationsPaused();
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = matchMedia("(hover: none), (pointer: coarse)");
@@ -54,7 +56,7 @@ export function Preview({
     };
   }, []);
   const poster = src?.replace(/\.mp4$/, ".jpg");
-  const play = allowed && visible && (!hover || touch || engaged);
+  const play = allowed && !paused && visible && (!hover || touch || engaged);
   const label = "Preview " + slug + " · " + previewFormats[format];
   return (
     <div ref={ref} className={`shop-preview shop-preview-${format} bg-surface`}>

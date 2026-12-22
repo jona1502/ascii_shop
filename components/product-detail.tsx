@@ -8,6 +8,7 @@ import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import { OwnedNotice } from "./owned-notice";
+import { MotionToggle } from "./motion-toggle";
 import type { VariantEntry } from "@/lib/variants";
 import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
 
@@ -106,6 +107,9 @@ export function ProductDetail({
             </label>
           ))}
         </fieldset>
+        <div className="mt-3 flex justify-center">
+          <MotionToggle />
+        </div>
       </section>
       <section className="shop-product-info">
         <Link
