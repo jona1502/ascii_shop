@@ -97,3 +97,12 @@ test("the new order mail is a setting that starts off", async () => {
     value: { newOrderMail: true },
   });
 });
+
+test("counting purchases per campaign is off until switched on", { todo: true }, async () => {
+  const { defaultSettings, validateSettingsInput } = await load();
+  assert.equal(defaultSettings.campaignPurchases, false);
+  assert.deepEqual(validateSettingsInput({ campaignPurchases: true }), {
+    ok: true,
+    value: { campaignPurchases: true },
+  });
+});
