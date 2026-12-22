@@ -1,7 +1,12 @@
 import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
-import { AuthEmail, OperatorEmail, OrderEmail } from "@/emails/templates";
+import {
+  AuthEmail,
+  OperatorEmail,
+  OrderEmail,
+  textOptions,
+} from "@/emails/templates";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -25,7 +30,7 @@ async function send(
     throw new Error("Resend is not configured.");
   const [html, text] = await Promise.all([
     render(template),
-    render(template, { plainText: true }),
+    render(template, { plainText: true, htmlToTextOptions: textOptions }),
   ]);
   const result = await new Resend(RESEND_API_KEY).emails.send(
     { from: EMAIL_FROM, to, subject, html, text },
@@ -119,7 +124,21 @@ export async function sendAuthMail(
 export async function sendOrderMail(orderId: string, renewed = false) {
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },
-    select: { email: true, userId: true },
+    select: {
+      id: true,
+      email: true,
+      userId: true,
+      createdAt: true,
+      consentAt: true,
+      consentText: true,
+      currency: true,
+      total: true,
+      refundedAmount: true,
+      items: {
+        select: { scene: true, name: true, price: true },
+        orderBy: { id: "asc" },
+      },
+    },
   });
   const entry = {
     kind: orderMailKind(renewed),
@@ -140,7 +159,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
       order.email,
       subject,
       createElement(OrderEmail, {
-        orderId,
+        order,
         links,
         renewed,
         renewUrl,

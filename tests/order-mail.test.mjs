@@ -54,9 +54,7 @@ async function mail(changes = {}, props = {}) {
   return { html: plain(html.replaceAll("<!-- -->", "")), text: plain(text) };
 }
 
-const todo = { todo: true };
-
-test("the mail states what was bought, when and at which price", todo, async () => {
+test("the mail states what was bought, when and at which price", async () => {
   const { html, text } = await mail();
   for (const body of [html, text]) {
     for (const part of [
@@ -74,7 +72,7 @@ test("the mail states what was bought, when and at which price", todo, async () 
   assert.match(text, /Order total +€6\.50/);
 });
 
-test("the mail repeats the consent with its time", todo, async () => {
+test("the mail repeats the consent with its time", async () => {
   const { html, text } = await mail();
   assert.ok(text.includes("December 22, 2026 at 2:58 PM GMT+1"));
   assert.ok(text.includes(agreed));
@@ -82,14 +80,14 @@ test("the mail repeats the consent with its time", todo, async () => {
   assert.ok(html.includes("now &amp; I lose &lt;my&gt; right."));
 });
 
-test("an order without a stored wording quotes nothing", todo, async () => {
+test("an order without a stored wording quotes nothing", async () => {
   const { text } = await mail({ consentText: null });
   assert.ok(!text.includes(agreed));
   assert.ok(!text.includes("“"));
   assert.match(text, /2:58 PM GMT\+1 you agreed to immediate delivery/);
 });
 
-test("the files follow their scene", todo, async () => {
+test("the files follow their scene", async () => {
   const { html, text } = await mail();
   for (const body of [html, text]) {
     const at = [
@@ -105,7 +103,7 @@ test("the files follow their scene", todo, async () => {
   }
 });
 
-test("names are escaped, and an item without one shows its scene", todo, async () => {
+test("names are escaped, and an item without one shows its scene", async () => {
   const long = "A".repeat(90);
   const items = [
     item("one", `<b>"Fire" & ${long}</b>`),
@@ -119,7 +117,7 @@ test("names are escaped, and an item without one shows its scene", todo, async (
   assert.ok(!text.includes("null"));
 });
 
-test("20 scenes are all listed once", todo, async () => {
+test("20 scenes are all listed once", async () => {
   const items = Array.from({ length: 20 }, (_, index) =>
     item(`scene${index}`, `Scene number ${index}.`),
   );
@@ -135,7 +133,7 @@ test("20 scenes are all listed once", todo, async () => {
 
 // The first mail is retried with an idempotency key and must not change when
 // a refund happens in between.
-test("only a later mail names a refund", todo, async () => {
+test("only a later mail names a refund", async () => {
   const changes = { refundedAmount: 300 };
   const first = await mail(changes);
   assert.ok(!first.text.includes("Refunded"));
@@ -149,7 +147,7 @@ test("only a later mail names a refund", todo, async () => {
   assert.ok(!full.text.includes("Refunded"));
 });
 
-test("the amounts are shown in the stored currency", todo, async () => {
+test("the amounts are shown in the stored currency", async () => {
   const { text } = await mail({ currency: "usd" });
   assert.match(text, /Order total +\$6\.50/);
   assert.ok(!text.includes("€"));
