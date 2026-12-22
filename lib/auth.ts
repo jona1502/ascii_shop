@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { admin } from "better-auth/plugins";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
 import { after } from "next/server";
@@ -9,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
 import { clientIpOptions } from "@/lib/security-rules";
 import { isBannedUser } from "@/lib/session-rules";
+import { secondFactorPaths, twoFactorPluginPaths } from "@/lib/two-factor-rules";
 
 function configureAuth() {
   return betterAuth({
@@ -16,8 +18,32 @@ function configureAuth() {
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
-    disabledPaths: adminPluginPaths,
-    plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" })],
+    disabledPaths: [...adminPluginPaths, ...twoFactorPluginPaths],
+    // Sign-in with a second factor creates no session until the code is right.
+    // Only the admin can set one up, see app/api/two-factor.
+    plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" }), twoFactor()],
+    session: {
+      additionalFields: {
+        twoFactorVerifiedAt: { type: "date", required: false, input: false },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // Always set: the plugin copies the old session when it replaces one,
+          // and no other way of creating a session may inherit the mark.
+          before: async (session, context) => ({
+            data: {
+              ...session,
+              twoFactorVerifiedAt:
+                context?.path && secondFactorPaths.includes(context.path)
+                  ? new Date()
+                  : null,
+            },
+          }),
+        },
+      },
+    },
     advanced: {
       ipAddress: clientIpOptions,
       backgroundTasks: { handler: (task) => after(() => task) },
