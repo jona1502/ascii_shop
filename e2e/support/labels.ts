@@ -39,3 +39,13 @@ export const labels = {
   archiveScene: "Archive scene",
   archived: "Archived",
 };
+
+/** The screens of the second factor, see signInAsAdmin. */
+export const twoFactorLabels = {
+  start: "Start setup",
+  code: "6-digit code",
+  confirm: "Confirm",
+  saved: "I have saved the backup codes",
+  continue: "Continue",
+  keyHint: "No camera? Enter this key by hand:",
+};
