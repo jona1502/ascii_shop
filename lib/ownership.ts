@@ -1,5 +1,6 @@
 import { getSession } from "./auth";
 import { prisma } from "./db";
+import { downloadStatuses } from "./order-status";
 
 /**
  * Which of these scenes the signed-in customer can already download. Empty for
@@ -11,8 +12,10 @@ export async function getOwnedScenes(scenes: string[]): Promise<Set<string>> {
   const items = await prisma.orderItem.findMany({
     where: {
       scene: { in: scenes },
-      // The statuses with download access, as in lib/r2.ts.
-      order: { userId: session.user.id, status: "PAID" },
+      order: {
+        userId: session.user.id,
+        status: { in: [...downloadStatuses] },
+      },
     },
     select: { scene: true },
   });
