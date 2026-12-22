@@ -114,7 +114,7 @@ Keine weitere Farbe in der Oberfläche.
 Zwei Spalten ab 1024px, darunter gestapelt.
 
 - **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift.
-- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketname mit Inhalt, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
+- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, Beschreibung in ein bis drei Absätzen, Paketname mit Inhalt, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
 - **Paket:** keine Auswahl, ein Kasten mit Rahmen `line`, Radius `sm`. Er zeigt den Namen „Wallpaper pack“, den aus den Dateien abgeleiteten Inhalt, Bildrate und Schleifenlänge in `ink-mute` und den Link „How to install“. Der Preis „€3.00 incl. VAT“ steht darunter beim Button.
 - **Dateiliste:** in JetBrains Mono, 13px, als Baum. Der Ordner heißt `wallpaper-pack/` (die interne ID bleibt `komplett`), hinter jeder Datei stehen Auflösung und Format in `ink-mute`:
 

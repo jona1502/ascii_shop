@@ -108,7 +108,12 @@ export type SceneParse<T> =
   | { ok: true; value: T }
   | { ok: false; errors: Record<string, string> };
 
-const limits = { name: 120, description: 2000, groupName: 80, variantLabel: 40 };
+export const sceneLimits = {
+  name: 120,
+  description: 2000,
+  groupName: 80,
+  variantLabel: 40,
+};
 const maxSortOrder = 1_000_000;
 const categoryPattern = /^[a-z0-9_-]{1,64}$/;
 
@@ -153,8 +158,8 @@ export function parseSceneInput(
     const text = typeof raw === "string" ? raw.trim() : null;
     if (text === null || (key === "name" && !text))
       errors[key] = key === "name" ? "Enter a name." : "Enter a description.";
-    else if (text.length > limits[key])
-      errors[key] = `Use at most ${limits[key]} characters.`;
+    else if (text.length > sceneLimits[key])
+      errors[key] = `Use at most ${sceneLimits[key]} characters.`;
     else value[key] = text;
   }
 
@@ -205,8 +210,8 @@ export function parseSceneInput(
     const raw = body[key];
     if (isBlank(raw)) value[key] = null;
     else if (typeof raw !== "string") errors[key] = "Enter text.";
-    else if (raw.trim().length > limits[key])
-      errors[key] = `Use at most ${limits[key]} characters.`;
+    else if (raw.trim().length > sceneLimits[key])
+      errors[key] = `Use at most ${sceneLimits[key]} characters.`;
     else value[key] = raw.trim() || null;
   }
 
