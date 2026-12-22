@@ -208,6 +208,18 @@ Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart
 
 Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lesen fehl, gelten die Standardwerte: Shop offen, Checkout an. Der Fehler wird nur ins Log geschrieben (`[settings] read failed, using defaults`), die Besucher sehen nichts. Ein gesetzter Wartungsmodus oder Checkout-Stopp greift bei einem Datenbankausfall daher nicht. Die Health-Seite zeigt, ob der letzte Ladevorgang auf die Standardwerte zurückgefallen ist.
 
+## Suchmaschinen und geteilte Links
+
+Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
+
+- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen und `/install`.
+- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
+- `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
+- Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
+- Öffentliche Seiten bauen Canonical, OpenGraph und Twitter-Karte mit `pageMetadata`. Produktseiten teilen das Poster `desktop.jpg` (960x540) der gewählten Variante, alle anderen Seiten `public/og-default.png` (1200x630).
+- Icons: `app/icon.svg`, `app/favicon.ico` und `app/apple-icon.png`.
+- Cloudflare kann eine eigene `robots.txt` ausliefern („Managed robots.txt“). Nach dem Deploy prüfen, dass die Datei des Shops ankommt.
+
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
