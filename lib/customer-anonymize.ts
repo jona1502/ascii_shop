@@ -54,12 +54,25 @@ export async function anonymizeCustomer(
     await tx.verification.deleteMany({
       where: { OR: [{ identifier: byAddress }, { value: user.id }] },
     });
-    const orders = await tx.order.updateMany({
+    // Read first: guest mails were logged without a user, possibly to an
+    // address the customer has changed since, so they match by order only.
+    const ownOrders = await tx.order.findMany({
       where: { OR: [{ userId: user.id }, { email: byAddress }] },
+      select: { id: true },
+    });
+    const orderIds = ownOrders.map((order) => order.id);
+    const orders = await tx.order.updateMany({
+      where: { id: { in: orderIds } },
       data: { email: replacement },
     });
     const mails = await tx.emailLog.updateMany({
-      where: { OR: [{ userId: user.id }, { to: byAddress }] },
+      where: {
+        OR: [
+          { userId: user.id },
+          { to: byAddress },
+          { orderId: { in: orderIds } },
+        ],
+      },
       data: { to: replacement, error: null },
     });
     await tx.user.update({

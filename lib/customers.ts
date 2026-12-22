@@ -130,6 +130,11 @@ export async function buildCustomerExport(id: string, now = new Date()) {
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) return null;
 
+  // Guest mails carry no user id, only the order.
+  const ownOrders = await prisma.order.findMany({
+    where: ordersOf(user),
+    select: { id: true },
+  });
   const [accounts, sessions, orders, emails] = await Promise.all([
     prisma.account.findMany({
       where: { userId: id },
@@ -164,6 +169,7 @@ export async function buildCustomerExport(id: string, now = new Date()) {
         OR: [
           { userId: id },
           { to: { equals: user.email, mode: "insensitive" } },
+          { orderId: { in: ownOrders.map((order) => order.id) } },
         ],
       },
       orderBy: { createdAt: "asc" },
