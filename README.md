@@ -204,7 +204,7 @@ Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet d
 - Setzt ein Browser einen Download nach mehr als 10 Minuten fort, kann R2 die alte Adresse ablehnen. Dann den Link erneut anklicken.
 - Eine schon ausgestellte R2-Adresse lässt sich nicht widerrufen. Nach einer Erstattung oder einem Widerruf bleibt sie höchstens 10 Minuten nutzbar.
 
-Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
+Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), abgelaufene Links 180 Tage nach ihrem Ablauf, beides vom täglichen [Aufräumlauf](docs/betrieb.md#aufräumlauf).
 
 Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert. Sieben Tage nach dem Deploy können dieser Absatz, der Punkt „Übergang“ unter „Bestellungen im Admin“ und der zweite Absatz im Widerrufs-Dialog (`order-actions.tsx`) weg.
 
@@ -412,6 +412,8 @@ Better Auth begrenzt Anmeldeversuche pro IP-Adresse und liest sie aus `cf-connec
 
 Alles zum Betrieb steht im [Betriebshandbuch](docs/betrieb.md): Deploy, Rollback, Wechsel der Schlüssel, [Backups](docs/betrieb.md#backups), [Wiederherstellung](docs/betrieb.md#wiederherstellung), [Überwachung](docs/betrieb.md#überwachung), Störungen und Hilfe für Kunden ohne Dateien.
 
+Was wann gelöscht wird, macht ein täglicher [Aufräumlauf](docs/betrieb.md#aufräumlauf). Die Übersicht je Tabelle für Anwalt und Steuerberater steht im [Löschkonzept](docs/loeschkonzept.md).
+
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
@@ -445,6 +447,11 @@ SUPPORT_EMAIL=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
 OPERATOR_EMAIL=
+CLEANUP_UNCONFIRMED_ACCOUNT_DAYS=
+CLEANUP_MAIL_LOG_DAYS=
+CLEANUP_STRIPE_EVENT_DAYS=
+CLEANUP_AUDIT_LOG_DAYS=
+CLEANUP_BAN_REASON_DAYS=
 BACKUP_AGE_RECIPIENT=
 BACKUP_R2_BUCKET=
 BACKUP_R2_ACCESS_KEY_ID=
@@ -452,7 +459,7 @@ BACKUP_R2_SECRET_ACCESS_KEY=
 POSTGRES_PASSWORD=
 ```
 
-`BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
+`BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Die `CLEANUP_…`-Werte sind Fristen in Tagen und leer, bis sie entschieden sind, siehe [Aufräumlauf](docs/betrieb.md#aufräumlauf). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
 
@@ -485,7 +492,7 @@ Grenzen:
 
 `/admin/sessions` zeigt die laufenden Sitzungen des angemeldeten Admins mit Browser, IP-Adresse, Beginn, letzter Verlängerung (höchstens einmal am Tag, also nicht der letzte Klick) und Ablauf. Einzelne oder alle anderen Sitzungen lassen sich beenden, das wirkt ab der nächsten Anfrage und steht im Audit-Log. Die eigene Sitzung endet über „Sign out“. Die Sitzungs-Endpunkte von Better Auth (`list-sessions`, `revoke-session`, `revoke-sessions`, `revoke-other-sessions`) sind abgeschaltet: Der erste gibt Sitzungs-Tokens an den Browser, die anderen beenden Sitzungen ohne Audit-Eintrag.
 
-Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund eines Kunden bleibt auch nach dem Anonymisieren sichtbar, weil das Log nur angefügt wird.
+Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund eines Kunden bleibt auch nach dem Anonymisieren sichtbar. Das ändert erst der [Aufräumlauf](docs/betrieb.md#aufräumlauf), wenn dafür eine Frist gesetzt ist.
 
 ### Kundenverwaltung
 
@@ -498,11 +505,11 @@ Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund 
 - Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
   - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
-  - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
+  - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden. Der [Aufräumlauf](docs/betrieb.md#aufräumlauf) entfernt sie nur, wenn dafür eine Frist gesetzt ist
   - Daten bei Stripe (Kunden, Zahlungen, Belege)
   - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse
 - Bei den umgeschriebenen Mail-Log-Einträgen wird auch der Fehlertext (`EmailLog.error`) geleert.
-- Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten.
+- Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten, siehe [Löschkonzept](docs/loeschkonzept.md).
 
 ## Stand und Meilensteine
 
