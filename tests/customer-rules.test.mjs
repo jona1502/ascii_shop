@@ -196,7 +196,7 @@ test("GDPR export contains the data but no secrets", async () => {
   assert.ok(!/password|token/i.test(text.replace(/"exportedAt"/g, "")));
 });
 
-test("GDPR export includes the internal order note", { todo: true }, async () => {
+test("GDPR export includes the internal order note", async () => {
   const { shapeCustomerExport } = await load();
   const out = shapeCustomerExport(sample(), new Date("2026-12-20T00:00:00Z"));
   assert.equal(out.orders[0].note, "called about the download");
