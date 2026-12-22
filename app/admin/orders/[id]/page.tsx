@@ -15,6 +15,7 @@ import {
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
 import { statusLabels } from "@/lib/order-status";
+import { targetHistoryHref } from "@/lib/audit-rules";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
 import { isVoidTestOrder, otherModeBlocker } from "@/lib/stripe-mode";
 import { OrderActions, OrderNote } from "./order-actions";
@@ -299,6 +300,14 @@ export default async function AdminOrderPage({
       </Section>
 
       <Section id="history-title" title="History">
+        <p className="text-sm">
+          <Link
+            href={targetHistoryHref("order", order.id)}
+            className="underline"
+          >
+            Details in the audit log
+          </Link>
+        </p>
         {history.length === 0 ? (
           <p className="text-ink-mute">No admin actions yet.</p>
         ) : (

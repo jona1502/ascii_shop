@@ -5,6 +5,7 @@ import { SceneDanger } from "@/components/admin-scene-danger";
 import { SceneFiles, type FileRow } from "@/components/admin-scene-files";
 import { SceneForm } from "@/components/admin-scene-form";
 import { requireAdmin } from "@/lib/admin";
+import { targetHistoryHref } from "@/lib/audit-rules";
 import {
   deleteBlocker,
   formatEuroInput,
@@ -76,6 +77,8 @@ export default async function EditScenePage({ params }: Props) {
               <Link href={`/product/${slug}`}>View in shop</Link>
             </>
           )}
+          {" · "}
+          <Link href={targetHistoryHref("Product", slug)}>Audit log</Link>
         </p>
         {scene._count.variants > 0 && scene.status !== "LIVE" && (
           <p className="text-sm text-ink-mute">
