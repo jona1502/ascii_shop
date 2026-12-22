@@ -56,8 +56,12 @@ export default async function CategoryPage(props: Props) {
       </header>
       <h2 className="sr-only">Scenes</h2>
       <section className="shop-card-grid" aria-label="Scenes">
-        {products.map((product) => (
-          <ProductCard key={product.slug} product={product} />
+        {products.map((product, index) => (
+          <ProductCard
+            key={product.slug}
+            product={product}
+            priority={index === 0}
+          />
         ))}
       </section>
     </main>

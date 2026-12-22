@@ -96,6 +96,7 @@ export function ProductDetail({
             name={product.name}
             src={sources[product.slug]?.[format]}
             format={format}
+            priority
           />
         </div>
         <fieldset className="shop-formats">
