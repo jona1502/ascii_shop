@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type { PreviewMedia } from "@/lib/preview-files";
 import { previewLabel } from "@/lib/preview-label";
 import {
   createVideoSlot,
@@ -22,27 +23,34 @@ function release(video: HTMLVideoElement | null) {
   return () =>
     queueMicrotask(() => {
       if (video.isConnected) return;
-      video.removeAttribute("src");
+      video.replaceChildren();
       video.load();
     });
 }
 
+/** A preview across the page or its column, as on the product page. */
+const largeSizes =
+  "(width < 640px) calc(100vw - 32px), (width < 1024px) 90vw, 52vw";
+
 export function Preview({
   name,
-  src,
+  media: files,
   format = "desktop",
   hover = false,
   priority = false,
+  sizes = largeSizes,
 }: {
   /** Scene name. Leave it out where the preview is decoration. */
   name?: string;
-  src?: string;
+  media?: PreviewMedia;
   format?: PreviewFormat;
   hover?: boolean;
   /** The first large picture of the page: loaded at once, not lazily. */
   priority?: boolean;
+  /** Rendered width, to pick the poster. */
+  sizes?: string;
 }) {
-  const [media, setMedia] = useState<HTMLDivElement | null>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [ratio, setRatio] = useState<number>();
   const [frugal, setFrugal] = useState(false);
   const [settled, setSettled] = useState(false);
@@ -51,9 +59,14 @@ export function Preview({
   const [touch, setTouch] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [missing, setMissing] = useState<string>();
+  // Listed files that turned out to be missing: today's files take over.
+  const [outdated, setOutdated] = useState<string>();
   const paused = useAnimationsPaused();
+  const media = files?.plain && outdated === files.poster ? files.plain : files;
+  const poster = media?.poster;
+  const video = media?.videos.at(-1)?.src;
   useEffect(() => {
-    if (!media) return;
+    if (!box) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = matchMedia("(hover: none), (pointer: coarse)");
     const { connection } = navigator as Navigator & {
@@ -73,8 +86,8 @@ export function Preview({
         setRatio(entry.isIntersecting ? entry.intersectionRatio : undefined),
       { threshold: visibilityThresholds },
     );
-    observer.observe(media);
-    const card = media.closest("a") ?? media;
+    observer.observe(box);
+    const card = box.closest("a") ?? box;
     const enter = () => setEngaged(true);
     const leave = () => setEngaged(false);
     card.addEventListener("pointerenter", enter);
@@ -91,10 +104,10 @@ export function Preview({
       mobile.removeEventListener("change", update);
       connection?.removeEventListener?.("change", update);
     };
-  }, [media]);
+  }, [box]);
   // Whether this preview would play if it were the only one.
   const wants =
-    Boolean(src) &&
+    Boolean(video) &&
     allowed &&
     !paused &&
     !frugal &&
@@ -102,14 +115,14 @@ export function Preview({
     (!hover || touch || engaged);
   const queued = touch && wants;
   useEffect(() => {
-    if (media && queued) return () => videos.withdraw(media);
-  }, [media, queued]);
+    if (box && queued) return () => videos.withdraw(box);
+  }, [box, queued]);
   useEffect(() => {
-    if (media && queued) videos.offer(media, ratio!);
-  }, [media, queued, ratio]);
+    if (box && queued) videos.offer(box, ratio!);
+  }, [box, queued, ratio]);
   const turn = useSyncExternalStore(
     videos.subscribe,
-    () => media !== null && videos.current() === media,
+    () => box !== null && videos.current() === box,
     () => false,
   );
   // Scrolling past must not start a download for every preview on the way.
@@ -121,52 +134,75 @@ export function Preview({
       setSettled(false);
     };
   }, [turn]);
-  const poster = src?.replace(/\.mp4$/, ".jpg");
   const play = wants && (!touch || settled);
   const pictured = Boolean(poster) && missing !== poster;
   const label = previewLabel(name, previewFormats[format]);
+  function lose(remember: (file: string) => void, file: string) {
+    if (media?.plain) setOutdated(media.poster);
+    else remember(file);
+  }
   return (
     <div
-      ref={setMedia}
+      ref={setBox}
       className={`shop-preview shop-preview-${format} bg-surface`}
     >
       {pictured ? (
-        // The remote preview bucket is configured at runtime, and serves pre-sized posters.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          className="w-full h-full object-cover"
-          src={poster}
-          alt={label}
-          width={960}
-          height={format === "quadrat" ? 960 : 540}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : undefined}
-          // A picture can fail before React listens for it.
-          ref={(img) => {
-            if (img?.complete && !img.naturalWidth) setMissing(poster);
-          }}
-          onError={() => setMissing(poster)}
-        />
+        // `contents` keeps the image in the box as if there were no picture.
+        <picture className="contents" key={poster}>
+          {media!.posterSet && (
+            <source
+              type="image/avif"
+              srcSet={media!.posterSet}
+              sizes={sizes}
+            />
+          )}
+          {/* The preview bucket is configured at runtime, and serves pre-sized posters. */}
+          <img
+            className="w-full h-full object-cover"
+            src={poster}
+            alt={label}
+            width={960}
+            height={format === "quadrat" ? 960 : 540}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            // A picture can fail before React listens for it.
+            ref={(img) => {
+              if (img?.complete && img.currentSrc && !img.naturalWidth)
+                lose(setMissing, poster!);
+            }}
+            onError={() => lose(setMissing, poster!)}
+          />
+        </picture>
       ) : (
         <span className="grid h-full place-items-center text-sm text-ink-mute">
           Preview coming soon
         </span>
       )}
-      {src && play && failed !== src && (
+      {play && failed !== video && (
         <video
           className="absolute inset-0 w-full h-full object-cover"
-          key={src}
+          key={video}
           ref={release}
           autoPlay
           muted
           loop
           playsInline
-          src={src}
           // The picture underneath carries the name, unless it is missing.
           aria-label={(!pictured && label) || undefined}
           aria-hidden={!pictured && label ? undefined : true}
-          onError={() => setFailed(src)}
-        />
+        >
+          {media!.videos.map(({ src, type }) => (
+            <source
+              key={src}
+              src={src}
+              type={type}
+              // The browser tries them in order; the last one failing is final.
+              onError={
+                src === video ? () => lose(setFailed, video!) : undefined
+              }
+            />
+          ))}
+        </video>
       )}
     </div>
   );
