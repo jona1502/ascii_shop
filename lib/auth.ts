@@ -7,6 +7,7 @@ import { cache } from "react";
 import { adminPluginPaths, unusedSessionPaths } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
+import { sameEmail } from "@/lib/email-match";
 import { clientIpOptions } from "@/lib/security-rules";
 import { isBannedUser } from "@/lib/session-rules";
 
@@ -37,10 +38,7 @@ function configureAuth() {
         sendAuthMail(user.email, url, "verify", user.id),
       afterEmailVerification: async (user) => {
         await prisma.order.updateMany({
-          where: {
-            userId: null,
-            email: { equals: user.email, mode: "insensitive" },
-          },
+          where: { userId: null, email: sameEmail(user.email) },
           data: { userId: user.id },
         });
       },
