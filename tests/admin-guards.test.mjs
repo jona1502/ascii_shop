@@ -29,7 +29,7 @@ test("every admin API handler goes through adminRoute", () => {
   }
 });
 
-test("the shared guard looks at the second factor of the session", todo, () => {
+test("the shared guard looks at the second factor of the session", () => {
   assert.match(read("lib/admin.ts"), /adminAccess\(/);
   assert.match(read("lib/admin-action.ts"), /adminAccess\(/);
 });

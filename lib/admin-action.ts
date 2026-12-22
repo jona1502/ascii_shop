@@ -1,9 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import { isAdmin } from "@/lib/admin";
 import { clientIp, parseJsonObject } from "@/lib/admin-request";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hasShopOrigin } from "@/lib/origin";
+import { adminAccess } from "@/lib/two-factor-rules";
 
 export type AuditEntry = {
   action: string;
@@ -41,8 +41,8 @@ function fail(message: string, status: number) {
 /**
  * Wraps a route handler under app/api/admin/**. In order it checks the
  * Origin (except for GET/HEAD), the admin session (401 without a session,
- * 403 for non-admins, never a redirect), and the JSON body (400), then runs
- * the handler. Errors become a generic 500 JSON without details.
+ * 403 for non-admins and for sessions that have not passed the second factor,
+ * never a redirect), and the JSON body (400), then runs the handler. Errors become a generic 500 JSON without details.
  * A handler may return a Response or a plain object (sent as JSON).
  */
 export function adminRoute(handler: Handler) {
@@ -56,7 +56,14 @@ export function adminRoute(handler: Handler) {
 
       const session = await getSession();
       if (!session) return fail("Sign in required.", 401);
-      if (!isAdmin(session.user)) return fail("Forbidden.", 403);
+      const access = adminAccess(session);
+      if (access === "forbidden") return fail("Forbidden.", 403);
+      if (access !== "ok") {
+        return Response.json(
+          { error: "Two-factor sign-in required.", code: "TWO_FACTOR_REQUIRED" },
+          { status: 403 },
+        );
+      }
 
       const body = safe ? {} : parseJsonObject(await request.text());
       if (!body) return fail("Invalid JSON body.", 400);

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { adminAccess } from "@/lib/two-factor-rules";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -11,6 +12,8 @@ const MIN_PASSWORD_LENGTH = 12;
  * A ban on the admin account is lifted, so ADMIN_EMAIL always signs in.
  * Any other account that still has the admin role is demoted, so changing
  * ADMIN_EMAIL moves the role instead of adding a second admin.
+ * The second factor is never touched here, not even for a new password. Only
+ * scripts/reset-admin-2fa.mjs removes it.
  */
 export async function ensureAdmin() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -81,10 +84,15 @@ export function isAdmin(user: { role?: string | null } | undefined | null) {
   return user?.role === "admin";
 }
 
-/** For admin pages: guests go to sign-in, signed-in non-admins get a 404. */
+/**
+ * For admin pages: guests go to sign-in, signed-in non-admins get a 404, and
+ * an admin whose session has not passed the second factor goes to /two-factor.
+ */
 export async function requireAdmin() {
   const session = await getSession();
+  const access = adminAccess(session);
   if (!session) redirect("/sign-in");
-  if (!isAdmin(session.user)) notFound();
+  if (access === "forbidden") notFound();
+  if (access !== "ok") redirect("/two-factor");
   return session;
 }
