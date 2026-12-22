@@ -272,7 +272,7 @@ const token = (userId) => ({
 });
 const ids = (fake, table) => fake.table(table).map((row) => row.id);
 
-test("a short mail log period cannot strip an account of its recent mail", { todo: true }, async () => {
+test("a short mail log period cannot strip an account of its recent mail", async () => {
   const { previewCleanup } = await load();
   const { cleanupConfig } = await rules();
   const env = { ...accounts30, CLEANUP_MAIL_LOG_DAYS: "1" };

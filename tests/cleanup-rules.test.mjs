@@ -196,7 +196,7 @@ test("a preview can try periods, and nothing else, from the address", async () =
   );
 });
 
-test("the account rule is off while a log that protects accounts is kept shorter", { todo: true }, async () => {
+test("the account rule is off while a log that protects accounts is kept shorter", async () => {
   const { cleanupConfig } = await load();
   const config = (extra) =>
     cleanupConfig({ CLEANUP_UNCONFIRMED_ACCOUNT_DAYS: "30", ...extra });

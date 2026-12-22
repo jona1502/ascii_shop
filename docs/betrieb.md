@@ -367,6 +367,8 @@ Vorgehen, weil sich Gelöschtes nur aus einem Backup zurückholen lässt:
 3. Variable in die `.env` eintragen, [Konfiguration ändern](#konfiguration-ändern).
 4. Health-Seite prüfen: Die Zeile „Data cleanup“ nennt die eingeschalteten Regeln.
 
+Die Kontenregel braucht Fristen, die zusammenpassen: Ist `CLEANUP_MAIL_LOG_DAYS` oder `CLEANUP_AUDIT_LOG_DAYS` gesetzt und kürzer als `CLEANUP_UNCONFIRMED_ACCOUNT_DAYS`, wird kein Konto gelöscht. Sonst verschwände erst die Spur, die ein Konto schützt, und beim nächsten Lauf das Konto. Die Health-Seite und die Vorschau nennen den Widerspruch, die Log-Fristen selbst gelten weiter.
+
 Die neue Frist wirkt beim nächsten Lauf. War der Lauf des Tages schon da, ist das nach Mitternacht, sonst wenige Sekunden nach dem Neustart.
 
 Ein ungültiger Wert oder ein unbekannter Name mit `CLEANUP_` löscht für diese Regel nichts, steht auf der Health-Seite und wird gemailt. Die anderen Regeln laufen weiter.

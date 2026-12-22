@@ -61,6 +61,17 @@ export function cleanupConfig(env: Env): CleanupConfig {
         `${name} must be a whole number of days, at least ${min} and at most ${maxDays}. Nothing is deleted for it.`,
       );
   }
+  // Both logs hold what protects an account from the account rule. Kept
+  // shorter than it, they would lose that trace first and the account after.
+  const accounts = days.unconfirmedAccounts;
+  for (const log of ["mailLog", "auditLog"] as const) {
+    const kept = days[log];
+    if (accounts === null || kept === null || kept >= accounts) continue;
+    days.unconfirmedAccounts = null;
+    problems.push(
+      `${cleanupSettings.unconfirmedAccounts.name} is not applied while ${cleanupSettings[log].name} is shorter than it. No account is deleted.`,
+    );
+  }
   const known: string[] = Object.values(cleanupSettings).map((s) => s.name);
   for (const name of Object.keys(env))
     if (name.startsWith("CLEANUP_") && !known.includes(name))

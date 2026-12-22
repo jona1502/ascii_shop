@@ -39,6 +39,8 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 
 Ein nie bestätigtes Konto wird nur gelöscht, wenn alles zutrifft: älter als die Frist, keine Bestellung zum Konto oder zur E-Mail-Adresse, kein Warenkorb mit Inhalt, keine laufende Sitzung, nicht gesperrt (also auch nicht anonymisiert), kein Admin, kein Eintrag im Audit-Log zu diesem Konto und keine Mail an das Konto innerhalb der Frist. Mit dem Konto gehen seine Einträge im Mail-Log ohne Bestellbezug und seine offenen Links.
 
+Die Regel bleibt aus, solange eine Frist für das Mail-Log oder das Audit-Log gesetzt und kürzer als die Frist für Konten ist. Auch bei passenden Fristen schützt ein Eintrag im Audit-Log nur, solange er vorhanden ist: Läuft er nach der Frist des Audit-Logs ab, kann ein späterer Lauf das Konto löschen.
+
 ### Sperrgründe
 
 Die Regel entfernt nur den Text des Grundes aus den Einträgen „Sperren“ und „Entsperren“ eines anonymisierten Kontos. Die Einträge selbst bleiben. Nicht erfasst ist ein Konto, das sein Besitzer selbst gelöscht hat: Ein früher eingetragener Sperrgrund bleibt, bis die Frist des Audit-Logs greift. Ob das genügt, ist offen.
