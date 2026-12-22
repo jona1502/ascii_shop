@@ -50,6 +50,26 @@ export type MethodAlert = {
 };
 
 /**
+ * What the operator learns about a refusal. Stripe's message can quote what was
+ * sent, the customer's email address among it, so only the error code and the
+ * request id are passed on. Stripe's log of that request has the message.
+ */
+export function refusalReason({
+  code,
+  requestId,
+}: {
+  code?: string;
+  requestId?: string;
+}) {
+  const reason = /^[a-z0-9_]{1,64}$/.test(code ?? "")
+    ? `Error code: ${code}.`
+    : "Stripe gave no error code.";
+  return /^req_[A-Za-z0-9]{1,64}$/.test(requestId ?? "")
+    ? `${reason} The log of request ${requestId} in the Stripe dashboard has the message.`
+    : reason;
+}
+
+/**
  * What went wrong at one checkout, one entry per mail to the operator. Methods
  * that Stripe left out are listed one by one, so that none hides another.
  */

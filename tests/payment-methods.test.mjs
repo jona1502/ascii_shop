@@ -106,7 +106,7 @@ test("a checkout reports every payment method problem on its own", async () => {
   );
 });
 
-test("a refusal is named by its code, never by Stripe's message", { todo: true }, async () => {
+test("a refusal is named by its code, never by Stripe's message", async () => {
   const { refusalReason } = await load();
   const reason = refusalReason({
     code: "parameter_invalid",

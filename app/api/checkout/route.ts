@@ -13,6 +13,7 @@ import {
   methodAlerts,
   notOffered,
   paymentMethods,
+  refusalReason,
 } from "@/lib/payment-methods";
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
   try {
     let checkout;
     let dropped: string[] = [];
-    let refused: { methods: string[] } | undefined;
+    let refused: { methods: string[]; reason: string } | undefined;
     try {
       checkout = await create(methods);
       dropped = notOffered(methods, checkout.payment_method_types);
@@ -101,7 +102,7 @@ export async function POST(request: Request) {
         throw error;
       console.error("Stripe refused the payment methods", error.message);
       checkout = await create(["card"]);
-      refused = { methods: methods.slice(1) };
+      refused = { methods: methods.slice(1), reason: refusalReason(error) };
     }
     for (const alert of methodAlerts({ ignored, dropped, refused })) {
       console.warn(
