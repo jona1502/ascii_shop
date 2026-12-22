@@ -330,7 +330,7 @@ Was ohne fremde Dienste nicht geht:
 |---|---|
 | Vorschauen | Die Videos fehlen, denn sie liegen nicht im Git. Mit einem Checkout von `ascii_art` neben diesem Repo und `ffmpeg` erzeugt `scripts/sync-assets --local` sie nach `public/previews/` |
 | `STRIPE_SECRET_KEY` (Test-Key) | Der Checkout meldet „Checkout is temporarily unavailable.“ |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Keine Mails. Neue Kundenkonten lassen sich nicht bestätigen. Das Admin-Konto ist schon bestätigt |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Keine Mails. Neue Kundenkonten bekommen keine Bestätigungsmail und lassen sich nur im Admin unter „Customers“ als bestätigt markieren. Das Admin-Konto ist schon bestätigt |
 | `R2_`-Werte | Keine Downloads und keine Uploads |
 
 Weitere Befehle:
