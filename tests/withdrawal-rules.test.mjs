@@ -69,6 +69,7 @@ test("links and web addresses are refused in free text", () => {
 test("the order number is normalised for matching, not rejected for its form", () => {
   assert.equal(orderKey("# CMORDER 01"), "cmorder01");
   assert.deepEqual(errorsFor({ orderNumber: "1234" }), []);
+  assert.deepEqual(errorsFor({ orderNumber: "# -" }), ["orderNumber"]);
   assert.deepEqual(errorsFor({ orderNumber: "see spam.example" }), [
     "orderNumber",
   ]);

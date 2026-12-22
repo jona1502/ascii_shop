@@ -65,7 +65,8 @@ export function checkDeclaration(values: Values): Errors {
   if (!values.name) errors.name = "Enter your name.";
   else if (linkLike.test(values.name)) errors.name = noLinks;
 
-  if (!values.orderNumber) errors.orderNumber = "Enter your order number.";
+  if (!/[\p{L}\p{N}]/u.test(values.orderNumber))
+    errors.orderNumber = "Enter your order number.";
   else if (!orderNumberPattern.test(values.orderNumber))
     errors.orderNumber = "Use letters, digits, spaces and # - _ / only.";
 
