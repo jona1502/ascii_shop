@@ -464,7 +464,7 @@ Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pen
 
 ## Widerrufsfunktion
 
-Ab Werk aus. Nur nach Rücksprache mit dem Anwalt einschalten, Hintergrund und offene Fragen in [der Entscheidung](decisions/2026-12-22-widerrufsfunktion.md). Voraussetzung sind funktionierende [Mails](#mail-resend), sinnvoll ist eine gesetzte `SUPPORT_EMAIL`.
+Ab Werk aus. Nur nach Rücksprache mit dem Anwalt einschalten, Hintergrund in [der Entscheidung](decisions/2026-12-22-widerrufsfunktion.md). Voraussetzung sind funktionierende [Mails](#mail-resend), sinnvoll ist eine gesetzte `SUPPORT_EMAIL`.
 
 - Einschalten und ausschalten: Admin, Settings, „Withdrawal function“. Wirkt sofort, ohne Neustart. Danach einmal selbst durchspielen und den Eingang der Mail prüfen.
 - Eingegangene Erklärungen: Admin, Withdrawals, außerdem an der Bestellung. Sie bleiben auch nach dem Ausschalten sichtbar.
