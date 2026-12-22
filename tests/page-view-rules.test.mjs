@@ -192,3 +192,21 @@ test("the body is read up to the limit only", async () => {
     "",
   );
 });
+
+test("an IPv6 address is limited by its /64 network", { todo: true }, async () => {
+  const { networkOf } = await load();
+  assert.equal(networkOf("203.0.113.7"), "203.0.113.7");
+  assert.equal(networkOf("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2");
+  assert.equal(networkOf("2001:0DB8:1:2::9"), "2001:db8:1:2");
+  assert.equal(networkOf("2001:db8::1"), "2001:db8:0:0");
+  assert.equal(networkOf("::1"), "0:0:0:0");
+  assert.equal(networkOf("::ffff:203.0.113.7"), "203.0.113.7");
+});
+
+test("view times are stored by the hour", { todo: true }, async () => {
+  const { hourOf } = await load();
+  assert.equal(
+    hourOf(new Date("2026-12-22T10:59:59.999Z")).toISOString(),
+    "2026-12-22T10:00:00.000Z",
+  );
+});
