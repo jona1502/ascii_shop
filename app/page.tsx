@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { Hero } from "@/components/hero";
+import { JsonLd } from "@/components/json-ld";
 import { Preview } from "@/components/preview";
-import { getPreviewSources } from "@/components/preview-source";
+import { loadPreviews } from "@/components/preview-media";
 import { ProductCard } from "@/components/product-card";
 import { getCatalog } from "@/lib/catalog";
 import { homeSelection } from "@/lib/catalog-home";
 import { getListedCategories } from "@/lib/categories";
 import { coverSceneOf } from "@/lib/category-rules";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, siteUrl } from "@/lib/seo";
+import { socialLinks } from "@/lib/social-links";
+import { homeData } from "@/lib/structured-data";
 import type { Product } from "@/lib/types";
 
 export const metadata = pageMetadata({ path: "/" });
@@ -47,13 +50,20 @@ function ProductSection({
 }
 
 export default async function Home() {
-  const [catalog, categories] = await Promise.all([
+  const [catalog, categories, previews] = await Promise.all([
     getCatalog(),
     getListedCategories(),
+    loadPreviews(),
   ]);
   const { fresh, popular, hero, heroFeatured } = homeSelection(catalog);
   return (
     <main>
+      {homeData(
+        siteUrl(process.env.BETTER_AUTH_URL),
+        socialLinks.map(({ href }) => href),
+      ).map((data) => (
+        <JsonLd key={data["@type"]} data={data} />
+      ))}
       <Hero
         target={
           hero && {
@@ -82,7 +92,10 @@ export default async function Home() {
                     href={`/category/${category.slug}`}
                     className="shop-category-card"
                   >
-                    <Preview src={getPreviewSources(scene).desktop} />
+                    <Preview
+                      media={previews(scene, "desktop", true)}
+                      sizes="(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, 30vw"
+                    />
                     <span>{category.name}</span>
                   </Link>
                 );
