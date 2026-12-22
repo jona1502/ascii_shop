@@ -38,6 +38,6 @@ Beim Anonymisieren eines Kunden werden an seinen Erklärungen die Adresse ersetz
 
 ## Grenzen
 
-- Kann die Datenbank nicht gelesen werden, gelten die Standardwerte: Die Funktion ist dann nicht erreichbar.
+- Kann die Datenbank nicht gelesen werden, ist offen, ob der Schalter an ist. `/withdraw` zeigt dann das Formular (der Footer-Link fehlt), speichert aber nichts: Beim Bestätigen sagt die Seite, dass nichts angekommen ist, und nennt den anderen Weg.
 - Gegen massenhaften Missbrauch kann die Gesamtgrenze auch echte Absender abweisen. Sie werden auf den anderen Weg verwiesen.
 - Die Mail an den Betreiber kommt je Bestellung höchstens einmal in der Stunde, für Erklärungen ohne passende Bestellung höchstens eine in der Stunde. Die Liste im Admin ist vollständig.

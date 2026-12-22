@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { noindex } from "@/lib/seo";
-import { getSettings } from "@/lib/settings";
+import { getReadableSettings } from "@/lib/settings";
 import { supportEmail } from "@/lib/support";
 import { WithdrawForm } from "./withdraw-form";
 
@@ -9,7 +9,10 @@ export const metadata = { title: "Withdraw from contract", robots: noindex };
 export const dynamic = "force-dynamic";
 
 export default async function WithdrawPage() {
-  if (!(await getSettings()).withdrawalFunction) notFound();
+  const settings = await getReadableSettings();
+  // Unreadable is not "off": without JavaScript this page carries the answer to
+  // a sent form.
+  if (settings && !settings.withdrawalFunction) notFound();
   return (
     <main className="wrap max-w-xl space-y-8 py-16">
       <header className="space-y-3">

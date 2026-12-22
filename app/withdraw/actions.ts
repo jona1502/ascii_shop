@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { clientIp } from "@/lib/admin-request";
 import { isSameOrigin } from "@/lib/origin";
-import { loadSettings } from "@/lib/settings";
+import { readSettings } from "@/lib/settings";
 import { followUpDeclaration, storeDeclaration } from "@/lib/withdrawal";
 import {
   checkDeclaration,
@@ -28,8 +28,10 @@ export async function withdraw(
   _state: WithdrawState,
   data: FormData,
 ): Promise<WithdrawState> {
-  // Switched off, this endpoint does not exist.
-  if (!(await loadSettings()).withdrawalFunction) notFound();
+  const settings = await readSettings();
+  // Switched off, this endpoint does not exist. Unreadable is not "off": the
+  // sender must not take a 404 for an answer.
+  if (settings && !settings.withdrawalFunction) notFound();
 
   const values = readValues((field) => data.get(field));
   const errors = checkDeclaration(values);
@@ -37,6 +39,7 @@ export async function withdraw(
   if (intent === "edit" || Object.keys(errors).length)
     return { step: "form", values, errors: intent === "edit" ? {} : errors };
   if (intent !== "confirm") return { step: "confirm", values };
+  if (!settings) return { step: "confirm", values, problem: "failed" };
 
   try {
     const request = await headers();
