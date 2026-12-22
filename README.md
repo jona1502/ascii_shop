@@ -37,7 +37,9 @@ Hochformat (1080x1920) wird nicht verkauft. Die Hochformat-Videos entstehen nur 
 |---|---|---|
 | Wallpaper pack (`komplett`) | 3,00 € | FHD, 2K, Ultrawide (3440x1440) und 4K als Video, Standbilder in 1920x1080, 2560x1440, 3440x1440 und 3840x2160, Quadrat (`<szene>-art.mp4` und `-art.png`) |
 
-Neue Paketdateien müssen vor dem Deploy der Migration nach R2 hochgeladen werden (`scripts/sync-assets --from-json`), sonst bekommen neue Bestellungen Links auf fehlende Dateien.
+Neue Paketdateien müssen vor dem Deploy der Migration nach R2 hochgeladen werden (`scripts/sync-assets --from-json`), sonst bekommen Kunden Links auf fehlende Dateien. Das gilt auch für bestehende Käufer: Neu angeforderte Links enthalten die Dateien, die die Szene zu diesem Zeitpunkt hat.
+
+`scripts/sync-assets --check --from-json` lädt nichts hoch. Es fragt den privaten Bucket nach jeder Datei jeder Szene, vergleicht die Größe mit den gefundenen Renderdateien und endet mit Fehler, wenn etwas fehlt. Ohne `--from-json` prüft es die Dateilisten aus der Datenbank (alle Szenen außer Entwürfen). Erst mergen, wenn der Lauf ohne Fehler endet.
 
 ### Kategorien
 
