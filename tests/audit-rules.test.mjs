@@ -215,3 +215,11 @@ test("the preview of a long value shows where it differs", async () => {
   // One value continues where the other stops.
   assert.ok(preview(`${long}MORE`, long).endsWith("aMORE"));
 });
+
+test("a category entry has a label and links to its page", { todo: true }, async () => {
+  const { targetLabel, targetPath, recordPaths } = await import("../lib/audit-rules.ts");
+  assert.equal(targetLabel("Category"), "Category");
+  assert.equal(targetPath("Category", "cities"), "/admin/categories/cities");
+  assert.equal(targetPath("Category", null), null);
+  assert.ok(recordPaths.has("Category"));
+});
