@@ -202,3 +202,18 @@ test("a customer's order count matches the orders of the CSV export", async () =
     assert.deepEqual(mode, revenueWhere(env));
   }
 });
+
+test("an order becomes paid once, when its money arrives", { todo: true }, async () => {
+  const { becomesPaid } = await import("../lib/checkout-rules.ts");
+  assert.equal(becomesPaid("create", "paid"), true);
+  assert.equal(becomesPaid("confirm", "paid"), true);
+  for (const [step, outcome] of [
+    ["create", "pending"],
+    ["create", "failed"],
+    ["fail", "failed"],
+    ["none", "paid"],
+    ["none", "pending"],
+    ["none", "failed"],
+  ])
+    assert.equal(becomesPaid(step, outcome), false, `${step} ${outcome}`);
+});
