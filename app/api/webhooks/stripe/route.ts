@@ -74,10 +74,10 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
     consentAt,
     // Missing for checkouts opened before the wording was passed on.
     consentText: metadata.consent_text || null,
-    items: items.map(({ price, listPrice, ...entry }, index) => ({
-      ...entry,
+    items: items.map((item, index) => ({
+      ...item,
       price: settled.paid[index],
-      listPrice: settled.discount ? listPrice : null,
+      listPrice: settled.discount ? item.listPrice : null,
     })),
     discount: settled.discount || null,
     codeDiscount: settled.codeDiscount || null,
