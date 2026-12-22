@@ -20,7 +20,7 @@ const done = (day, extra = {}) => ({
   ...extra,
 });
 
-test("one run per calendar day in Berlin", { todo: true }, async () => {
+test("one run per calendar day in Berlin", async () => {
   const { runDue } = await load();
   assert.equal(runDue(null, now), true);
   assert.equal(runDue(done("2026-12-22"), now), false);
@@ -33,7 +33,7 @@ test("one run per calendar day in Berlin", { todo: true }, async () => {
   assert.equal(runDue(done("2026-11-01"), now), true);
 });
 
-test("a running process is left alone until it stops reporting", { todo: true }, async () => {
+test("a running process is left alone until it stops reporting", async () => {
   const { runDue, leaseMs } = await load();
   const running = (silent) =>
     done("2026-12-21", {
@@ -45,7 +45,7 @@ test("a running process is left alone until it stops reporting", { todo: true },
   assert.equal(runDue(running(leaseMs + 1), now), true);
 });
 
-test("a failed run is tried again after an hour", { todo: true }, async () => {
+test("a failed run is tried again after an hour", async () => {
   const { runDue, retryMs } = await load();
   const failed = (since) =>
     done("2026-12-21", { lastResult: "failed", lastAttemptAt: ago(since) });
@@ -64,7 +64,7 @@ test("a failed run is tried again after an hour", { todo: true }, async () => {
 
 const config = { days: {}, problems: [] };
 
-test("the health line says how the run went", { todo: true }, async () => {
+test("the health line says how the run went", async () => {
   const { assessCleanup, cleanupNeedsAlert } = await load();
   const level = (status, settings = config) =>
     assessCleanup(settings, status, now).level;
@@ -107,7 +107,7 @@ const run = async (fake, extra = {}) => {
   });
 };
 
-test("the day is run once, also when asked again", { todo: true }, async () => {
+test("the day is run once, also when asked again", async () => {
   const { readCleanupStatus } = await daily();
   const fake = fakeDb({ session: [{ id: "s", expiresAt: old }] });
   const first = await run(fake);
@@ -121,7 +121,7 @@ test("the day is run once, also when asked again", { todo: true }, async () => {
   assert.equal(status.run, undefined);
 });
 
-test("a failure is stored and the day stays open", { todo: true }, async () => {
+test("a failure is stored and the day stays open", async () => {
   const { readCleanupStatus } = await daily();
   const fake = fakeDb({ session: [{ id: "s", expiresAt: old }] });
   fake.fail.set("session.deleteMany", new TypeError("secret@example.com"));
@@ -132,7 +132,7 @@ test("a failure is stored and the day stays open", { todo: true }, async () => {
   assert.equal(status.doneDay, undefined);
 });
 
-test("a run that was taken over writes no result", { todo: true }, async () => {
+test("a run that was taken over writes no result", async () => {
   const { readCleanupStatus } = await daily();
   const fake = fakeDb({
     session: [{ id: "a", expiresAt: old }, { id: "b", expiresAt: old }],

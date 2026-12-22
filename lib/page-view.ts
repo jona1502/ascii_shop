@@ -4,14 +4,12 @@ import { randomBytes } from "node:crypto";
 import { getProduct } from "./catalog";
 import { getListedCategories } from "./categories";
 import { prisma } from "./db";
-import { eventCutoff } from "./download-rules";
 import {
   berlinDay,
   hourOf,
   MAX_VIEWS_PER_NETWORK_PER_DAY,
   networkOf,
   productView,
-  retentionCutoff,
   visitorHash,
   type TrackedPath,
 } from "./page-view-rules";
@@ -43,31 +41,16 @@ async function withinDailyCap(
 /**
  * The salt of the day, created on the first view of the day. Concurrent first
  * requests all end up with the same salt: conflicting inserts are ignored and
- * every request reads back the row that won. Whoever created it also removes
- * older salts, expired views and expired download records.
+ * every request reads back the row that won. The daily cleanup removes older
+ * salts, see lib/cleanup.ts.
  */
-async function saltOfDay(day: string, now: Date) {
+async function saltOfDay(day: string) {
   const existing = await prisma.analyticsSalt.findUnique({ where: { day } });
   if (existing) return existing.salt;
-  const { count } = await prisma.analyticsSalt.createMany({
+  await prisma.analyticsSalt.createMany({
     data: [{ day, salt: randomBytes(32).toString("hex") }],
     skipDuplicates: true,
   });
-  if (count) {
-    await prisma.$transaction([
-      prisma.analyticsSalt.deleteMany({ where: { day: { lt: day } } }),
-      prisma.pageView.deleteMany({
-        where: { createdAt: { lt: retentionCutoff(now) } },
-      }),
-      // This is the shop's one daily job, so it runs without any download.
-      prisma.downloadEvent.deleteMany({
-        where: { createdAt: { lt: eventCutoff(now) } },
-      }),
-      prisma.rateLimit.deleteMany({
-        where: { key: { startsWith: LIMIT_PREFIX }, expiresAt: { lte: now } },
-      }),
-    ]);
-  }
   const row = await prisma.analyticsSalt.findUniqueOrThrow({ where: { day } });
   return row.salt;
 }
@@ -97,7 +80,7 @@ export async function recordPageView({
     if (!product) return;
     ({ path, productSlug } = productView(product));
   }
-  const salt = await saltOfDay(berlinDay(now), now);
+  const salt = await saltOfDay(berlinDay(now));
   if (!(await withinDailyCap(salt, ip, userAgent, now))) return;
   const hash = visitorHash(salt, ip, userAgent);
   await prisma.pageView.create({

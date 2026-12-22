@@ -12,4 +12,6 @@ export async function register() {
   }
   const { startBackupMonitor } = await import("@/lib/backup-monitor");
   startBackupMonitor();
+  const { startCleanup } = await import("@/lib/cleanup-monitor");
+  startCleanup();
 }
