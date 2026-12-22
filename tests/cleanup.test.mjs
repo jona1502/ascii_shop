@@ -304,3 +304,47 @@ test("a trace that arrives after the read protects the account", async () => {
   assert.deepEqual(ids(fake, "emailLog"), ["mail-orders", "mail-audited", "mail-mailed"]);
   assert.deepEqual(ids(fake, "verification"), ["token-orders"]);
 });
+
+test("an account confirmed after the read keeps everything", async () => {
+  const fake = fakeDb({
+    user: [account("confirms"), account("plain")],
+    emailLog: [oldMail("confirms"), oldMail("plain")],
+    verification: [token("confirms"), token("plain")],
+  });
+  fake.before.set("$transaction", () => {
+    fake.table("user").find((user) => user.id === "confirms").emailVerified = true;
+  });
+  const result = await run(fake, accounts30);
+  assert.equal(result.deleted.unconfirmedAccounts, 1);
+  assert.deepEqual(ids(fake, "user"), ["confirms"]);
+  assert.deepEqual(ids(fake, "emailLog"), ["mail-confirms"]);
+  assert.deepEqual(ids(fake, "verification"), ["token-confirms"]);
+});
+
+test("the mail of an order stays when its account goes", async () => {
+  const fake = fakeDb({
+    user: [account("u")],
+    emailLog: [oldMail("u"), oldMail("u", { id: "of-order", orderId: "o" })],
+  });
+  await run(fake, accounts30);
+  assert.deepEqual(ids(fake, "user"), []);
+  assert.deepEqual(ids(fake, "emailLog"), ["of-order"]);
+});
+
+test("a ban reason stays without a record of an anonymization", async () => {
+  const fake = fakeDb({
+    auditLog: [
+      {
+        id: "ban",
+        action: "customer.ban",
+        targetType: "user",
+        targetId: "still-banned",
+        createdAt: old,
+        after: { banned: true, banReason: "Chargeback" },
+      },
+    ],
+  });
+  const result = await run(fake, { CLEANUP_BAN_REASON_DAYS: "7" });
+  assert.equal(result.deleted.banReasons, 0);
+  assert.equal(fake.table("auditLog")[0].after.banReason, "Chargeback");
+});

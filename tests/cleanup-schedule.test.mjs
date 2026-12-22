@@ -167,6 +167,77 @@ test("a run that was taken over writes no result", async () => {
   assert.equal(status.lastResult, undefined);
 });
 
+/** Runs `change` before the nth transaction: 1 is the claim, 2 the result. */
+const beforeTransaction = (fake, nth, change) => {
+  let count = 0;
+  fake.before.set("$transaction", () => {
+    if (++count === nth) change();
+  });
+};
+
+test("the status is only written under the database lock", async () => {
+  const fake = fakeDb({ session: [{ id: "s", expiresAt: old }] });
+  fake.before.set("$transaction", () => fake.calls.push({ model: "$transaction" }));
+  await run(fake);
+  const writes = fake.calls.flatMap((call, index) =>
+    call.model === "setting" && call.method === "upsert" ? [index] : [],
+  );
+  // The claim, one heartbeat and the result.
+  assert.equal(writes.length, 3);
+  for (const index of writes) {
+    const start = fake.calls.map((c) => c.model).lastIndexOf("$transaction", index);
+    const [lock, read] = fake.calls.slice(start + 1, index);
+    assert.match(lock.sql ?? "", /pg_advisory_xact_lock/);
+    assert.equal(read.method, "findUnique");
+  }
+});
+
+test("a day claimed or done by another process meanwhile is left alone", async () => {
+  const others = [
+    done("2026-12-22"),
+    done("2026-12-21", {
+      run: { id: "x", startedAt: now.toISOString(), aliveAt: now.toISOString() },
+    }),
+  ];
+  for (const value of others) {
+    const fake = fakeDb({ session: [{ id: "s", expiresAt: old }] });
+    beforeTransaction(fake, 1, () =>
+      fake.table("setting").push({ key: "cleanupStatus", value }),
+    );
+    assert.equal(await run(fake), null);
+    assert.equal(fake.table("session").length, 1);
+    assert.deepEqual(fake.table("setting")[0].value, value);
+  }
+});
+
+test("a claim lost after the last batch writes no result", async () => {
+  const { readCleanupStatus } = await daily();
+  const fake = fakeDb();
+  const other = { id: "other", startedAt: now.toISOString(), aliveAt: now.toISOString() };
+  beforeTransaction(fake, 2, () => {
+    fake.table("setting")[0].value.run = other;
+  });
+  await run(fake);
+  const status = await readCleanupStatus(fake.db);
+  assert.deepEqual(status.run, other);
+  assert.equal(status.lastResult, undefined);
+  assert.equal(status.doneDay, undefined);
+});
+
+test("a run across midnight counts for the day it started", async () => {
+  const { readCleanupStatus } = await daily();
+  const fake = fakeDb();
+  // 23:59 and 00:05 in Berlin.
+  let time = new Date("2026-12-22T22:59:00.000Z");
+  const end = new Date("2026-12-22T23:05:00.000Z");
+  fake.options.databaseNow = time;
+  beforeTransaction(fake, 2, () => (time = end));
+  await run(fake, { clock: () => time });
+  const status = await readCleanupStatus(fake.db);
+  assert.equal(status.doneDay, "2026-12-22");
+  assert.equal(status.lastSuccessAt, end.toISOString());
+});
+
 test("the operator is mailed at most once a day", async () => {
   const { alertMail, alertWindowMs } = await import("../lib/notify-rules.ts");
   assert.equal(alertWindowMs.cleanup, 24 * HOUR);
