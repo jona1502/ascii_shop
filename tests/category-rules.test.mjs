@@ -128,3 +128,21 @@ test("The sitemap follows the category list, including new ones", async () => {
     "/help",
   ]);
 });
+
+test("A slug never collides with a static admin route", { todo: true }, async () => {
+  const { categorySlugError } = await rules();
+  const names = [];
+  for (const dir of ["../app/api/admin/categories/", "../app/admin/categories/"]) {
+    const entries = await readdir(new URL(dir, import.meta.url), {
+      withFileTypes: true,
+    });
+    names.push(
+      ...entries
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith("["))
+        .map((entry) => entry.name),
+    );
+  }
+  assert.ok(names.includes("new") && names.includes("reorder"));
+  for (const name of names)
+    assert.match(categorySlugError(name) ?? "", /reserved/, name);
+});
