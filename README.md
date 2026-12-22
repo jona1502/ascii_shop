@@ -220,6 +220,10 @@ Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `h
 - Icons: `app/icon.svg`, `app/favicon.ico` und `app/apple-icon.png`.
 - Cloudflare kann eine eigene `robots.txt` ausliefern („Managed robots.txt“). Nach dem Deploy prüfen, dass die Datei des Shops ankommt.
 
+## Besucher-IP und Login-Limit
+
+Better Auth begrenzt Anmeldeversuche pro IP-Adresse und liest sie aus `cf-connecting-ip` (`lib/security-rules.ts`). Diesen Header setzt Cloudflare. Damit ihn niemand fälschen kann, darf der Server Port 80 und 443 nur von den [Cloudflare-Adressen](https://www.cloudflare.com/ips/) annehmen. Nginx muss den Header unverändert weitergeben (Standard). Fehlt er, etwa in der lokalen Entwicklung ohne Cloudflare, teilen sich alle Besucher ein Limit.
+
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
