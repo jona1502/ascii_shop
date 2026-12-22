@@ -9,9 +9,13 @@ import { fileURLToPath } from "node:url";
 // Change detection of the pull request checks: a wrong "false" ships something unchecked.
 const script = fileURLToPath(new URL("../.github/scripts/changes.sh", import.meta.url));
 
-// Ignore the developer's git config (signing, hooks, rename detection).
+// Ignore the developer's git config (signing, hooks, rename detection), and drop
+// GIT_DIR and the like: Git sets them in hooks and in "git rebase -x", and the
+// commits below would land in the real repository.
 const env = {
-  ...process.env,
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+  ),
   GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_AUTHOR_NAME: "test",
