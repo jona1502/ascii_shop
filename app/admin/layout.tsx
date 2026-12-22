@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { AdminNav } from "@/components/admin-nav";
 import { requireAdmin } from "@/lib/admin";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { robots: noindex };
 
 /**
  * Guards every page below /admin. Layouts are not re-rendered on client
