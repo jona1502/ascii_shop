@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const todo = { todo: true };
 const origin = new URL("https://shop.example");
 
 const scene = (slug, change = {}) => ({
@@ -28,7 +27,7 @@ const data = async (change) => {
   });
 };
 
-test("A scene on sale is a product with one offer", todo, async () => {
+test("A scene on sale is a product with one offer", async () => {
   assert.deepEqual(await data(), {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -46,7 +45,7 @@ test("A scene on sale is a product with one offer", todo, async () => {
   });
 });
 
-test("Nothing unknown is claimed", todo, async () => {
+test("Nothing unknown is claimed", async () => {
   // Property names only: image paths hold words like "previews".
   const text = JSON.stringify(await data(), (key, value) =>
     typeof value === "string" ? "" : value,
@@ -62,7 +61,7 @@ test("Nothing unknown is claimed", todo, async () => {
     assert.equal(text.includes(word), false, word);
 });
 
-test("A stopped checkout offers nothing as in stock", todo, async () => {
+test("A stopped checkout offers nothing as in stock", async () => {
   const product = await data({ checkoutOpen: false });
   assert.equal(
     product.offers.availability,
@@ -70,7 +69,7 @@ test("A stopped checkout offers nothing as in stock", todo, async () => {
   );
 });
 
-test("A scene that cannot be bought has no product data", todo, async () => {
+test("A scene that cannot be bought has no product data", async () => {
   const soon = scene("aurora", { available: false });
   assert.equal(await data({ primary: soon }), null);
   const empty = scene("aurora", {
@@ -79,7 +78,7 @@ test("A scene that cannot be bought has no product data", todo, async () => {
   assert.equal(await data({ primary: empty }), null);
 });
 
-test("A long description is shortened and an empty one left out", todo, async () => {
+test("A long description is shortened and an empty one left out", async () => {
   const long = scene("aurora", { description: "Slow light.\n\n".repeat(100) });
   const short = (await data({ primary: long })).description;
   assert.ok(short.length <= 500 && short.endsWith("."));
@@ -88,7 +87,7 @@ test("A long description is shortened and an empty one left out", todo, async ()
   assert.equal("description" in none, false);
 });
 
-test("Variants form one group on the canonical address", todo, async () => {
+test("Variants form one group on the canonical address", async () => {
   const primary = scene("cologne", { groupName: "Cologne" });
   const variants = [
     { param: "night", label: "Night", product: primary },
@@ -116,7 +115,7 @@ test("Variants form one group on the canonical address", todo, async () => {
   assert.equal("@context" in group.hasVariant[0], false);
 });
 
-test("Breadcrumbs skip a level without a page", todo, async () => {
+test("Breadcrumbs skip a level without a page", async () => {
   const { breadcrumbData } = await import("../lib/structured-data.ts");
   const trail = breadcrumbData(origin, [
     { name: "Home", path: "/" },
@@ -139,7 +138,7 @@ test("Breadcrumbs skip a level without a page", todo, async () => {
   ]);
 });
 
-test("The home page names the site and the shop, nothing more", todo, async () => {
+test("The home page names the site and the shop, nothing more", async () => {
   const { homeData } = await import("../lib/structured-data.ts");
   const [site, shop] = homeData(origin, ["https://social.example/x"]);
   assert.deepEqual(site, {
@@ -160,7 +159,7 @@ test("The home page names the site and the shop, nothing more", todo, async () =
   });
 });
 
-test("Admin texts cannot leave the script element", todo, async () => {
+test("Admin texts cannot leave the script element", async () => {
   const { jsonLdText } = await import("../lib/structured-data.ts");
   const hostile =
     "</script><script>alert(1)</script><!-- & \u2028\u2029 \"quoted\" \\";
