@@ -20,7 +20,8 @@ export type PaymentChange = Omit<PaymentState, "total"> & {
   status: OrderStatus;
 };
 
-function statusOf(state: PaymentState): OrderStatus {
+/** The status of a paid order with these refunds and disputes. */
+export function paymentStatusOf(state: PaymentState): OrderStatus {
   if (state.disputeState === "open" || state.disputeState === "inquiry")
     return "DISPUTED";
   // A lost dispute ends the access, even if only part of the money is gone.
@@ -35,7 +36,7 @@ function change(
 ): PaymentChange {
   const next = { ...state, ...update };
   return {
-    status: statusOf(next),
+    status: paymentStatusOf(next),
     refundedAmount: next.refundedAmount,
     disputeId: next.disputeId,
     disputeState: next.disputeState,

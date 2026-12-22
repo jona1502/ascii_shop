@@ -12,7 +12,7 @@ const completed = "checkout.session.completed";
 const succeeded = "checkout.session.async_payment_succeeded";
 const failed = "checkout.session.async_payment_failed";
 
-test("an event tells whether the session is paid, pending or failed", todo, async () => {
+test("an event tells whether the session is paid, pending or failed", async () => {
   const { checkoutOutcome } = await load();
   assert.equal(checkoutOutcome(completed, "paid"), "paid");
   assert.equal(checkoutOutcome(completed, "unpaid"), "pending");
@@ -81,7 +81,7 @@ function permutations(list) {
 
 const events = (...kinds) => kinds.map((kind) => [kind]);
 
-test("a delayed payment is delivered once, in any order and repeated", todo, async () => {
+test("a delayed payment is delivered once, in any order and repeated", async () => {
   for (const order of permutations(events("pending", "pending", "paid", "paid"))) {
     const result = await replay(order);
     assert.equal(result.order.status, "PAID", String(order));
@@ -90,7 +90,7 @@ test("a delayed payment is delivered once, in any order and repeated", todo, asy
   }
 });
 
-test("a pending or failed payment never gives access", todo, async () => {
+test("a pending or failed payment never gives access", async () => {
   for (const order of permutations(events("pending", "failed", "pending", "failed"))) {
     const result = await replay(order);
     assert.equal(result.order.status, "PENDING", String(order));
@@ -102,7 +102,7 @@ test("a pending or failed payment never gives access", todo, async () => {
   assert.equal(waiting.delivered, 0);
 });
 
-test("received money wins over a reported failure", todo, async () => {
+test("received money wins over a reported failure", async () => {
   for (const order of permutations(events("pending", "failed", "paid"))) {
     const result = await replay(order);
     assert.equal(result.order.status, "PAID", String(order));
@@ -111,14 +111,14 @@ test("received money wins over a reported failure", todo, async () => {
   }
 });
 
-test("a settled order is not changed by late checkout events", todo, async () => {
+test("a settled order is not changed by late checkout events", async () => {
   const { orderStep } = await load();
   for (const status of ["PAID", "PARTIALLY_REFUNDED", "REFUNDED", "DISPUTED"])
     for (const outcome of ["paid", "pending", "failed"])
       assert.equal(orderStep({ status, paymentFailedAt: null }, outcome), "none");
 });
 
-test("a refund or dispute before the confirmation gives no access", todo, async () => {
+test("a refund or dispute before the confirmation gives no access", async () => {
   const dispute = (lost) => ({ disputeId: "du_1", lost, amount: 900 });
   // Stripe allows refunding a debit that is still being processed.
   for (const refund of [300, 900]) {
@@ -146,7 +146,7 @@ test("a refund or dispute before the confirmation gives no access", todo, async 
   assert.equal(open.delivered, 0);
 });
 
-test("a bank return after delivery ends the access", todo, async () => {
+test("a bank return after delivery ends the access", async () => {
   const result = await replay([
     ["pending"],
     ["paid"],
