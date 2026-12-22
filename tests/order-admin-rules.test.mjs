@@ -13,7 +13,7 @@ const none = {
   mail: null,
 };
 
-test("no parameters mean no filter and page 1", { todo: true }, async () => {
+test("no parameters mean no filter and page 1", async () => {
   const { parseOrderFilter, isFiltered, buildOrderWhere } = await load();
   const { filter, page } = parseOrderFilter({});
   assert.deepEqual(filter, none);
@@ -22,7 +22,7 @@ test("no parameters mean no filter and page 1", { todo: true }, async () => {
   assert.deepEqual(buildOrderWhere(filter), {});
 });
 
-test("valid parameters are read, the first of repeated ones wins", { todo: true }, async () => {
+test("valid parameters are read, the first of repeated ones wins", async () => {
   const { parseOrderFilter, isFiltered } = await load();
   const { filter, page } = parseOrderFilter({
     q: ["  ann@example.com ", "other"],
@@ -45,7 +45,7 @@ test("valid parameters are read, the first of repeated ones wins", { todo: true 
   assert.equal(isFiltered(filter), true);
 });
 
-test("invalid values are ignored, never an error", { todo: true }, async () => {
+test("invalid values are ignored, never an error", async () => {
   const { parseOrderFilter } = await load();
   const { filter, page } = parseOrderFilter({
     q: "a\u0000b",
@@ -60,21 +60,21 @@ test("invalid values are ignored, never an error", { todo: true }, async () => {
   assert.equal(page, 1);
 });
 
-test("a reversed date range is ignored", { todo: true }, async () => {
+test("a reversed date range is ignored", async () => {
   const { parseOrderFilter } = await load();
   const { filter } = parseOrderFilter({ from: "2026-12-02", to: "2026-12-01" });
   assert.equal(filter.from, null);
   assert.equal(filter.to, null);
 });
 
-test("unknown is a country filter of its own", { todo: true }, async () => {
+test("unknown is a country filter of its own", async () => {
   const { parseOrderFilter, buildOrderWhere } = await load();
   const { filter } = parseOrderFilter({ country: "unknown" });
   assert.equal(filter.country, "unknown");
   assert.deepEqual(buildOrderWhere(filter), { AND: [{ country: null }] });
 });
 
-test("search matches the email or an exact id", { todo: true }, async () => {
+test("search matches the email or an exact id", async () => {
   const { buildOrderWhere } = await load();
   assert.deepEqual(buildOrderWhere({ ...none, q: "pi1" }), {
     AND: [
@@ -90,14 +90,14 @@ test("search matches the email or an exact id", { todo: true }, async () => {
   });
 });
 
-test("search wildcards are taken literally in the email", { todo: true }, async () => {
+test("search wildcards are taken literally in the email", async () => {
   const { buildOrderWhere } = await load();
   const [email, id] = buildOrderWhere({ ...none, q: "a_b%c\\d" }).AND[0].OR;
   assert.equal(email.email.contains, "a\\_b\\%c\\\\d");
   assert.equal(id.id, "a_b%c\\d");
 });
 
-test("dates are inclusive Berlin days and either end may be open", { todo: true }, async () => {
+test("dates are inclusive Berlin days and either end may be open", async () => {
   const { buildOrderWhere } = await load();
   const range = (from, to) =>
     buildOrderWhere({ ...none, from, to }).AND[0].createdAt;
@@ -114,7 +114,7 @@ test("dates are inclusive Berlin days and either end may be open", { todo: true 
   });
 });
 
-test("mail not sent means paid without mailedAt and keeps the status filter", { todo: true }, async () => {
+test("mail not sent means paid without mailedAt and keeps the status filter", async () => {
   const { buildOrderWhere } = await load();
   assert.deepEqual(
     buildOrderWhere({ ...none, status: "REFUNDED", mail: "unsent" }),
@@ -122,7 +122,7 @@ test("mail not sent means paid without mailedAt and keeps the status filter", { 
   );
 });
 
-test("page links keep every filter", { todo: true }, async () => {
+test("page links keep every filter", async () => {
   const { orderListHref } = await load();
   assert.equal(orderListHref(none, 1), "/admin/orders");
   assert.equal(
@@ -141,13 +141,13 @@ test("page links keep every filter", { todo: true }, async () => {
   );
 });
 
-test("country codes get a readable name, missing ones are Unknown", { todo: true }, async () => {
+test("country codes get a readable name, missing ones are Unknown", async () => {
   const { countryLabel } = await load();
   assert.equal(countryLabel("DE"), "Germany (DE)");
   assert.equal(countryLabel(null), "Unknown");
 });
 
-test("the Stripe link needs a payment intent and follows the test mode", { todo: true }, async () => {
+test("the Stripe link needs a payment intent and follows the test mode", async () => {
   const { stripePaymentUrl } = await load();
   assert.equal(stripePaymentUrl("cs_test_1", null), null);
   assert.equal(
@@ -160,7 +160,7 @@ test("the Stripe link needs a payment intent and follows the test mode", { todo:
   );
 });
 
-test("order id is read from the admin API path", { todo: true }, async () => {
+test("order id is read from the admin API path", async () => {
   const { orderIdFromPath, isOrderId } = await load();
   assert.equal(orderIdFromPath("/api/admin/orders/abc123/note"), "abc123");
   assert.equal(orderIdFromPath("/api/admin/orders/"), null);
@@ -171,7 +171,7 @@ test("order id is read from the admin API path", { todo: true }, async () => {
   assert.equal(isOrderId("a b"), false);
 });
 
-test("mails and links are only for paid orders", { todo: true }, async () => {
+test("mails and links are only for paid orders", async () => {
   const { paidBlocker, mailBlocker } = await load();
   const email = "a@example.com";
   for (const status of ["PENDING", "REFUNDED", "PARTIALLY_REFUNDED", "DISPUTED"]) {
@@ -182,7 +182,7 @@ test("mails and links are only for paid orders", { todo: true }, async () => {
   assert.equal(mailBlocker({ status: "PAID", email }), null);
 });
 
-test("no mail goes to an anonymized address", { todo: true }, async () => {
+test("no mail goes to an anonymized address", async () => {
   const { mailBlocker } = await load();
   assert.match(
     mailBlocker({ status: "PAID", email: "Deleted-u1@Anonymized.invalid" }),
@@ -190,7 +190,7 @@ test("no mail goes to an anonymized address", { todo: true }, async () => {
   );
 });
 
-test("a note is trimmed, capped at 2000 characters and empty clears it", { todo: true }, async () => {
+test("a note is trimmed, capped at 2000 characters and empty clears it", async () => {
   const { parseNote } = await load();
   assert.deepEqual(parseNote("  call back \r\nlater "), {
     ok: true,
