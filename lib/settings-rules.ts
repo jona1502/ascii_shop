@@ -6,6 +6,8 @@ export type Settings = {
   checkoutEnabled: boolean;
   /** Mail to the operator for every new order. */
   newOrderMail: boolean;
+  /** Electronic withdrawal function (§ 356a BGB): footer link and form. */
+  withdrawalFunction: boolean;
 };
 
 export const MESSAGE_MAX = 280;
@@ -16,12 +18,14 @@ export const defaultSettings: Settings = {
   maintenanceMessage: "",
   checkoutEnabled: true,
   newOrderMail: false,
+  withdrawalFunction: false,
 };
 
 const validators: { [K in keyof Settings]: (value: unknown) => value is Settings[K] } = {
   maintenanceMode: (value): value is boolean => typeof value === "boolean",
   checkoutEnabled: (value): value is boolean => typeof value === "boolean",
   newOrderMail: (value): value is boolean => typeof value === "boolean",
+  withdrawalFunction: (value): value is boolean => typeof value === "boolean",
   maintenanceMessage: (value): value is string =>
     typeof value === "string" && value.length <= MESSAGE_MAX,
 };

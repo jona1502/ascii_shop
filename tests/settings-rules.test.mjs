@@ -10,6 +10,7 @@ test("defaults keep the shop open", async () => {
     maintenanceMessage: "",
     checkoutEnabled: true,
     newOrderMail: false,
+    withdrawalFunction: false,
   });
   assert.equal(checkoutOpen(defaultSettings), true);
 });
@@ -28,6 +29,7 @@ test("parseSettings reads rows and falls back per key", async () => {
     maintenanceMessage: "Back soon",
     checkoutEnabled: true,
     newOrderMail: false,
+    withdrawalFunction: false,
   });
 });
 
