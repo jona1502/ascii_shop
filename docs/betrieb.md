@@ -416,7 +416,7 @@ Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Se
 
 1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung bei Stripe einschalten.
 2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
-3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
+3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen), für Rabattcodes zusätzlich Coupons und Promotion Codes (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
 4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen sechs Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
 5. Im Admin unter Einstellungen den Checkout ausschalten.
 6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
@@ -461,6 +461,32 @@ Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
 Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. Die beiden Ereignisse bleiben abonniert, sonst gehen offene Zahlungen verloren.
 
 Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
+
+## Rabatte
+
+Ab Werk gibt es keine. Beides wird unter `/admin/settings` geschaltet und im Audit-Log festgehalten. Regeln und Grenzen: [Mengenrabatt und Rabattcodes](decisions/2026-12-22-mengenrabatt-und-rabattcodes.md). Vor dem Einschalten die dort genannte rechtliche Prüfung klären.
+
+### Mengenrabatt einschalten
+
+1. Unter „Quantity discount“ mit „Add step“ Stufen anlegen, etwa 3 Szenen und 15 %, dann speichern.
+2. Testen: Szenen in den Warenkorb legen. Er zeigt Summe vor Rabatt, Rabatt, Summe und den Abstand zur nächsten Stufe. Mit Test-Key bis zur Zahlungsseite gehen, dort müssen dieselben Beträge stehen.
+3. Ausschalten: alle Stufen entfernen und speichern.
+
+### Rabattcodes einschalten
+
+1. Reicht der Key nicht aus: Ein eingeschränkter Key (`rk_…`) braucht zusätzlich Leserecht auf Coupons und Promotion Codes. Ohne dieses Recht fehlt nur der Name des Codes an der Bestellung.
+2. Im Stripe-Dashboard einen Gutschein und darin einen Promotion-Code anlegen, für Test- und Livemodus getrennt ([Anleitung](https://docs.stripe.com/payments/checkout/discounts)). Nicht auf einzelne Produkte beschränken.
+3. Im Admin „Discount codes“ ankreuzen und speichern.
+4. Mit Test-Key und `stripe listen` durchspielen, jeweils Bestellmail, Admin und Konto ansehen:
+   - Teilrabatt mit Testkarte: Der Betrag stimmt, der Code steht an der Bestellung.
+   - Code über 100 %: Die Bestellung entsteht ohne Zahlung und wird geliefert.
+   - Code zusammen mit dem Mengenrabatt.
+   - Teil erstatten.
+5. Ausschalten: den Haken entfernen. Bereits offene Zahlungsseiten nehmen den Code noch bis zu 24 Stunden an.
+
+Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do not match the payment.` und Stripe wiederholt das Ereignis.
+
+**Vor einem Rollback** auf ein Image ohne diese Funktion die Codes ausschalten und warten, bis offene Zahlungen abgeschlossen sind. Das alte Image lehnt Bestellungen mit Code ab und liefert Bestellungen über 0 € nicht. Bestellungen mit Mengenrabatt allein verarbeitet es.
 
 ## Verkäufer und Rechtstexte
 

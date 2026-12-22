@@ -8,6 +8,7 @@ import {
   resolveCartEntries,
 } from "@/lib/cart";
 import { consentProblem, consentText } from "@/lib/consent";
+import { priceChangedMessage, quote } from "@/lib/discount-rules";
 import { notifyOperator } from "@/lib/notify";
 import {
   methodAlerts,
@@ -22,7 +23,8 @@ import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 export async function POST(request: Request) {
   if (!isShopOrigin(request))
     return Response.json({ error: "Invalid origin." }, { status: 403 });
-  if (!checkoutOpen(await loadSettings()))
+  const settings = await loadSettings();
+  if (!checkoutOpen(settings))
     return Response.json({ error: checkoutClosedMessage }, { status: 503 });
   const body: unknown = await request.json().catch(() => null);
   const problem = consentProblem(body);
@@ -45,6 +47,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // The same rule as the cart. Never more than the customer was shown: prices
+  // or discount steps may have changed since.
+  const price = quote(
+    items.map(({ plan }) => plan.price),
+    settings.quantityDiscounts,
+  );
+  const shown = (body as { expectedTotal?: unknown }).expectedTotal;
+  if (typeof shown !== "number" || price.total > shown)
+    return Response.json({ error: priceChangedMessage }, { status: 409 });
+
   const shopOrigin = new URL(process.env.BETTER_AUTH_URL ?? request.url).origin;
   const metadata: Record<string, string> = {
     source: checkoutSource,
@@ -52,11 +64,14 @@ export async function POST(request: Request) {
     consent_text: consentText,
   };
   if (account?.user.emailVerified) metadata.user_id = account.user.id;
+  // Without a discount the metadata is what it was before discounts existed.
+  if (price.discount) metadata.discount_percent = String(price.percent);
   for (const [index, { entry, plan }] of items.entries()) {
     metadata[`item_${index}`] = JSON.stringify([
       entry.scene,
       entry.package,
-      plan.price,
+      price.prices[index],
+      ...(price.discount ? [plan.price] : []),
     ]);
   }
   const { methods, ignored } = paymentMethods(process.env);
@@ -75,16 +90,24 @@ export async function POST(request: Request) {
         ? { customer_email: account.user.email }
         : {}),
       metadata,
+      // Stripe does not combine this with `discounts`, so the quantity
+      // discount is part of the line item prices instead.
+      ...(settings.promotionCodes ? { allow_promotion_codes: true } : {}),
       // Marks the charge as ours, so that the webhook can tell its refunds
       // from those of other payments in the Stripe account.
       payment_intent_data: { metadata: { source: checkoutSource } },
-      line_items: items.map(({ product, plan }) => ({
+      line_items: items.map(({ product, plan }, index) => ({
         quantity: 1,
         price_data: {
           currency,
-          unit_amount: plan.price,
+          unit_amount: price.prices[index],
           tax_behavior: "inclusive",
-          product_data: { name: `${product.name} · ${plan.name}` },
+          product_data: {
+            name: `${product.name} · ${plan.name}`,
+            ...(price.prices[index] < plan.price
+              ? { description: `${price.percent}% quantity discount included` }
+              : {}),
+          },
         },
       })),
     });

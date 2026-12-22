@@ -153,6 +153,23 @@ test("the amounts are shown in the stored currency", async () => {
   assert.ok(!text.includes("€"));
 });
 
+test("a discounted order names the discount and the amounts add up", async () => {
+  const { text } = await mail({
+    total: 500,
+    discount: 150,
+    codeDiscount: 100,
+    discountCode: "TIKTOK",
+    discountPercent: 15,
+    items: [
+      item("cologne", "Cologne by Night", 240),
+      item("cologne_day", "Cologne by Day", 260),
+    ],
+  });
+  assert.match(text, /15% quantity discount, code TIKTOK/);
+  assert.match(text, /\$|€1\.50/);
+  assert.match(text, /€5\.00/);
+});
+
 const seller = {
   name: "Example <Studio>",
   address: ["1 Example Street", "00000 Example City"],

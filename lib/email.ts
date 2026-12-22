@@ -137,6 +137,10 @@ export async function sendOrderMail(orderId: string, renewed = false) {
       currency: true,
       total: true,
       refundedAmount: true,
+      discount: true,
+      codeDiscount: true,
+      discountCode: true,
+      discountPercent: true,
       items: {
         select: { scene: true, name: true, price: true },
         orderBy: { id: "asc" },

@@ -81,6 +81,8 @@ export async function createAdmin() {
 export async function setShopSettings(settings: {
   maintenanceMode?: boolean;
   checkoutEnabled?: boolean;
+  quantityDiscounts?: { quantity: number; percent: number }[];
+  promotionCodes?: boolean;
 }) {
   for (const [key, value] of Object.entries(settings))
     await db.setting.upsert({
@@ -91,4 +93,9 @@ export async function setShopSettings(settings: {
 }
 
 export const openShop = () =>
-  setShopSettings({ maintenanceMode: false, checkoutEnabled: true });
+  setShopSettings({
+    maintenanceMode: false,
+    checkoutEnabled: true,
+    quantityDiscounts: [],
+    promotionCodes: false,
+  });

@@ -48,6 +48,8 @@ export function ordersCsv(orders: ReportOrder[]): string {
     [
       "date", "order_id", "payment_intent", "email", "country",
       "net", "tax", "gross", "refunded", "currency", "status",
+      // Added later, at the end so that existing columns keep their place.
+      "discount", "discount_code",
     ],
     counted(orders).map((o) => [
       berlinDate(o.createdAt),
@@ -61,6 +63,8 @@ export function ordersCsv(orders: ReportOrder[]): string {
       eur(o.refundedAmount),
       o.currency.toUpperCase(),
       o.status,
+      eur(o.discount ?? 0),
+      o.discountCode ?? null,
     ]),
   );
 }
@@ -87,7 +91,10 @@ export function ossCsv(rows: OssRow[]): string {
 
 export function itemsCsv(orders: ReportOrder[]): string {
   return toCsv(
-    ["date", "order_id", "scene", "package", "name", "price", "currency", "status"],
+    [
+      "date", "order_id", "scene", "package", "name", "price", "currency",
+      "status", "list_price",
+    ],
     counted(orders).flatMap((o) =>
       o.items.map((item) => [
         berlinDate(o.createdAt),
@@ -98,6 +105,7 @@ export function itemsCsv(orders: ReportOrder[]): string {
         eur(item.price),
         o.currency.toUpperCase(),
         o.status,
+        eur(item.listPrice ?? item.price),
       ]),
     ),
   );
