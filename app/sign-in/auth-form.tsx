@@ -39,6 +39,8 @@ export function AuthForm({
   const request = mode === "request";
   const login = mode === "login";
   const register = mode === "register";
+  // Read out again when the focus returns to a field.
+  const described = failure ? "auth-error" : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -158,6 +160,7 @@ export function AuthForm({
             name="email"
             type="email"
             autoComplete="email"
+            aria-describedby={described}
             required
           />
         </label>
@@ -169,6 +172,7 @@ export function AuthForm({
             className="field"
             name="password"
             type="password"
+            aria-describedby={described}
             autoComplete={login ? "current-password" : "new-password"}
             minLength={login ? undefined : 8}
             maxLength={128}
@@ -177,7 +181,7 @@ export function AuthForm({
         </label>
       )}
       {failure && (
-        <p role="alert" className="text-sm text-danger">
+        <p id="auth-error" role="alert" className="text-sm text-danger">
           {failure}
         </p>
       )}

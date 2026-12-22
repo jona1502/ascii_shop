@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 export function ResendForm() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [rejected, setRejected] = useState(false);
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -14,6 +15,7 @@ export function ResendForm() {
     setPending(true);
     setMessage("");
     setError("");
+    setRejected(false);
     try {
       const response = await fetch("/api/orders/resend-links", {
         method: "POST",
@@ -29,8 +31,10 @@ export function ResendForm() {
         );
       else if (response.status === 429)
         setError("Please wait before trying again.");
-      else if (response.status === 400)
+      else if (response.status === 400) {
+        setRejected(true);
         setError("Check your order number and email address.");
+      }
       else
         setError("Your request could not be processed right now.");
     } catch {
@@ -40,6 +44,11 @@ export function ResendForm() {
     }
   }
 
+  const field = {
+    "aria-invalid": rejected || undefined,
+    "aria-describedby": error ? "resend-error" : undefined,
+  };
+
   return (
     <form onSubmit={submit} className="space-y-4">
       <label className="form-label space-y-1">
@@ -47,6 +56,7 @@ export function ResendForm() {
         <input
           className="field"
           name="orderId"
+          {...field}
           required
           pattern="[a-zA-Z0-9]{20,40}"
           minLength={20}
@@ -58,6 +68,7 @@ export function ResendForm() {
         <input
           className="field"
           name="email"
+          {...field}
           autoComplete="email"
           type="email"
           required
@@ -68,7 +79,7 @@ export function ResendForm() {
         {pending ? "Requesting…" : "Request new links"}
       </button>
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p id="resend-error" role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
