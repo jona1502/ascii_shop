@@ -97,6 +97,52 @@ test.describe("an identical repeat", () => {
   });
 });
 
+/** Lets every read of the settings fail while `run` is busy. */
+async function withoutSettings(run: () => Promise<void>) {
+  await db.$executeRawUnsafe('ALTER TABLE "Setting" RENAME TO "Setting_away"');
+  try {
+    await run();
+  } finally {
+    await db.$executeRawUnsafe('ALTER TABLE "Setting_away" RENAME TO "Setting"');
+  }
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`unreadable settings, javascript ${javaScriptEnabled}`, () => {
+    test.use({ javaScriptEnabled });
+
+    test("the sender learns that nothing was received", async ({ page }) => {
+      await setShopSettings({ withdrawalFunction: true });
+      const email = `withdraw-${unique()}@example.test`;
+      const confirm = await review(page, email, `unknown-${unique()}`);
+      await withoutSettings(async () => {
+        await confirm.click();
+        const alert = page.getByRole("main").getByRole("alert");
+        await expect(alert).toContainText("has not been received");
+        await expect(alert).toContainText("imprint");
+      });
+      expect(await db.withdrawal.count({ where: { email } })).toBe(0);
+    });
+  });
+}
+
+test.describe("switched off after the first step", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("confirming answers 404", async ({ page }) => {
+    await setShopSettings({ withdrawalFunction: true });
+    const email = `withdraw-${unique()}@example.test`;
+    const confirm = await review(page, email, `unknown-${unique()}`);
+    await setShopSettings({ withdrawalFunction: false });
+    const answer = page.waitForResponse(
+      (response) => response.request().method() === "POST",
+    );
+    await confirm.click();
+    expect((await answer).status()).toBe(404);
+    expect(await db.withdrawal.count({ where: { email } })).toBe(0);
+  });
+});
+
 test("the admin sees a declaration and marks it handled", async ({ page }) => {
   const email = `withdraw-${unique()}@example.test`;
   const { id } = await db.withdrawal.create({
