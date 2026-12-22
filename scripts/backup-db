@@ -1,80 +1,151 @@
 #!/usr/bin/env node
-const { execFileSync } = require("node:child_process");
+// Ein Backup: pg_dump | age in den eigenen R2-Bucket. Der Klartext liegt nie
+// auf der Platte. Das Ergebnis steht danach in der Datenbank (Health-Seite).
+const { spawn } = require("node:child_process");
 const { createReadStream } = require("node:fs");
-const { mkdtemp, rm, stat } = require("node:fs/promises");
+const { mkdtemp, open, rm, stat } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join, resolve } = require("node:path");
+const { pipeline } = require("node:stream/promises");
 const { parseArgs } = require("node:util");
 const { loadEnvConfig } = require("@next/env");
 const { PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
+const { PrismaClient } = require("@prisma/client");
+const {
+  backupConfig,
+  backupObjectKey,
+  connectionEnv,
+  isAgeFile,
+  recordAttempt,
+} = require("../lib/backup-rules.ts");
+const { readBackupStatus, writeBackupStatus } = require("../lib/backup-status.ts");
 
-async function main() {
-  const { values } = parseArgs({ options: { help: { type: "boolean" } } });
-  if (values.help) {
-    console.log("Aufruf: scripts/backup-db");
-    console.log("Benötigt pg_dump, DATABASE_URL und Zugang zum privaten R2-Bucket.");
-    return;
-  }
+const TIMEOUT_MS = 30 * 60 * 1000;
 
-  loadEnvConfig(resolve(__dirname, ".."));
-  const { DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE, R2_BUCKET_PUBLIC } = process.env;
-  if (!DATABASE_URL || !R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_PRIVATE) {
-    throw new Error("DATABASE_URL sowie R2-Konto, Zugangsdaten und privater Bucket müssen gesetzt sein.");
-  }
-  if (R2_BUCKET_PRIVATE === R2_BUCKET_PUBLIC) throw new Error("Backups benötigen einen privaten Bucket.");
+/** Fehlertext, der gespeichert und gemeldet werden darf. */
+class BackupError extends Error {}
 
-  const dbUrl = new URL(DATABASE_URL);
-  if (!["postgresql:", "postgres:"].includes(dbUrl.protocol)) {
-    throw new Error("DATABASE_URL muss eine PostgreSQL-Verbindungs-URL sein.");
+function exitCode(child) {
+  return new Promise((done, failed) => {
+    child.once("error", failed);
+    child.once("close", done);
+  });
+}
+
+async function dumpEncrypted(recipient, path) {
+  const env = { ...process.env, ...connectionEnv(process.env.DATABASE_URL) };
+  const dump = spawn(
+    "pg_dump",
+    ["--no-password", "--format=custom", "--no-owner", "--no-privileges", "--lock-wait-timeout=60000"],
+    { env, stdio: ["ignore", "pipe", "inherit"], timeout: TIMEOUT_MS },
+  );
+  const age = spawn("age", ["--encrypt", "--recipient", recipient, "--output", path], {
+    stdio: ["pipe", "inherit", "inherit"],
+    timeout: TIMEOUT_MS,
+  });
+  const [dumped, encrypted, piped] = await Promise.allSettled([
+    exitCode(dump),
+    exitCode(age),
+    pipeline(dump.stdout, age.stdin),
+  ]);
+  if (encrypted.status === "rejected" || encrypted.value !== 0) throw new BackupError("age failed");
+  if (dumped.status === "rejected" || dumped.value !== 0) throw new BackupError("pg_dump failed");
+  if (piped.status === "rejected") throw new BackupError("Encryption failed");
+}
+
+async function assertEncrypted(path) {
+  const file = await open(path);
+  try {
+    const { buffer } = await file.read(Buffer.alloc(32), 0, 32, 0);
+    if (!isAgeFile(buffer)) throw new BackupError("Refused to upload an unencrypted file");
+  } finally {
+    await file.close();
   }
-  const schema = dbUrl.searchParams.get("schema");
-  const connectionEnv = {
-    PGHOST: dbUrl.searchParams.get("host") || dbUrl.hostname.replace(/^\[|\]$/g, ""),
-    PGPORT: dbUrl.port || "5432",
-    PGDATABASE: decodeURIComponent(dbUrl.pathname.slice(1)),
-    PGUSER: decodeURIComponent(dbUrl.username),
-    PGPASSWORD: decodeURIComponent(dbUrl.password),
-  };
-  for (const [parameter, variable] of Object.entries({
-    sslmode: "PGSSLMODE", sslrootcert: "PGSSLROOTCERT", sslcert: "PGSSLCERT", sslkey: "PGSSLKEY",
-  })) {
-    const value = dbUrl.searchParams.get(parameter);
-    if (value) connectionEnv[variable] = value;
-  }
-  const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-backup-"));
-  const path = join(tempDir, "shop.dump");
+}
+
+async function upload(config, path) {
   const client = new S3Client({
     region: "auto",
-    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
+    endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     requestChecksumCalculation: "WHEN_REQUIRED",
   });
-
+  const key = backupObjectKey(new Date());
+  const size = (await stat(path)).size;
   try {
-    execFileSync("pg_dump", [
-      "--no-password", "--format=custom", "--no-owner", "--no-privileges",
-      ...(schema ? ["--schema", schema] : []),
-      "--file", path,
-    ], {
-      env: { ...process.env, ...connectionEnv },
-      stdio: "inherit",
-    });
-    const key = `backups/ascii-shop-${new Date().toISOString().replaceAll(":", "-")}.dump`;
-    await client.send(new PutObjectCommand({
-      Bucket: R2_BUCKET_PRIVATE,
-      Key: key,
-      Body: createReadStream(path),
-      ContentLength: (await stat(path)).size,
-      ContentType: "application/octet-stream",
-    }));
-    console.log(`Backup hochgeladen: ${R2_BUCKET_PRIVATE}/${key}`);
+    await client.send(
+      new PutObjectCommand({
+        Bucket: config.bucket,
+        Key: key,
+        Body: createReadStream(path),
+        ContentLength: size,
+        ContentType: "application/octet-stream",
+      }),
+      { abortSignal: AbortSignal.timeout(TIMEOUT_MS) },
+    );
+  } catch (error) {
+    throw new BackupError(`Upload failed (${error.name})`);
   } finally {
     client.destroy();
+  }
+  console.log(`[backup] Backup hochgeladen: ${config.bucket}/${key} (${size} Bytes)`);
+}
+
+async function run(config) {
+  const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-backup-"));
+  try {
+    const path = join(tempDir, "shop.dump.age");
+    await dumpEncrypted(config.recipient, path);
+    await assertEncrypted(path);
+    await upload(config, path);
+  } finally {
     await rm(tempDir, { recursive: true, force: true });
   }
 }
 
+async function main() {
+  const { values } = parseArgs({ options: { help: { type: "boolean" } } });
+  if (values.help) {
+    console.log("Aufruf: node scripts/backup-db");
+    console.log("Benötigt pg_dump, age, DATABASE_URL, R2_ACCOUNT_ID und die BACKUP_-Variablen (README).");
+    return;
+  }
+  loadEnvConfig(resolve(__dirname, ".."));
+  const config = backupConfig(process.env);
+  if (config.state !== "ready") {
+    throw new Error(
+      config.state === "off"
+        ? "Backups sind nicht eingerichtet (keine BACKUP_-Variablen gesetzt)."
+        : `Backup-Einrichtung unvollständig: ${config.problem}`,
+    );
+  }
+
+  let outcome = { ok: true };
+  try {
+    await run(config);
+  } catch (error) {
+    // Nur eigene Texte: Meldungen von Anbietern können Zugangsdaten enthalten.
+    outcome = {
+      ok: false,
+      error: error instanceof BackupError ? error.message : `Backup failed (${error.name})`,
+    };
+    console.error(`[backup] ${outcome.error}`);
+    process.exitCode = 1;
+  }
+
+  const db = new PrismaClient();
+  try {
+    const previous = await readBackupStatus(db);
+    await writeBackupStatus(db, recordAttempt(previous, new Date(), outcome));
+  } catch (error) {
+    console.error(`[backup] Status konnte nicht gespeichert werden (${error.name}).`);
+    process.exitCode = 1;
+  } finally {
+    await db.$disconnect();
+  }
+}
+
 main().catch((error) => {
-  console.error(error.message);
+  console.error(`[backup] ${error.message}`);
   process.exitCode = 1;
 });

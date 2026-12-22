@@ -66,12 +66,12 @@ Mögliche Erweiterungen, später zu entscheiden:
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
 | Auslieferung | Eigene Download-Route, Weiterleitung auf kurzlebige R2-Adressen | Dateien sind nicht öffentlich abrufbar, Zugriff lässt sich sofort beenden |
 | Hosting | Eigener Server bei Hetzner, Docker-Container | Volle Kontrolle, feste niedrige Kosten |
-| Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` baut ein neues Image, der Server zieht es |
+| Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` außer reinen Doku-Änderungen baut ein neues Image, der Server zieht es |
 | DNS und Proxy | Cloudflare | DNS, TLS und Schutz vor dem Server, passt zu R2 |
 
 Stripe ist kein Merchant of Record. Beim Verkauf digitaler Güter an Privatkunden in der EU gilt die Umsatzsteuer des Kundenlandes. Stripe Tax berechnet sie und weist sie aus, abführen muss sie der Shop-Betreiber selbst, in der Regel über das OSS-Verfahren beim Bundeszentralamt für Steuern. Bei Kleinunternehmerregelung und unter 10.000 € EU-Auslandsumsatz pro Jahr gelten Ausnahmen. Das vor dem Launch mit einem Steuerberater klären.
 
-Die Datenbank braucht regelmäßige Backups außerhalb des Servers, zum Beispiel ein täglicher `pg_dump` nach R2.
+Die Datenbank wird täglich verschlüsselt nach R2 gesichert, siehe „Betrieb“.
 
 ## Seiten und Navigation
 
@@ -330,6 +330,19 @@ Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (P
 
 Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
 
+## CI, Deploy und Updates
+
+Pull Requests (`.github/workflows/ci.yml`):
+
+- Immer laufen Lint, Typecheck und Tests.
+- Das Docker-Image wird nur gebaut, wenn sich etwas geändert hat, das es formt: `Dockerfile`, `.dockerignore`, `package.json`, `package-lock.json`, `next.config.ts`, `prisma.config.ts`, `prisma/`, `scripts/`, die ins Image kopierten Dateien aus `lib/` und die Workflows selbst. Die Liste steht in `.github/scripts/changes.sh`. Eine neue `COPY`-Zeile im `Dockerfile` für `scripts/` oder `lib/` gehört dort dazu, ein Test prüft das.
+- Bei anderen Code-Änderungen läuft statt des Images nur `npm run build`. Reine Dokumentation braucht beides nicht.
+- Ein neuer Push bricht den noch laufenden Lauf desselben Pull Requests ab.
+
+Deploy (`.github/workflows/deploy.yml`): Ein Push auf `main` prüft, baut das Image und spielt es auf den Server. Ändert ein Push nur `*.md` im Wurzelverzeichnis oder Dateien unter `docs/`, läuft kein Deploy. Zu solchen Commits gibt es kein Image, für den Rollback also den SHA eines Commits wählen, dessen Deploy gelaufen ist.
+
+Abhängigkeiten: Dependabot (`.github/dependabot.yml`) öffnet einmal im Monat Pull Requests für npm, GitHub Actions und das Node-Image, Minor und Patch gebündelt, Major einzeln. Sicherheitsupdates werden in den Repository-Einstellungen unter "Code security" eingeschaltet. Das Postgres-Image in den Compose-Dateien ist ausgenommen, weil ein neues Major die vorhandenen Daten nicht lesen kann. Actions sind auf Commit-Hashes festgelegt, die Version steht als Kommentar dahinter.
+
 ## Shop-Einstellungen: Fail-open
 
 Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lesen fehl, gelten die Standardwerte: Shop offen, Checkout an. Der Fehler wird nur ins Log geschrieben (`[settings] read failed, using defaults`), die Besucher sehen nichts. Ein gesetzter Wartungsmodus oder Checkout-Stopp greift bei einem Datenbankausfall daher nicht. Die Health-Seite zeigt, ob der letzte Ladevorgang auf die Standardwerte zurückgefallen ist.
@@ -349,6 +362,85 @@ Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `h
 ## Besucher-IP und Login-Limit
 
 Better Auth begrenzt Anmeldeversuche pro IP-Adresse und liest sie aus `cf-connecting-ip` (`lib/security-rules.ts`). Diesen Header setzt Cloudflare. Damit ihn niemand fälschen kann, darf der Server Port 80 und 443 nur von den [Cloudflare-Adressen](https://www.cloudflare.com/ips/) annehmen. Nginx muss den Header unverändert weitergeben (Standard). Fehlt er, etwa in der lokalen Entwicklung ohne Cloudflare, teilen sich alle Besucher ein Limit.
+
+## Betrieb: Backups, Wiederherstellung, Überwachung
+
+### Backups
+
+Der Dienst `backup` in `deploy/docker-compose.yml` nutzt das Shop-Image und startet jede Nacht um 02:00 UTC `scripts/backup-db`: `pg_dump` im Custom-Format, direkt durch `age` verschlüsselt, Upload nach `backups/ascii-shop-<Zeit>.dump.age` in einen eigenen Bucket. Der Server kennt nur den öffentlichen Schlüssel und kann seine Backups nicht lesen. Unverschlüsselt wird nichts hochgeladen, und die Buckets der Kundendateien lehnt das Skript ab.
+
+Ohne die `BACKUP_`-Variablen sind Backups aus, der Dienst wartet nur und die Health-Seite meldet „Not configured“. Ist seit dem letzten Termin kein Backup gelungen, etwa direkt nach der Einrichtung, läuft es beim Start des Dienstes sofort. Ein Deploy beendet ein gerade laufendes Backup, der neue Container holt es nach.
+
+Einrichtung, einmalig:
+
+1. Auf dem eigenen Rechner, nicht auf dem Server, das Schlüsselpaar erzeugen: `age-keygen -o ascii-shop-backup.key`, ohne lokales `age` mit `docker run --rm ghcr.io/jona1502/ascii_shop:latest age-keygen > ascii-shop-backup.key`. Die Datei an zwei sicheren Orten aufbewahren, zum Beispiel im Passwortmanager. Ohne sie ist kein Backup lesbar. Der öffentliche Schlüssel steht in der Zeile `# public key:`, er beginnt mit `age1` und ist bei neueren `age`-Versionen rund 2000 Zeichen lang (er bleibt in einer Zeile).
+2. In Cloudflare R2 einen neuen privaten Bucket anlegen, zum Beispiel `asciishop-backups`, ohne öffentliche Domain.
+3. Einen eigenen R2-API-Token mit „Object Read & Write“ nur für diesen Bucket erstellen.
+4. Im Bucket unter Settings eine Object-Lifecycle-Regel anlegen: Präfix `backups/`, Löschen nach 30 Tagen. Das Skript selbst löscht nie.
+5. Empfohlen, ebenfalls unter Settings: eine Bucket-Lock-Regel mit Präfix `backups/` und 14 Tagen. Der Schlüssel darf auch löschen, die Sperre verhindert, dass ein übernommener Server die Backups vernichtet.
+6. Die Variablen in die `.env` auf dem Server eintragen und `docker compose up -d` ausführen.
+
+```
+BACKUP_AGE_RECIPIENT=age1...
+BACKUP_R2_BUCKET=asciishop-backups
+BACKUP_R2_ACCESS_KEY_ID=
+BACKUP_R2_SECRET_ACCESS_KEY=
+```
+
+`R2_ACCOUNT_ID` wird mitbenutzt. Danach mit `docker compose logs backup` und `/admin/settings/health` prüfen. Ein Backup von Hand, zum Beispiel vor einer riskanten Migration, denn jeder Push auf `main` wendet Migrationen beim Start an:
+
+```
+docker compose run --rm --no-deps backup node scripts/backup-db
+```
+
+Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.env` gehört in den Passwortmanager.
+
+### Wiederherstellung
+
+`scripts/restore-db` spielt eine Datei in eine leere Datenbank ein, liest nur `RESTORE_DATABASE_URL` und bricht ab, sobald die Zieldatenbank Objekte enthält. Die laufende Datenbank kann so nicht überschrieben werden.
+
+Neuer Server: `docker-compose.yml` und `.env` in das Verzeichnis legen, die Backup-Datei im R2-Dashboard herunterladen und mit dem privaten Schlüssel als `restore/backup.dump.age` und `restore/backup.key` daneben legen. Nur die Datenbank starten, weil `web` beim Start Tabellen anlegt:
+
+```
+docker compose up -d --wait db
+docker compose run --rm --no-deps --user root -v "$PWD/restore:/restore:ro" backup \
+  sh -c 'RESTORE_DATABASE_URL="$DATABASE_URL" node scripts/restore-db --file /restore/backup.dump.age --identity /restore/backup.key'
+docker compose up -d --wait
+rm -r restore
+```
+
+Probelauf auf dem eigenen Rechner, ohne den Server zu berühren, mit beiden Dateien im aktuellen Verzeichnis (empfohlen nach der Einrichtung und danach alle paar Monate):
+
+```
+docker run -d --name restore-test -e POSTGRES_PASSWORD=test postgres:17-alpine
+docker exec restore-test sh -c 'until pg_isready -h 127.0.0.1 -q; do sleep 1; done'
+docker run --rm --network container:restore-test --user root -v "$PWD:/restore:ro" \
+  -e RESTORE_DATABASE_URL=postgresql://postgres:test@127.0.0.1:5432/postgres \
+  ghcr.io/jona1502/ascii_shop:latest \
+  node scripts/restore-db --file /restore/backup.dump.age --identity /restore/backup.key
+docker rm -f -v restore-test
+```
+
+Am Ende gibt das Skript die Zeilenzahl je Tabelle aus.
+
+### Überwachung
+
+`/api/health` fragt die Datenbank ab und antwortet nur mit `{"ok":true}` (200) oder `{"ok":false}` (503). Darauf prüft der Docker-Healthcheck. Nach drei Fehlschlägen, also rund 90 Sekunden, gilt `web` als `unhealthy`. Docker startet deshalb nichts neu, kürzere Ausfälle der Datenbank ändern den Status nicht.
+
+Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` alle paar Minuten abruft und bei allem außer Status 200 eine Mail schickt. Er ist nötig, weil der Shop einen Ausfall von Server, Datenbank oder Resend nicht selbst per Mail melden kann.
+
+Mails an den Betreiber gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalten nur IDs:
+
+| Anlass | Höchstens |
+|---|---|
+| Stripe-Webhook nicht verarbeitet | eine pro Stunde |
+| Bestellmail nicht versendet | eine pro Stunde |
+| Backup fehlgeschlagen, älter als 48 Stunden oder unvollständig eingerichtet | eine pro Tag |
+| Neue Bestellung (unter Admin > Settings, ab Werk aus) | eine pro Bestellung |
+
+Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird frühestens nach fünf Minuten beim nächsten Anlass erneut gesendet, der Fehler steht im Log (`[notify]`). Ist Resend kaputt oder die Datenbank weg, kommt keine Mail. Dafür sind der Uptime-Dienst, das Resend-Dashboard und der Filter „Mail not sent“ in den Bestellungen da.
+
+Die Container-Logs sind auf 5 Dateien zu 10 MB je Dienst begrenzt. Den Stand des laufenden Images zeigt die Health-Seite als Commit (`GIT_SHA`, setzt die Deploy-Action).
 
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
@@ -381,6 +473,11 @@ EMAIL_FROM=
 SUPPORT_EMAIL=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
+OPERATOR_EMAIL=
+BACKUP_AGE_RECIPIENT=
+BACKUP_R2_BUCKET=
+BACKUP_R2_ACCESS_KEY_ID=
+BACKUP_R2_SECRET_ACCESS_KEY=
 ```
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
