@@ -3,6 +3,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
 import { getProductsAnyStatus } from "./catalog";
 import { isValidFileKey } from "./catalog-import";
+import { storageUrlSeconds } from "./download-rules";
 import { canDownload, downloadableWhere } from "./order-status";
 import type { SignedLink } from "./types";
 
@@ -11,10 +12,8 @@ const lifetime = 7 * 24 * 60 * 60;
 const retryWindow = 24 * 60 * 60 * 1000;
 let client: S3Client | undefined;
 
-async function signFiles(
-  files: { file: string; expiresAt: Date }[],
-): Promise<SignedLink[]> {
-  if (!files.length) return [];
+/** The private bucket, or an error if it is not configured. */
+function storage() {
   const {
     R2_ACCOUNT_ID,
     R2_ACCESS_KEY_ID,
@@ -32,7 +31,7 @@ async function signFiles(
     throw new Error("A separate private R2 bucket must be configured.");
   }
 
-  const s3 = (client ??= new S3Client({
+  client ??= new S3Client({
     region: "auto",
     endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     credentials: {
@@ -40,7 +39,32 @@ async function signFiles(
       secretAccessKey: R2_SECRET_ACCESS_KEY,
     },
     requestChecksumCalculation: "WHEN_REQUIRED",
-  }));
+  });
+  return { s3: client, bucket: R2_BUCKET_PRIVATE };
+}
+
+function fileCommand(bucket: string, file: string) {
+  const filename = file.split("/").at(-1);
+  return new GetObjectCommand({
+    Bucket: bucket,
+    Key: file,
+    ResponseContentDisposition: `attachment; filename="${filename}"`,
+  });
+}
+
+/** The short-lived storage address the download route redirects to. */
+export async function presignDownload(file: string) {
+  const { s3, bucket } = storage();
+  return getSignedUrl(s3, fileCommand(bucket, file), {
+    expiresIn: storageUrlSeconds,
+  });
+}
+
+async function signFiles(
+  files: { file: string; expiresAt: Date }[],
+): Promise<SignedLink[]> {
+  if (!files.length) return [];
+  const { s3, bucket } = storage();
   const distinct = new Map<string, { file: string; expiresAt: Date }>();
   for (const entry of files) {
     const current = distinct.get(entry.file);
@@ -49,13 +73,7 @@ async function signFiles(
   }
   return Promise.all(
     Array.from(distinct.values(), async (entry) => {
-      const filename = entry.file.split("/").at(-1);
-      const command = new GetObjectCommand({
-        Bucket: R2_BUCKET_PRIVATE,
-        Key: entry.file,
-        ResponseContentDisposition: `attachment; filename="${filename}"`,
-      });
-      const url = await getSignedUrl(s3, command, {
+      const url = await getSignedUrl(s3, fileCommand(bucket, entry.file), {
         signingDate: new Date(entry.expiresAt.getTime() - lifetime * 1000),
         expiresIn: lifetime,
       });
