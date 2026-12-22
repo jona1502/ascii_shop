@@ -76,6 +76,9 @@ export default async function AdminHealthPage() {
         <Row label="Payments" status={payments.status}>
           {payments.detail}
         </Row>
+        <Row label="Payment methods" status={health.methods.status}>
+          {health.methods.detail}
+        </Row>
         <CheckRow label="Stripe" result={health.stripe} />
         <CheckRow label="Storage (R2)" result={health.r2} />
         <CheckRow label="Email (Resend)" result={health.resend} />

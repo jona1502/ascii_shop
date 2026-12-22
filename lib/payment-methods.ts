@@ -49,3 +49,39 @@ export function notOffered(
 ) {
   return offered ? methods.filter((method) => !offered.includes(method)) : [];
 }
+
+/** Longer than any method here takes, bank debits included. */
+const stuckAfterMs = 21 * 24 * 60 * 60 * 1000;
+
+/**
+ * Line of the admin health page. A payment that stays pending usually means
+ * that the webhook does not receive the async_payment events.
+ */
+export function paymentMethodStatus(
+  env: Env,
+  pending: { count: number; oldest: Date | null },
+  now = new Date(),
+) {
+  const { methods, ignored } = paymentMethods(env);
+  const stuck =
+    pending.oldest !== null &&
+    now.getTime() - pending.oldest.getTime() > stuckAfterMs;
+  const parts = [methods.join(", ")];
+  if (ignored.length)
+    parts.push(
+      `Unknown in STRIPE_PAYMENT_METHODS and ignored: ${ignored.join(", ")}`,
+    );
+  if (methods.length > 1)
+    parts.push("The webhook needs both checkout.session.async_payment events");
+  if (pending.count)
+    parts.push(
+      `${pending.count} ${pending.count === 1 ? "payment" : "payments"} pending` +
+        (stuck
+          ? ", the oldest for over 21 days: check the webhook events in Stripe"
+          : ""),
+    );
+  return {
+    status: ignored.length || stuck ? ("error" as const) : ("ok" as const),
+    detail: parts.join(" · "),
+  };
+}

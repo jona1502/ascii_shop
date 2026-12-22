@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 
 // Which payment methods a checkout offers, from STRIPE_PAYMENT_METHODS.
 const load = () => import("../lib/payment-methods.ts");
-const todo = { todo: true };
 
 const env = (value) => ({ STRIPE_PAYMENT_METHODS: value });
 
@@ -47,7 +46,7 @@ test("a method Stripe does not offer for a session is noticed", async () => {
   assert.deepEqual(notOffered(["card", "paypal"], undefined), []);
 });
 
-test("the health line names the methods and unknown entries", todo, async () => {
+test("the health line names the methods and unknown entries", async () => {
   const { paymentMethodStatus } = await load();
   const none = { count: 0, oldest: null };
   const now = new Date("2027-01-31T12:00:00Z");
@@ -66,7 +65,7 @@ test("the health line names the methods and unknown entries", todo, async () => 
   assert.match(typo.detail, /paypall/);
 });
 
-test("the health line warns about a payment that stays pending", todo, async () => {
+test("the health line warns about a payment that stays pending", async () => {
   const { paymentMethodStatus } = await load();
   const now = new Date("2027-01-31T12:00:00Z");
   const days = (count) => new Date(now.getTime() - count * 24 * 60 * 60 * 1000);
