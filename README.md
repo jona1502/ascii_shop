@@ -118,7 +118,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
-- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls), `OrderItem` (Szene, Paket, Preis)
+- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
@@ -168,11 +168,19 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
 2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
-3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
+3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten). Der Wortlaut steht an einer Stelle (`lib/consent.ts`) und wird mit der Bestellung gespeichert. Eine Warenkorbseite, die noch einen älteren Wortlaut zeigt, muss vor dem Kauf neu geladen werden.
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
 5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
 6. Die Links laufen nach 7 Tagen ab. Mit Bestellnummer und E-Mail-Adresse oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
+
+## Bestellmail
+
+Die Mail belegt für sich, was gekauft wurde: Bestellnummer, Bestelldatum, je Szene Name, Preis und Dateien, Summe in der gespeicherten Währung sowie Zeitpunkt und Wortlaut der Zustimmung. Sie enthält nur, was an der Bestellung gespeichert ist, nie den heutigen Katalog. So bleibt der Inhalt beim erneuten Versuch mit demselben Idempotency-Key gleich, auch wenn inzwischen eine Szene geändert wurde. Erstattungen nennen nur die späteren Mails mit neuen Links.
+
+Fehlt ein Wert bei alten Bestellungen, fällt er weg: Ohne gespeicherten Namen steht die Kennung der Szene da, ohne gespeicherten Wortlaut ein allgemeiner Satz zur Zustimmung.
+
+Noch nicht enthalten: Angaben zum Verkäufer (#34), Steuerzeile (#35), AGB und Widerrufsbelehrung (mit Anwalt klären).
 
 ## Downloads
 

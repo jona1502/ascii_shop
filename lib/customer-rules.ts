@@ -161,6 +161,7 @@ export type CustomerExportInput = {
     paymentIntentId: string | null;
     note: string | null;
     consentAt: Date;
+    consentText: string | null;
     createdAt: Date;
     items: {
       scene: string;
@@ -227,6 +228,7 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       paymentIntentId: order.paymentIntentId,
       note: order.note,
       consentAt: iso(order.consentAt),
+      consentText: order.consentText,
       createdAt: iso(order.createdAt),
       items: order.items.map((item) => ({
         scene: item.scene,
