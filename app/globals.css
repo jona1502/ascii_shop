@@ -6,6 +6,8 @@
   --color-surface: #f7f7f7;
   --color-line: #e5e5e5;
   --color-line-strong: #d4d4d4;
+  /* Outline of a form field, 3:1 on canvas and surface. */
+  --color-line-control: #8f8f8f;
   --color-ink: #111;
   --color-ink-mute: #6b6b6b;
   --color-ink-faint: #a3a3a3;
@@ -89,7 +91,7 @@
     @apply bg-surface text-ink-faint;
   }
   .field {
-    @apply block w-full h-11 rounded-sm border border-line-strong bg-canvas px-3 text-md font-normal;
+    @apply block w-full h-11 rounded-sm border border-line-control bg-canvas px-3 text-md font-normal;
   }
   .field:focus {
     outline: 3px solid var(--color-line);

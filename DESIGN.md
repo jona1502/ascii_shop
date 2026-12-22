@@ -8,6 +8,7 @@ colors:
   surface: "#f7f7f7"
   line: "#e5e5e5"
   line-strong: "#d4d4d4"
+  line-control: "#8f8f8f"
   ink: "#111111"
   ink-mute: "#6b6b6b"
   ink-faint: "#a3a3a3"
@@ -59,7 +60,8 @@ Ein ruhiger, weißer Shop, der sich zurücknimmt. Die animierten Wallpaper sind 
 | `canvas` | `#ffffff` | Seitenhintergrund |
 | `surface` | `#f7f7f7` | Hinterlegte Bereiche, Hover von Karten, Footer |
 | `line` | `#e5e5e5` | Rahmen und Trennlinien |
-| `line-strong` | `#d4d4d4` | Rahmen beim Hover, Eingabefelder |
+| `line-strong` | `#d4d4d4` | Rahmen beim Hover, Sekundärknöpfe |
+| `line-control` | `#8f8f8f` | Rahmen von Eingabefeldern (3:1) |
 | `ink` | `#111111` | Text, Überschriften, Preise |
 | `ink-mute` | `#6b6b6b` | Nebentext, inaktive Navigation |
 | `ink-faint` | `#a3a3a3` | Platzhalter, Hintergrundzeichen in der Hero |
@@ -135,7 +137,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 
 - Formular zentriert, maximal 400px breit.
 - Label über dem Feld, 14px, Gewicht 500.
-- Eingabefeld: Höhe 44px, Rahmen `line-strong`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
+- Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
 - Fehler unter dem Feld in `danger`, 14px.
 - Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Delete account“ als Text-Button in `danger`.
 
@@ -172,7 +174,7 @@ Die einzige Stelle, an der ASCII groß auftritt.
 
 ## Barrierefreiheit
 
-- `ink` und `ink-mute` auf Weiß liegen über WCAG AA. `ink-faint` nie für lesbaren Text.
+- `ink` und `ink-mute` liegen auf `canvas` und `surface` über 4,5:1 (`ink-mute`: 5,33:1 und 4,98:1). `ink-faint` (2,52:1) nie für lesbaren Text, nur für deaktivierte Elemente und Dekoration. Der Rahmen eines Eingabefelds braucht 3:1, dafür gibt es `line-control`.
 - Fokus immer sichtbar.
 - Videos immer `muted`, `playsinline`, mit `poster`.
 
