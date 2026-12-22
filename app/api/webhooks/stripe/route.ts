@@ -1,11 +1,12 @@
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { deliverOrderMail } from "@/lib/order-delivery";
 import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
 import { hasDownloads } from "@/lib/order-status";
-import { checkoutSource, currency, getStripe } from "@/lib/stripe";
+import { checkoutSource, currency } from "@/lib/stripe";
+import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
@@ -133,6 +134,23 @@ function isHandled(event: Stripe.Event) {
   );
 }
 
+/** Keeps an event that was not applied visible on the health page. */
+async function recordRefused(event: Stripe.Event) {
+  const refusedLivemode = event.livemode;
+  try {
+    await prisma.stripeEvent.upsert({
+      where: { id: event.id },
+      create: { id: event.id, type: event.type, refusedLivemode },
+      update: { refusedLivemode },
+    });
+  } catch (error) {
+    console.error("Refused Stripe event could not be recorded", {
+      stripeEventId: event.id,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+}
+
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -146,12 +164,33 @@ export async function POST(request: Request) {
   const payload = await request.text();
   let event: Stripe.Event;
   try {
-    event = getStripe().webhooks.constructEvent(payload, signature, secret);
+    // Needs no API key, so that events are also checked while the key is
+    // refused.
+    event = Stripe.webhooks.constructEvent(payload, signature, secret);
   } catch {
+    console.error(
+      "Stripe webhook rejected: the signature does not match STRIPE_WEBHOOK_SECRET.",
+    );
     return new Response("Invalid Stripe signature.", { status: 400 });
   }
-  if (event.livemode || !isHandled(event))
-    return new Response(null, { status: 204 });
+  if (!isHandled(event)) return new Response(null, { status: 204 });
+  const action = webhookAction(process.env, event.livemode);
+  if (action !== "process") {
+    console.error("Stripe event was not applied", {
+      stripeEventId: event.id,
+      type: event.type,
+      livemode: event.livemode,
+      action,
+      problems: shopStripe(process.env).problems,
+    });
+    await recordRefused(event);
+    // A 2xx ends the retries, so it is only given when no money moved.
+    return action === "ignore"
+      ? new Response(null, { status: 204 })
+      : new Response("The shop does not accept events of this mode.", {
+          status: 503,
+        });
+  }
   try {
     const known = await prisma.stripeEvent.findUnique({
       where: { id: event.id },
