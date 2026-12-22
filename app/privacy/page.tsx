@@ -10,6 +10,16 @@ export default function LegalPage() {
         Stripe and Resend, will appear here. Replace with lawyer-approved or
         generated text.
       </p>
+      <h2 className="text-lg font-semibold">Visit statistics</h2>
+      <p className="max-w-[70ch]">
+        We count page views ourselves, without cookies and without an analytics
+        service. For each view we store the page, the time and a hash of your IP
+        address and browser identifier. The hash changes every day and cannot be
+        linked across days. Your IP address and browser identifier are not
+        stored in these statistics. The records are deleted after 25 months.
+        Browsers that send Do Not Track or Global Privacy Control are not
+        counted.
+      </p>
     </main>
   );
 }
