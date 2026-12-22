@@ -203,7 +203,7 @@ test("a customer's order count matches the orders of the CSV export", async () =
   }
 });
 
-test("an order becomes paid once, when its money arrives", { todo: true }, async () => {
+test("an order becomes paid once, when its money arrives", async () => {
   const { becomesPaid } = await import("../lib/checkout-rules.ts");
   assert.equal(becomesPaid("create", "paid"), true);
   assert.equal(becomesPaid("confirm", "paid"), true);

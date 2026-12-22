@@ -111,9 +111,9 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         <span>
           <span className="form-label">Count purchases per campaign</span>
           <span className="text-ink-mute">
-            Passes the campaign name of a visit to the checkout and counts
-            purchases per name and day, without linking them to orders. Adds a
-            paragraph to the privacy policy. Have the wording checked before you
+            Passes the campaign name of a visit to the checkout and counts paid
+            purchases per name and day of payment, without linking them to
+            orders. Adds a paragraph to the privacy policy. Have the wording checked before you
             turn this on.
           </span>
         </span>

@@ -105,7 +105,7 @@ export function AdminTrafficChannels({
           Visits through a link with a campaign name, such as <code>/?from=tiktok</code>. All
           other visits are not listed.
           {showPurchases
-            ? " Purchases are counted per day and are not linked to orders; later refunds stay counted."
+            ? " Purchases are counted on the day the payment arrives and are not linked to orders; later refunds stay counted."
             : " Purchases per campaign are not counted, see Settings."}
         </p>
       </div>

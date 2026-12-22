@@ -40,7 +40,7 @@ async function checkoutOf(scene: Scene) {
       source: "ascii-shop-v1",
       consent_at: new Date().toISOString(),
       channel: "pinterest",
-      item_0: JSON.stringify([scene.slug, "complete", scene.price]),
+      item_0: JSON.stringify([scene.slug, "komplett", scene.price]),
     },
   };
 }
@@ -86,7 +86,7 @@ test.afterEach(async () => {
   await setCounting(false);
 });
 
-test.fixme("an immediate payment counts once, also for parallel events", async ({
+test("an immediate payment counts once, also for parallel events", async ({
   request,
 }) => {
   const session = await checkoutOf(await createScene());
@@ -102,7 +102,7 @@ test.fixme("an immediate payment counts once, also for parallel events", async (
   expect(await purchases()).toBe(before + 1);
 });
 
-test.fixme("a delayed payment counts when it is confirmed, and only once", async ({
+test("a delayed payment counts when it is confirmed, and only once", async ({
   request,
 }) => {
   const session = await checkoutOf(await createScene());
@@ -122,7 +122,7 @@ test.fixme("a delayed payment counts when it is confirmed, and only once", async
   expect(await purchases()).toBe(before + 1);
 });
 
-test.fixme("a failed payment does not count", async ({ request }) => {
+test("a failed payment does not count", async ({ request }) => {
   const session = await checkoutOf(await createScene());
   const send = sender(request, session);
   const before = await purchases();
@@ -133,7 +133,7 @@ test.fixme("a failed payment does not count", async ({ request }) => {
   expect(await purchases()).toBe(before);
 });
 
-test.fixme("nothing counts when counting is off by the time the money arrives", async ({
+test("nothing counts when counting is off by the time the money arrives", async ({
   request,
 }) => {
   const session = await checkoutOf(await createScene());

@@ -38,6 +38,17 @@ export function orderStep(
 }
 
 /**
+ * Whether this step is the one that brings the money of the order. True once
+ * per order, as only a PENDING order is ever confirmed.
+ */
+export function becomesPaid(
+  step: ReturnType<typeof orderStep>,
+  outcome: CheckoutOutcome,
+) {
+  return step === "confirm" || (step === "create" && outcome === "paid");
+}
+
+/**
  * A refund or dispute can arrive before the confirmation of the payment. Its
  * amounts are recorded, but only the confirmation ends PENDING: any other
  * status could give access to files that were not paid for.

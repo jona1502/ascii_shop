@@ -37,10 +37,10 @@ export default async function LegalPage() {
       {campaignPurchases && (
         <p className="max-w-[70ch]">
           If you buy something before you close or reload the page, the name is
-          passed to Stripe with your checkout and added to a daily count of
-          purchases per name. It is not stored with your order. Browsers that
-          send Do Not Track or Global Privacy Control are not counted here
-          either.
+          passed to Stripe with your checkout. Once your payment is received,
+          it is added to a daily count of purchases per name. It is not stored
+          with your order. Browsers that send Do Not Track or Global Privacy
+          Control are not counted here either.
         </p>
       )}
       <h2 className="text-lg font-semibold">Downloads</h2>

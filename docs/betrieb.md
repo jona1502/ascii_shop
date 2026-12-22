@@ -476,7 +476,7 @@ Für ein einzelnes Produkt: `https://asciishop.com/product/<slug>?from=tiktok`, 
 
 Nach dem Setzen testen: Link am Handy aus dem Profil öffnen und unter `/admin/traffic` nachsehen. Als angemeldeter Admin, mit Do Not Track oder Global Privacy Control wird nichts gezählt.
 
-Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count purchases per campaign“, erst nach anwaltlicher Prüfung des Datenschutztexts (siehe [Entscheidung](decisions/2026-12-22-besucherstatistik-ohne-cookies.md)). Gezählt wird nur ein Kauf im selben Besuch ohne Neuladen.
+Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count purchases per campaign“, erst nach anwaltlicher Prüfung des Datenschutztexts (siehe [Entscheidung](decisions/2026-12-22-besucherstatistik-ohne-cookies.md)). Gezählt wird nur ein Kauf im selben Besuch ohne Neuladen, und erst, wenn das Geld da ist (bei SEPA-Lastschrift also Tage später, am Tag des Eingangs). Wird der Schalter vorher ausgeschaltet, zählt der Kauf nicht.
 
 ## Offene Punkte
 
