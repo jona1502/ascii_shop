@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/preview-files.ts");
-const todo = { todo: true };
 
 const files = {
   jpg: "desktop.0123456789.jpg",
@@ -20,7 +19,7 @@ const files = {
 const manifest = { version: 1, scenes: { aurora: { desktop: files } } };
 const root = "https://previews.example.test";
 
-test("without a manifest only today's files are asked for", todo, async () => {
+test("without a manifest only today's files are asked for", async () => {
   const { previewMedia, parseManifest } = await load();
   assert.deepEqual(
     previewMedia(parseManifest(undefined), root, "aurora", "desktop", true),
@@ -31,7 +30,7 @@ test("without a manifest only today's files are asked for", todo, async () => {
   );
 });
 
-test("a listed scene gets AV1 first and MP4 as fallback", todo, async () => {
+test("a listed scene gets AV1 first and MP4 as fallback", async () => {
   const { previewMedia, parseManifest } = await load();
   const media = previewMedia(
     parseManifest(manifest), root, "aurora", "desktop",
@@ -49,7 +48,7 @@ test("a listed scene gets AV1 first and MP4 as fallback", todo, async () => {
   assert.equal(media.plain.poster, `${root}/aurora/desktop.jpg`);
 });
 
-test("cards get the small video", todo, async () => {
+test("cards get the small video", async () => {
   const { previewMedia, parseManifest } = await load();
   const media = previewMedia(
     parseManifest(manifest), root, "aurora", "desktop", true,
@@ -60,7 +59,7 @@ test("cards get the small video", todo, async () => {
   );
 });
 
-test("a scene or format that is not listed stays as it is", todo, async () => {
+test("a scene or format that is not listed stays as it is", async () => {
   const { previewMedia, parseManifest } = await load();
   const parsed = parseManifest(manifest);
   for (const [slug, format] of [["waves", "desktop"], ["aurora", "quadrat"], ["constructor", "desktop"]])
@@ -69,7 +68,7 @@ test("a scene or format that is not listed stays as it is", todo, async () => {
     ]);
 });
 
-test("a broken manifest entry is ignored", todo, async () => {
+test("a broken manifest entry is ignored", async () => {
   const { parseManifest } = await load();
   for (const bad of [
     null, "x", { version: 2, scenes: manifest.scenes },
@@ -86,7 +85,7 @@ test("a broken manifest entry is ignored", todo, async () => {
   assert.equal(parsed.scenes.aurora.desktop.posters, undefined);
 });
 
-test("a new render keeps the entries of the other scenes", todo, async () => {
+test("a new render keeps the entries of the other scenes", async () => {
   const { mergeManifest, parseManifest } = await load();
   const merged = mergeManifest(parseManifest(manifest), "waves", { quadrat: files });
   assert.deepEqual(Object.keys(merged.scenes), ["aurora", "waves"]);
@@ -94,12 +93,12 @@ test("a new render keeps the entries of the other scenes", todo, async () => {
   assert.deepEqual(Object.keys(again.scenes.aurora), ["desktop", "quadrat"]);
 });
 
-test("a file name carries the checksum of the content", todo, async () => {
+test("a file name carries the checksum of the content", async () => {
   const { hashedName } = await load();
   assert.equal(hashedName("desktop.mp4", "0123456789abcdef"), "desktop.0123456789.mp4");
 });
 
-test("the manifest is read once and again after a while", todo, async () => {
+test("the manifest is read once and again after a while", async () => {
   const { createManifestCache } = await load();
   let time = 0, reads = 0, answer = async () => manifest;
   const read = createManifestCache(() => (reads++, answer()), { ttl: 100, now: () => time });
