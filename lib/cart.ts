@@ -4,7 +4,7 @@ import { getSession } from "./auth";
 import { prisma } from "./db";
 import { getCatalog } from "./catalog";
 import { resolveEntries } from "./catalog-rules";
-import { downloadableWhere } from "./order-status";
+import { orderedWhere } from "./order-status";
 import type { Prisma } from "@prisma/client";
 import type { CartEntry } from "./types";
 
@@ -193,7 +193,7 @@ export async function completeGuestCheckout(sessionId: string) {
   const jar = await cookies();
   if (!sessionId || jar.get("shop-checkout")?.value !== sessionId) return false;
   const order = await prisma.order.findUnique({
-    where: { stripeSessionId: sessionId, ...downloadableWhere() },
+    where: { stripeSessionId: sessionId, ...orderedWhere() },
     select: { items: { select: { scene: true, package: true } } },
   });
   if (!order) return false;

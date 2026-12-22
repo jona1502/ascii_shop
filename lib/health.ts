@@ -15,9 +15,11 @@ import {
   stripeKeyMode,
   type CheckResult,
 } from "@/lib/health-rules";
+import { paymentMethodStatus } from "@/lib/payment-methods";
 import {
   paymentStatus,
   refusedEventQuery,
+  revenueWhere,
   shopStripe,
 } from "@/lib/stripe-mode";
 
@@ -26,6 +28,7 @@ const TIMEOUT_MS = 3000;
 export type Health = {
   database: CheckResult;
   payments: ReturnType<typeof paymentStatus>;
+  methods: ReturnType<typeof paymentMethodStatus>;
   /** An event of the past week refused for the shop's mode, live ones first. */
   refused: { type: string; livemode: boolean; receivedAt: Date } | null;
   stripe: CheckResult;
@@ -144,6 +147,25 @@ async function loadRefused(): Promise<Health["refused"]> {
   return found;
 }
 
+async function loadMethods(): Promise<Health["methods"]> {
+  // A failed read shows in the database row already.
+  let pending = { count: 0, oldest: null as Date | null };
+  await runCheck(async () => {
+    const found = await prisma.order.aggregate({
+      where: {
+        status: "PENDING",
+        paymentFailedAt: null,
+        ...revenueWhere(process.env),
+      },
+      _count: true,
+      _min: { createdAt: true },
+    });
+    pending = { count: found._count, oldest: found._min.createdAt };
+    return "ok";
+  }, TIMEOUT_MS);
+  return paymentMethodStatus(process.env, pending);
+}
+
 export async function loadHealth(): Promise<Health> {
   const env = process.env;
   const stripeMode = stripeKeyMode(env.STRIPE_SECRET_KEY);
@@ -151,7 +173,7 @@ export async function loadHealth(): Promise<Health> {
   const refusedLiveKey =
     stripeMode === "live" && shopStripe(env).mode === null;
   const controller = new AbortController();
-  const [database, stripe, r2, resend, webhook, backup, refused] =
+  const [database, stripe, r2, resend, webhook, backup, refused, methods] =
     await Promise.all([
     runCheck(checkDatabase, TIMEOUT_MS),
     refusedLiveKey
@@ -186,11 +208,13 @@ export async function loadHealth(): Promise<Health> {
     loadWebhook(),
     loadBackup(),
     loadRefused(),
+    loadMethods(),
   ]);
   controller.abort();
   return {
     database,
     payments: paymentStatus(env),
+    methods,
     refused,
     stripe,
     r2,

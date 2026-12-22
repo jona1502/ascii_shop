@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { prisma } from "./db";
 import {
+  alertKey,
   alertMail,
   alertWindowMs,
   newOrderMail,
@@ -69,7 +70,7 @@ async function deliver(key: string, windowMs: number, mail: OperatorMail) {
 export function notifyOperator(kind: AlertKind, detail: AlertDetail) {
   later(() =>
     deliver(
-      `notify:${kind}`,
+      alertKey(kind, detail),
       alertWindowMs[kind],
       alertMail(kind, detail, process.env.BETTER_AUTH_URL),
     ),

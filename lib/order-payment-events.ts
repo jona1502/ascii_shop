@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { keepUnpaid } from "./checkout-rules";
 import { prisma } from "./db";
 import { deliverOrderMail } from "./order-delivery";
 import {
@@ -44,6 +45,7 @@ function updateOrder(
     const order = await tx.order.findUnique({
       where: { paymentIntentId },
       select: {
+        status: true,
         total: true,
         refundedAmount: true,
         disputeId: true,
@@ -54,7 +56,7 @@ function updateOrder(
     if (!order) return null;
     const { id } = await tx.order.update({
       where: { paymentIntentId },
-      data: apply(order),
+      data: keepUnpaid(order.status, apply(order)),
       select: { id: true },
     });
     return id;

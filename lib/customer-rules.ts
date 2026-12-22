@@ -151,6 +151,7 @@ export type CustomerExportInput = {
     id: string;
     email: string;
     status: string;
+    paymentFailedAt?: Date | null;
     total: number;
     subtotal: number | null;
     tax: number | null;
@@ -218,6 +219,9 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       id: order.id,
       email: order.email,
       status: order.status,
+      ...(order.paymentFailedAt && {
+        paymentFailedAt: iso(order.paymentFailedAt),
+      }),
       total: order.total,
       subtotal: order.subtotal,
       tax: order.tax,
