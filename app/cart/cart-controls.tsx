@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import type { CartEntry } from "@/lib/types";
 import { consentText } from "@/lib/consent";
 import { OwnedNotice } from "@/components/owned-notice";
+import { rememberedCampaign } from "@/lib/campaign-memory";
 
 type Item = CartEntry & {
   title: string;
@@ -42,6 +43,7 @@ export function CartControls({
   promotionCodes,
   checkoutClosed,
   signedIn,
+  countCampaign,
 }: {
   items: Item[];
   total: string;
@@ -55,6 +57,8 @@ export function CartControls({
   /** Notice shown instead of the checkout button while checkout is paused. */
   checkoutClosed?: string;
   signedIn: boolean;
+  /** Purchases per campaign are counted, so the checkout gets the name. */
+  countCampaign: boolean;
 }) {
   const router = useRouter();
   const [removeError, setRemoveError] = useState("");
@@ -88,9 +92,11 @@ export function CartControls({
     setBusy(true);
     setCheckoutError("");
     try {
+      const channel = countCampaign && rememberedCampaign();
       const result = await request("/api/checkout", "POST", {
         consent,
         consentText,
+        ...(channel && { channel }),
         expectedTotal: totalCents,
       });
       window.location.assign(result.url);

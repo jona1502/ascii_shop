@@ -462,6 +462,24 @@ Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. 
 
 Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
 
+## Herkunft messen und Bio-Links
+
+Unter `/admin/traffic` zeigt „Channels“, wie viele Besucher über Links mit Kampagnennamen kamen, pro Tag und pro Produkt. Fertige Links für die Profile:
+
+| Kanal | Link |
+|---|---|
+| TikTok (Bio) | `https://asciishop.com/?from=tiktok` |
+| Instagram (Bio) | `https://asciishop.com/?from=instagram` |
+| YouTube | `https://asciishop.com/?from=youtube` |
+| Pinterest | `https://asciishop.com/?from=pinterest` |
+| Newsletter | `https://asciishop.com/?from=newsletter` |
+
+Für ein einzelnes Produkt: `https://asciishop.com/product/<slug>?from=tiktok`, mit dem Slug der Hauptszene. Die Weiterleitung von einer Varianten-Szene verliert den Namen. Nur diese fünf Namen zählen, klein geschrieben. Ein neuer Name braucht eine Änderung in `lib/campaign-rules.ts` und im Datenschutztext.
+
+Nach dem Setzen testen: Link am Handy aus dem Profil öffnen und unter `/admin/traffic` nachsehen. Als angemeldeter Admin, mit Do Not Track oder Global Privacy Control wird nichts gezählt.
+
+Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count purchases per campaign“, erst nach anwaltlicher Prüfung des Datenschutztexts (siehe [Entscheidung](decisions/2026-12-22-besucherstatistik-ohne-cookies.md)). Gezählt wird nur ein Kauf im selben Besuch ohne Neuladen, und erst, wenn das Geld da ist (bei SEPA-Lastschrift also Tage später, am Tag des Eingangs). Wird der Schalter vorher ausgeschaltet, zählt der Kauf nicht.
+
 ## Rabatte
 
 Ab Werk gibt es keine. Beides wird unter `/admin/settings` geschaltet und im Audit-Log festgehalten. Regeln und Grenzen: [Mengenrabatt und Rabattcodes](decisions/2026-12-22-mengenrabatt-und-rabattcodes.md). Vor dem Einschalten die dort genannte rechtliche Prüfung klären.

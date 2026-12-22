@@ -203,6 +203,21 @@ test("a customer's order count matches the orders of the CSV export", async () =
   }
 });
 
+test("an order becomes paid once, when its money arrives", async () => {
+  const { becomesPaid } = await import("../lib/checkout-rules.ts");
+  assert.equal(becomesPaid("create", "paid"), true);
+  assert.equal(becomesPaid("confirm", "paid"), true);
+  for (const [step, outcome] of [
+    ["create", "pending"],
+    ["create", "failed"],
+    ["fail", "failed"],
+    ["none", "paid"],
+    ["none", "pending"],
+    ["none", "failed"],
+  ])
+    assert.equal(becomesPaid(step, outcome), false, `${step} ${outcome}`);
+});
+
 test("a checkout without anything to pay counts as paid", async () => {
   const { checkoutOutcome } = await load();
   const free = "no_payment_required";

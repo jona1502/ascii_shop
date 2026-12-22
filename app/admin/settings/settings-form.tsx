@@ -129,6 +129,25 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           </span>
         </span>
       </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={values.campaignPurchases}
+          onChange={(event) =>
+            setValues({ ...values, campaignPurchases: event.target.checked })
+          }
+          className="mt-1 size-4 shrink-0 accent-action"
+        />
+        <span>
+          <span className="form-label">Count purchases per campaign</span>
+          <span className="text-ink-mute">
+            Passes the campaign name of a visit to the checkout and counts paid
+            purchases per name and day of payment, without linking them to
+            orders. Adds a paragraph to the privacy policy. Have the wording checked before you
+            turn this on.
+          </span>
+        </span>
+      </label>
       <fieldset className="grid gap-3 border-t border-line pt-6 text-sm">
         <legend className="form-label">Quantity discount</legend>
         <p className="text-ink-mute">

@@ -1,7 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
+import { countCampaignPurchase } from "@/lib/campaign-purchases";
 import {
+  becomesPaid,
   checkoutOutcome,
   orderStep,
   type CheckoutOutcome,
@@ -105,6 +107,8 @@ async function recordCheckout(
   const products = await getProductsAnyStatus(
     purchase.items.map((item) => item.scene),
   );
+  // Set only by the delivery that brings the money, never by a replay.
+  let paidNow = false;
   // Outside of the transaction: it asks Stripe.
   const discountCode = purchase.codeDiscount
     ? await promotionCodeOf(checkout)
@@ -141,8 +145,9 @@ async function recordCheckout(
     const existing = await tx.order.findUnique({
       where: { stripeSessionId: checkout.id },
     });
+    const step = orderStep(existing, outcome);
+    paidNow = becomesPaid(step, outcome);
     if (existing) {
-      const step = orderStep(existing, outcome);
       const where = { id: existing.id };
       if (step === "fail")
         return tx.order.update({
@@ -198,6 +203,8 @@ async function recordCheckout(
     if (outcome !== "failed") await emptyCart(tx);
     return saved;
   });
+  if (paidNow)
+    await countCampaignPurchase(checkout.metadata?.channel, checkout.id);
   notifyNewOrder(order.id);
 
   // A replay must not mail an order that was refunded or disputed since, and

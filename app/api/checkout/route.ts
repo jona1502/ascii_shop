@@ -8,6 +8,7 @@ import {
   resolveCartEntries,
 } from "@/lib/cart";
 import { consentProblem, consentText } from "@/lib/consent";
+import { checkoutCampaign } from "@/lib/page-view-rules";
 import { priceChangedMessage, quote } from "@/lib/discount-rules";
 import { notifyOperator } from "@/lib/notify";
 import {
@@ -63,6 +64,13 @@ export async function POST(request: Request) {
     consent_at: new Date().toISOString(),
     consent_text: consentText,
   };
+  // Only the campaign name, and only while the owner has counting switched on.
+  const channel = checkoutCampaign(
+    settings.campaignPurchases,
+    request.headers,
+    body,
+  );
+  if (channel) metadata.channel = channel;
   if (account?.user.emailVerified) metadata.user_id = account.user.id;
   // Without a discount the metadata is what it was before discounts existed.
   if (price.discount) metadata.discount_percent = String(price.percent);

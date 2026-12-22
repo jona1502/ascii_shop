@@ -1,5 +1,6 @@
 /** Rules for the cookieless page view statistics. No app imports. */
 import { createHmac } from "node:crypto";
+import { campaignName } from "./campaign-rules.ts";
 
 export const RETENTION_MONTHS = 25;
 /** Views per client network and day; anything above is not recorded. */
@@ -68,6 +69,19 @@ export function isBotUserAgent(userAgent: string | null | undefined) {
 /** Do Not Track or Global Privacy Control. */
 export function isOptedOut(headers: Headers) {
   return headers.get("dnt") === "1" || headers.get("sec-gpc") === "1";
+}
+
+/**
+ * The campaign name a checkout may count, taken from its request body. Null
+ * while counting is off and for browsers that opted out.
+ */
+export function checkoutCampaign(
+  enabled: boolean,
+  headers: Headers,
+  body: unknown,
+) {
+  if (!enabled || isOptedOut(headers)) return null;
+  return campaignName((body as { channel?: unknown } | null)?.channel);
 }
 
 const berlinDate = new Intl.DateTimeFormat("en-US", {

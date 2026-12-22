@@ -55,6 +55,7 @@ export default async function CartPage() {
         <CartControls
           items={items}
           signedIn={Boolean(session)}
+          countCampaign={settings.campaignPurchases}
           checkoutClosed={checkoutClosed ? checkoutClosedMessage : undefined}
           total={money(price.total)}
           totalCents={price.total}

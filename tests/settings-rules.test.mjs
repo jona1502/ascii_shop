@@ -10,6 +10,7 @@ test("defaults keep the shop open", async () => {
     maintenanceMessage: "",
     checkoutEnabled: true,
     newOrderMail: false,
+    campaignPurchases: false,
     quantityDiscounts: [],
     promotionCodes: false,
   });
@@ -30,6 +31,7 @@ test("parseSettings reads rows and falls back per key", async () => {
     maintenanceMessage: "Back soon",
     checkoutEnabled: true,
     newOrderMail: false,
+    campaignPurchases: false,
     quantityDiscounts: [],
     promotionCodes: false,
   });
@@ -99,6 +101,15 @@ test("the new order mail is a setting that starts off", async () => {
   assert.deepEqual(validateSettingsInput({ newOrderMail: true }), {
     ok: true,
     value: { newOrderMail: true },
+  });
+});
+
+test("counting purchases per campaign is off until switched on", async () => {
+  const { defaultSettings, validateSettingsInput } = await load();
+  assert.equal(defaultSettings.campaignPurchases, false);
+  assert.deepEqual(validateSettingsInput({ campaignPurchases: true }), {
+    ok: true,
+    value: { campaignPurchases: true },
   });
 });
 
