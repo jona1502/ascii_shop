@@ -17,7 +17,7 @@ const order = (stripeSessionId, status = "PAID") => ({
   email: "a@example.com",
 });
 
-test("a test order has no downloads while the key is live", { todo: true }, async () => {
+test("a test order has no downloads while the key is live", async () => {
   const { canDownload } = await loadStatus();
   for (const env of [liveEnv, offEnv]) {
     assert.equal(canDownload(order("cs_test_1"), env), false);
@@ -27,7 +27,7 @@ test("a test order has no downloads while the key is live", { todo: true }, asyn
   }
 });
 
-test("in test mode the status alone decides", { todo: true }, async () => {
+test("in test mode the status alone decides", async () => {
   const { canDownload } = await loadStatus();
   for (const env of [testEnv, {}])
     for (const id of ["cs_test_1", "cs_live_1"]) {
@@ -36,7 +36,7 @@ test("in test mode the status alone decides", { todo: true }, async () => {
     }
 });
 
-test("queries restrict downloads in the same way", { todo: true }, async () => {
+test("queries restrict downloads in the same way", async () => {
   const { downloadableWhere, downloadStatuses } = await loadStatus();
   const status = { in: [...downloadStatuses] };
   assert.deepEqual(downloadableWhere(testEnv), { status });
@@ -46,7 +46,7 @@ test("queries restrict downloads in the same way", { todo: true }, async () => {
   });
 });
 
-test("the admin learns why a test order gets no links or mail", { todo: true }, async () => {
+test("the admin learns why a test order gets no links or mail", async () => {
   const { paidBlocker, mailBlocker } = await loadAdmin();
   assert.match(paidBlocker(order("cs_test_1"), liveEnv), /test mode/);
   assert.match(mailBlocker(order("cs_test_1"), liveEnv), /test mode/);
@@ -56,7 +56,7 @@ test("the admin learns why a test order gets no links or mail", { todo: true }, 
   assert.match(paidBlocker(order("cs_test_1", "REFUNDED"), liveEnv), /paid/i);
 });
 
-test("test orders are not listed as waiting for a mail when live", { todo: true }, async () => {
+test("test orders are not listed as waiting for a mail when live", async () => {
   const { unsentMailWhere } = await loadAdmin();
   const { downloadableWhere } = await loadStatus();
   for (const env of [testEnv, liveEnv])

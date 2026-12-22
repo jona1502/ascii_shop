@@ -15,7 +15,7 @@ import {
 } from "@/lib/order-admin-rules";
 import { statusLabels } from "@/lib/order-status";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
-import { otherModeBlocker } from "@/lib/stripe-mode";
+import { isVoidTestOrder, otherModeBlocker } from "@/lib/stripe-mode";
 import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
@@ -211,7 +211,11 @@ export default async function AdminOrderPage({
         {downloads === null ? (
           <p className="text-ink-mute">Downloads are currently unavailable.</p>
         ) : downloads.length === 0 ? (
-          <p className="text-ink-mute">No active download links.</p>
+          <p className="text-ink-mute">
+            {isVoidTestOrder(order.stripeSessionId, process.env)
+              ? "Test orders have no downloads while the shop takes live payments."
+              : "No active download links."}
+          </p>
         ) : (
           <Table head={["File", "Expires", "Link"]}>
             {downloads.map((link) => (

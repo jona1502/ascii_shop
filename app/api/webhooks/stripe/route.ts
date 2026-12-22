@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { deliverOrderMail } from "@/lib/order-delivery";
 import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
-import { hasDownloads } from "@/lib/order-status";
+import { canDownload } from "@/lib/order-status";
 import { checkoutSource, currency } from "@/lib/stripe";
 import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
@@ -117,7 +117,7 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
   });
 
   // A replay must not mail an order that was refunded or disputed since.
-  if (!hasDownloads(order.status) || order.mailedAt) return;
+  if (!canDownload(order) || order.mailedAt) return;
   // Throws when the mail could not be sent, so that Stripe retries.
   await deliverOrderMail(order.id);
 }

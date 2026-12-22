@@ -220,7 +220,7 @@ Jeder andere Wert des Schalters (etwa `1`) sperrt den Checkout ebenfalls. Den Gr
 
 ### Webhook und Modus
 
-Angewendet wird ein Ereignis nur, wenn sein `livemode` zum Modus des Shops passt. Sonst schreibt der Shop `Stripe event was not applied` ins Log, merkt sich das Ereignis und zeigt es sieben Tage lang auf der Health-Seite als „Refused webhook“.
+Angewendet wird ein Ereignis nur, wenn sein `livemode` zum Modus des Shops passt. Sonst schreibt der Shop `Stripe event was not applied` ins Log, merkt sich das Ereignis und zeigt es sieben Tage lang auf der Health-Seite als „Refused webhook“, Live-Ereignisse vor Testereignissen.
 
 | Fall | Antwort | Grund |
 |---|---|---|
@@ -235,7 +235,7 @@ Ein Endpunkt im Testmodus, der zusätzlich auf den Live-Shop zeigt, hat ein eige
 
 Der Modus einer Bestellung ergibt sich aus der gespeicherten Session-ID (`cs_test_` oder `cs_live_`). Im Admin tragen Testbestellungen das Etikett „Test“. Sobald ein Live-Key eingetragen ist, zählen sie nicht mehr in Übersicht, Exporten, Kundenumsatz und Besucherstatistik, auch dann nicht, wenn der Schalter aus ist. Im Testmodus zählen alle Bestellungen. Erstatten lässt sich eine Bestellung nur mit einem Key ihres Modus.
 
-Die Downloads einer Testbestellung bleiben auch nach dem Umstellen nutzbar. Wer den öffentlichen Shop vorher mit einer Testkarte benutzt hat, behält also Zugriff auf diese Dateien.
+Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Bereits verschickte Links lassen sich nicht zurückziehen und bleiben bis zu 7 Tage gültig. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
 
 ### Checkliste zum Scharfschalten
 

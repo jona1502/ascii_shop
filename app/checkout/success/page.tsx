@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { hasDownloads } from "@/lib/order-status";
+import { canDownload } from "@/lib/order-status";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ClearGuestCart } from "@/components/ClearGuestCart";
 import { ResendForm } from "./resend-form";
@@ -29,7 +29,10 @@ export default async function CheckoutSuccessPage({
   const ownsOrder = Boolean(
     session?.user.emailVerified && session.user.id === order?.userId,
   );
-  const paid = order !== null && hasDownloads(order.status);
+  const paid =
+    validSessionId &&
+    order !== null &&
+    canDownload({ status: order.status, stripeSessionId: sessionId });
   const links =
     paid && ownsOrder
       ? await getActiveSignedLinks(order.id).catch(() => null)

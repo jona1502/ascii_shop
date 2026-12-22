@@ -12,7 +12,7 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
   const where = buildOrderWhere(filter);
   const [total, unsent, countries] = await Promise.all([
     prisma.order.count({ where }),
-    prisma.order.count({ where: unsentMailWhere }),
+    prisma.order.count({ where: unsentMailWhere() }),
     prisma.order.groupBy({ by: ["country"], orderBy: { country: "asc" } }),
   ]);
   const pages = pageCount(total);

@@ -123,15 +123,29 @@ export function isSuccessSessionId(
 }
 
 /**
- * Restricts an order query to the orders that count as revenue: with a live
- * key, test orders do not. This follows the key alone, so that closing the
- * switch does not bring them back into the figures.
+ * True for an order paid with a test card while the key is live: it is no
+ * revenue and gives no downloads.
  */
-export function revenueWhere(env: StripeEnv): Prisma.OrderWhereInput {
-  return stripeKeyMode(env.STRIPE_SECRET_KEY) === "live"
-    ? // Prisma passes LIKE wildcards through, so they are escaped here.
-      { NOT: { stripeSessionId: { startsWith: "cs\\_test\\_" } } }
-    : {};
+export function isVoidTestOrder(stripeSessionId: string, env: StripeEnv) {
+  return (
+    stripeKeyMode(env.STRIPE_SECRET_KEY) === "live" &&
+    isTestSession(stripeSessionId)
+  );
+}
+
+/**
+ * Restricts an order query to the orders that count as revenue and may be
+ * downloaded: with a live key, test orders do neither. This follows the key
+ * alone, so that closing the switch does not bring them back.
+ */
+export function revenueWhere(env: StripeEnv) {
+  // Only `NOT`, so that it can be spread into a query for one session id.
+  const where =
+    stripeKeyMode(env.STRIPE_SECRET_KEY) === "live"
+      ? // Prisma passes LIKE wildcards through, so they are escaped here.
+        { NOT: { stripeSessionId: { startsWith: "cs\\_test\\_" } } }
+      : {};
+  return where satisfies Prisma.OrderWhereInput;
 }
 
 /**
