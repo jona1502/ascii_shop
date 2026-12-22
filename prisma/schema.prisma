@@ -109,6 +109,8 @@ model Order {
   status          OrderStatus @default(PENDING)
   createdAt       DateTime    @default(now())
   consentAt       DateTime
+  /// Wording agreed to at `consentAt`, null for orders from before it was kept.
+  consentText     String?
   mailedAt        DateTime?
   paymentIntentId String?     @unique
   country         String?
