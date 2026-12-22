@@ -315,6 +315,7 @@
 .shop-breadcrumb {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 8px;
   margin-bottom: 32px;
   color: var(--color-ink-mute);
