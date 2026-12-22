@@ -9,6 +9,7 @@ import { getCartCount } from "@/lib/cart";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
+import { PageViewTracker } from "@/components/page-view-tracker";
 import "./globals.css";
 import "@/components/shop.css";
 
@@ -47,6 +48,7 @@ export default async function RootLayout({
           admin={isAdmin(session?.user)}
           count={count}
         />
+        {!isAdmin(session?.user) && <PageViewTracker />}
         {banner && <MaintenanceBanner text={banner} />}
         <div className="shop-page">{children}</div>
         <footer className="shop-footer">
