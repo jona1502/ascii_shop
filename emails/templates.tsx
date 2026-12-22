@@ -177,3 +177,22 @@ export function OrderEmail({
     </Frame>
   );
 }
+
+export function OperatorEmail({
+  title,
+  lines,
+  url,
+}: {
+  title: string;
+  lines: string[];
+  url?: string;
+}) {
+  return (
+    <Frame title={title}>
+      {lines.map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
+      {url && <Link href={url}>Open in the admin</Link>}
+    </Frame>
+  );
+}
