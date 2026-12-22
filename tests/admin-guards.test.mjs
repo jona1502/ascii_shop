@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-const todo = { todo: true };
 const root = new URL("..", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const filesNamed = (folder, name) =>
@@ -34,7 +33,7 @@ test("the shared guard looks at the second factor of the session", () => {
   assert.match(read("lib/admin-action.ts"), /adminAccess\(/);
 });
 
-test("sensitive admin actions ask for a fresh code", todo, () => {
+test("sensitive admin actions ask for a fresh code", () => {
   for (const route of [
     "app/api/admin/customers/[id]/anonymize/route.ts",
     "app/api/admin/customers/[id]/export/route.ts",

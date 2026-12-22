@@ -2,8 +2,9 @@ import type { Prisma } from "@prisma/client";
 import { clientIp, parseJsonObject } from "@/lib/admin-request";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { hasShopOrigin } from "@/lib/origin";
-import { adminAccess } from "@/lib/two-factor-rules";
+import { hasShopOrigin, isSameOrigin } from "@/lib/origin";
+import { safeReturnPath } from "@/lib/return-path";
+import { adminAccess, isFreshCode } from "@/lib/two-factor-rules";
 
 export type AuditEntry = {
   action: string;
@@ -39,13 +40,48 @@ function fail(message: string, status: number) {
 }
 
 /**
+ * A stale code. A download is a plain link, so a browser navigation goes to the
+ * code page and back to the page it came from; scripts get a 403 to act on.
+ */
+function askForCode(request: Request) {
+  const navigation =
+    request.method === "GET" &&
+    (request.headers.get("sec-fetch-mode") === "navigate" ||
+      request.headers.get("accept")?.includes("text/html"));
+  if (!navigation) {
+    return Response.json(
+      {
+        error: "Confirm your authenticator code first.",
+        code: "TWO_FACTOR_STALE",
+      },
+      { status: 403 },
+    );
+  }
+  const referer = URL.parse(request.headers.get("referer") ?? "");
+  const back =
+    referer &&
+    isSameOrigin(referer.origin, process.env.BETTER_AUTH_URL, request.url)
+      ? safeReturnPath(referer.pathname + referer.search, "/admin")
+      : "/admin";
+  return new Response(null, {
+    status: 303,
+    headers: { location: `/two-factor?next=${encodeURIComponent(back)}` },
+  });
+}
+
+/**
  * Wraps a route handler under app/api/admin/**. In order it checks the
  * Origin (except for GET/HEAD), the admin session (401 without a session,
  * 403 for non-admins and for sessions that have not passed the second factor,
  * never a redirect), and the JSON body (400), then runs the handler. Errors become a generic 500 JSON without details.
  * A handler may return a Response or a plain object (sent as JSON).
+ * `freshCode` is for sensitive actions: the authenticator code must be at most
+ * 15 minutes old, else it is asked for again.
  */
-export function adminRoute(handler: Handler) {
+export function adminRoute(
+  handler: Handler,
+  { freshCode = false }: { freshCode?: boolean } = {},
+) {
   return async (
     request: Request,
     routeContext: { params: Promise<AdminContext["params"]> },
@@ -63,6 +99,10 @@ export function adminRoute(handler: Handler) {
           { error: "Two-factor sign-in required.", code: "TWO_FACTOR_REQUIRED" },
           { status: 403 },
         );
+      }
+
+      if (freshCode && !isFreshCode(session.session.twoFactorVerifiedAt)) {
+        return askForCode(request);
       }
 
       const body = safe ? {} : parseJsonObject(await request.text());

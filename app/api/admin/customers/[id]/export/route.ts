@@ -22,4 +22,4 @@ export const GET = adminRoute(async ({ request, admin, audit }) => {
       "cache-control": "no-store",
     },
   });
-});
+}, { freshCode: true });

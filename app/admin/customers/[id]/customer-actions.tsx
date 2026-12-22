@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/admin-confirm-dialog";
 import { Toast } from "@/components/toast";
+import { askedForCode } from "@/lib/two-factor-client";
 
 type Props = {
   id: string;
@@ -24,8 +25,13 @@ async function post(id: string, action: string, body: object = {}) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data: { error?: string } = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "The request failed.");
+  const data: { error?: string; code?: string } = await response
+    .json()
+    .catch(() => ({}));
+  if (!response.ok) {
+    askedForCode(data);
+    throw new Error(data.error ?? "The request failed.");
+  }
 }
 
 export function CustomerActions({
@@ -106,7 +112,7 @@ export function CustomerActions({
         >
           Revoke all sessions
         </button>
-        <a className="btn-secondary" href={`/api/admin/customers/${id}/export`} download>
+        <a className="btn-secondary" href={`/api/admin/customers/${id}/export`}>
           Download GDPR export
         </a>
         {canUnban && (
