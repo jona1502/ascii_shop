@@ -171,6 +171,13 @@ export type CustomerExportInput = {
     }[];
   }[];
   emails: { kind: string; status: string; createdAt: Date }[];
+  downloads: {
+    orderId: string;
+    file: string;
+    result: string;
+    ipHash: string | null;
+    createdAt: Date;
+  }[];
 };
 
 /**
@@ -237,6 +244,13 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       kind: mail.kind,
       status: mail.status,
       createdAt: iso(mail.createdAt),
+    })),
+    downloads: input.downloads.map((event) => ({
+      orderId: event.orderId,
+      file: event.file,
+      result: event.result,
+      ipHash: event.ipHash,
+      createdAt: iso(event.createdAt),
     })),
   };
 }

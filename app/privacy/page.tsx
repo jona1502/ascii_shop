@@ -25,6 +25,14 @@ export default function LegalPage() {
         Browsers that send Do Not Track or Global Privacy Control are not
         counted.
       </p>
+      <h2 className="text-lg font-semibold">Downloads</h2>
+      <p className="max-w-[70ch]">
+        When you open a download link we record the time, the order, the file,
+        whether the download was allowed and a keyed hash of your IP address. We
+        use this to prevent misuse, to help with download problems and as proof
+        of delivery in payment disputes. These records are deleted after 180
+        days.
+      </p>
     </main>
   );
 }
