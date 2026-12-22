@@ -24,7 +24,16 @@ export type Declaration = {
 };
 
 /** One address only: nothing that would let a mail go to a second one. */
-const forbiddenInEmail = /[\s@<>()[\]"',;:?&#%]/;
+const localForbidden = /[\s<>()[\]",;:]/;
+const domainForbidden = /[\s<>()[\]"',;:?&#%]/;
+
+/**
+ * Valid in a local part, but not here: "=?" starts an encoded word that a mail
+ * program may decode into another address, and a host name with a path or query
+ * can be read as a link.
+ */
+const unsafeLocalPart =
+  /=\?|(^|[^\p{L}\p{N}])www\.|\.\p{L}{2,}[/?#]/iu;
 
 /** Linear: split at the "@", then look at each character once. */
 function isEmail(value: string) {
@@ -32,8 +41,9 @@ function isEmail(value: string) {
   return (
     !more.length &&
     local !== "" &&
-    !forbiddenInEmail.test(local) &&
-    !forbiddenInEmail.test(domain) &&
+    !localForbidden.test(local) &&
+    !unsafeLocalPart.test(local) &&
+    !domainForbidden.test(domain) &&
     // A dot with something on both sides.
     domain.slice(1, -1).includes(".")
   );
