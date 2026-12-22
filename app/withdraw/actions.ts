@@ -1,0 +1,69 @@
+"use server";
+
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { clientIp } from "@/lib/admin-request";
+import { isSameOrigin } from "@/lib/origin";
+import { loadSettings } from "@/lib/settings";
+import { followUpDeclaration, storeDeclaration } from "@/lib/withdrawal";
+import {
+  checkDeclaration,
+  readValues,
+  receiptTime,
+  type Errors,
+  type Values,
+} from "@/lib/withdrawal-rules";
+
+export type WithdrawState =
+  | { step: "form"; values: Values; errors: Errors }
+  | { step: "confirm"; values: Values; problem?: "limit" | "failed" }
+  | { step: "done"; values: Values; receivedAt: string };
+
+/**
+ * Both steps of the form. A server action, so that it works without
+ * JavaScript. Only the second button ("confirm") stores anything.
+ */
+export async function withdraw(
+  _state: WithdrawState,
+  data: FormData,
+): Promise<WithdrawState> {
+  // Switched off, this endpoint does not exist.
+  if (!(await loadSettings()).withdrawalFunction) notFound();
+
+  const values = readValues((field) => data.get(field));
+  const errors = checkDeclaration(values);
+  const intent = data.get("intent");
+  if (intent === "edit" || Object.keys(errors).length)
+    return { step: "form", values, errors: intent === "edit" ? {} : errors };
+  if (intent !== "confirm") return { step: "confirm", values };
+
+  try {
+    const request = await headers();
+    const shopUrl = process.env.BETTER_AUTH_URL;
+    // Next.js compares Origin and Host; this is the check of the API routes.
+    if (shopUrl && !isSameOrigin(request.get("origin"), shopUrl, shopUrl))
+      return { step: "confirm", values, problem: "failed" };
+    const stored = await storeDeclaration(values, clientIp(request));
+    if (!stored) return { step: "confirm", values, problem: "limit" };
+    after(() =>
+      followUpDeclaration(stored).catch((error) => {
+        console.error("[withdrawal] follow-up failed", {
+          id: stored.id,
+          error: error instanceof Error ? error.name : "Unknown error",
+        });
+      }),
+    );
+    return {
+      step: "done",
+      values,
+      receivedAt: receiptTime(stored.createdAt),
+    };
+  } catch (error) {
+    // Only the error type: messages of database errors can quote the data.
+    console.error("[withdrawal] not stored", {
+      error: error instanceof Error ? error.name : "Unknown error",
+    });
+    return { step: "confirm", values, problem: "failed" };
+  }
+}
