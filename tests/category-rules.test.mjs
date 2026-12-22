@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 
 const rules = () => import("../lib/category-rules.ts");
-const todo = { todo: true };
 
 const scene = (slug, category, change = {}) => ({
   slug,
@@ -12,7 +11,7 @@ const scene = (slug, category, change = {}) => ({
   ...change,
 });
 
-test("A category slug is lowercase words joined by - or _", todo, async () => {
+test("A category slug is lowercase words joined by - or _", async () => {
   const { categorySlugError } = await rules();
   for (const slug of ["nature", "space-2", "night_cities"])
     assert.equal(categorySlugError(slug), null, slug);
@@ -33,7 +32,7 @@ test("A category slug is lowercase words joined by - or _", todo, async () => {
     assert.equal(typeof categorySlugError(slug), "string", String(slug));
 });
 
-test("Every top level path of the shop is a reserved slug", todo, async () => {
+test("Every top level path of the shop is a reserved slug", async () => {
   const { categorySlugError } = await rules();
   const app = await readdir(new URL("../app/", import.meta.url), {
     withFileTypes: true,
@@ -44,7 +43,7 @@ test("Every top level path of the shop is a reserved slug", todo, async () => {
     assert.match(categorySlugError(slug) ?? "", /reserved/, slug);
 });
 
-test("Creating needs a slug and a name, the rest has defaults", todo, async () => {
+test("Creating needs a slug and a name, the rest has defaults", async () => {
   const { parseCategoryInput } = await rules();
   assert.deepEqual(parseCategoryInput({ slug: "space", name: " Space " }, "create"), {
     ok: true,
@@ -61,7 +60,7 @@ test("Creating needs a slug and a name, the rest has defaults", todo, async () =
   assert.deepEqual(Object.keys(empty.errors).sort(), ["name", "slug"]);
 });
 
-test("Updating validates only what is sent and never the slug", todo, async () => {
+test("Updating validates only what is sent and never the slug", async () => {
   const { parseCategoryInput } = await rules();
   assert.deepEqual(parseCategoryInput({ slug: "other", hidden: true }, "update"), {
     ok: true,
@@ -82,14 +81,14 @@ test("Updating validates only what is sent and never the slug", todo, async () =
     assert.equal(parseCategoryInput(body, "update").ok, false, JSON.stringify(body));
 });
 
-test("Only shown categories with a visible scene are listed", todo, async () => {
+test("Only shown categories with a visible scene are listed", async () => {
   const { isListedCategory } = await rules();
   assert.equal(isListedCategory({ hidden: false, sceneCount: 1 }), true);
   assert.equal(isListedCategory({ hidden: false, sceneCount: 0 }), false);
   assert.equal(isListedCategory({ hidden: true, sceneCount: 3 }), false);
 });
 
-test("The cover is the chosen scene, else the first listed one", todo, async () => {
+test("The cover is the chosen scene, else the first listed one", async () => {
   const { coverSceneOf } = await rules();
   const catalog = [
     scene("cologne_day", "cities", { variantOf: "cologne" }),
@@ -109,14 +108,14 @@ test("The cover is the chosen scene, else the first listed one", todo, async () 
   assert.equal(coverSceneOf({ slug: "space", coverScene: null }, catalog), undefined);
 });
 
-test("Only a category without scenes can be deleted", todo, async () => {
+test("Only a category without scenes can be deleted", async () => {
   const { categoryDeleteBlocker } = await rules();
   assert.equal(categoryDeleteBlocker(0), null);
   assert.match(categoryDeleteBlocker(1), /1 scene\b.*hide/i);
   assert.match(categoryDeleteBlocker(2), /2 scenes/);
 });
 
-test("The sitemap follows the category list, including new ones", todo, async () => {
+test("The sitemap follows the category list, including new ones", { todo: true }, async () => {
   const { sitemapPaths } = await import("../lib/seo.ts");
   const catalog = [scene("aurora", "nature"), scene("comet", "space")];
   assert.deepEqual(sitemapPaths(catalog, ["space", "nature", "empty"]), [
