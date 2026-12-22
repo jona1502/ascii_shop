@@ -59,14 +59,13 @@ test("the admin learns why a test order gets no links or mail", async () => {
 test("test orders are not listed as waiting for a mail when live", async () => {
   const { unsentMailWhere } = await loadAdmin();
   const { downloadableWhere } = await loadStatus();
-  for (const env of [testEnv, liveEnv])
-    assert.deepEqual(unsentMailWhere(env), {
-      ...downloadableWhere(env),
-      mailedAt: null,
-    });
+  for (const env of [testEnv, liveEnv]) {
+    const { AND, ...where } = unsentMailWhere(env);
+    assert.deepEqual(where, { ...downloadableWhere(env), mailedAt: null });
+  }
 });
 
-test("an anonymized order is not waiting for a mail", { todo: true }, async () => {
+test("an anonymized order is not waiting for a mail", async () => {
   const { unsentMailWhere } = await loadAdmin();
   const { downloadableWhere } = await loadStatus();
   for (const env of [testEnv, liveEnv]) {
