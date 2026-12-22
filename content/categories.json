@@ -1,0 +1,5 @@
+{
+  "nature": { "name": "Nature", "cover": "aurora" },
+  "cities": { "name": "Cities", "cover": "cologne_day" },
+  "football": { "name": "Football", "cover": "arminia" }
+}

@@ -117,8 +117,22 @@ async function resolveCategory(tx: Tx, slug: string) {
     where: { slug },
     select: { id: true },
   });
-  if (!category) throw reject("This category does not exist.", 400, "category");
+  if (!category) throw reject(noCategory, 400, "category");
   return category.id;
+}
+
+const noCategory = "This category does not exist.";
+
+/** Rethrows, as a field error if the category was deleted since the lookup. */
+function categoryGone(error: unknown): never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2003" &&
+    // The key that names the constraint differs between Prisma versions.
+    JSON.stringify(error.meta ?? {}).includes("categoryId")
+  )
+    throw reject(noCategory, 400, "category");
+  throw error;
 }
 
 async function resolvePrimary(tx: Tx, slug: string | null) {
@@ -150,7 +164,7 @@ function failOn(error: unknown, fields: Record<string, string>): never {
     error.code === "P2002"
   )
     throw new Rejection(Object.values(fields)[0], 409, fields);
-  throw error;
+  categoryGone(error);
 }
 
 export async function createScene(body: Record<string, unknown>, audit: Audit) {
@@ -222,7 +236,7 @@ export async function updateScene(
   const touched = Object.keys(patch) as (keyof typeof patch)[];
   const touchedSlugs: (string | null)[] = [slug];
   let notice: string | null = null;
-  await prisma.$transaction(async (tx) => {
+  const write = async (tx: Tx) => {
     const current = await tx.product.findUnique({
       where: { slug },
       select: sceneSelect,
@@ -310,7 +324,8 @@ export async function updateScene(
       },
       tx,
     );
-  });
+  };
+  await prisma.$transaction(write).catch(categoryGone);
   revalidateScene(...touchedSlugs);
   return { slug, notice };
 }

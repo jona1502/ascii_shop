@@ -5,16 +5,12 @@ import { getPreviewSources } from "@/components/preview-source";
 import { ProductCard } from "@/components/product-card";
 import { getCatalog } from "@/lib/catalog";
 import { homeSelection } from "@/lib/catalog-home";
+import { getListedCategories } from "@/lib/categories";
+import { coverSceneOf } from "@/lib/category-rules";
 import { pageMetadata } from "@/lib/seo";
-import { categories, type Category, type Product } from "@/lib/types";
+import type { Product } from "@/lib/types";
 
 export const metadata = pageMetadata({ path: "/" });
-
-const categoryScenes = {
-  nature: "aurora",
-  cities: "cologne_day",
-  football: "arminia",
-} satisfies Record<Category, string>;
 
 const steps = [
   [
@@ -51,7 +47,11 @@ function ProductSection({
 }
 
 export default async function Home() {
-  const { fresh, popular, hero, heroFeatured } = homeSelection(await getCatalog());
+  const [catalog, categories] = await Promise.all([
+    getCatalog(),
+    getListedCategories(),
+  ]);
+  const { fresh, popular, hero, heroFeatured } = homeSelection(catalog);
   return (
     <main>
       <Hero
@@ -65,28 +65,31 @@ export default async function Home() {
       />
       <div className="wrap shop-home">
         <ProductSection id="new" title="New" products={fresh} />
-        <section
-          id="categories"
-          className="shop-section"
-          aria-labelledby="categories-title"
-        >
-          <h2 id="categories-title">Categories</h2>
-          <div className="shop-category-grid">
-            {(Object.keys(categories) as Category[]).map((category) => {
-              const scene = categoryScenes[category];
-              return (
-                <Link
-                  key={category}
-                  href={`/category/${category}`}
-                  className="shop-category-card"
-                >
-                  <Preview src={getPreviewSources(scene).desktop} />
-                  <span>{categories[category]}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+        {categories.length > 0 && (
+          <section
+            id="categories"
+            className="shop-section"
+            aria-labelledby="categories-title"
+          >
+            <h2 id="categories-title">Categories</h2>
+            <div className="shop-category-grid">
+              {categories.map((category) => {
+                // A listed category has a scene, so there is always a cover.
+                const scene = coverSceneOf(category, catalog)!;
+                return (
+                  <Link
+                    key={category.slug}
+                    href={`/category/${category.slug}`}
+                    className="shop-category-card"
+                  >
+                    <Preview src={getPreviewSources(scene).desktop} />
+                    <span>{category.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <section
           id="how-it-works"
           className="shop-section"

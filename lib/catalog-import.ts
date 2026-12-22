@@ -34,7 +34,12 @@ export type SeedScene = {
   variantOf?: string;
 };
 
-export type CategoryRow = { slug: string; name: string; sortOrder: number };
+export type CategoryRow = {
+  slug: string;
+  name: string;
+  sortOrder: number;
+  coverScene: string | null;
+};
 
 export type ProductRow = {
   slug: string;
@@ -63,12 +68,14 @@ export type ImportedCatalog = {
 
 /**
  * Maps the JSON scenes to rows. `categoryNames` maps category slug to display
- * name and also fixes the category order. Scene order becomes the sort order.
+ * name and also fixes the category order, `covers` to the scene shown for it.
+ * Scene order becomes the sort order.
  * Throws for scenes the shop could not sell correctly.
  */
 export function importCatalog(
   scenes: readonly SeedScene[],
   categoryNames: Readonly<Record<string, string>>,
+  covers: Readonly<Record<string, string>> = {},
 ): ImportedCatalog {
   const bySlug = new Map<string, SeedScene>();
   for (const scene of scenes) {
@@ -78,7 +85,12 @@ export function importCatalog(
   }
 
   const categories = Object.entries(categoryNames).map(
-    ([slug, name], sortOrder): CategoryRow => ({ slug, name, sortOrder }),
+    ([slug, name], sortOrder): CategoryRow => ({
+      slug,
+      name,
+      sortOrder,
+      coverScene: covers[slug] ?? null,
+    }),
   );
 
   const products = scenes.map((scene, sortOrder): ProductRow => {
