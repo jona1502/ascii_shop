@@ -93,3 +93,16 @@ test(
     );
   },
 );
+
+test("The ultrawide migration covers exactly the seed scenes", async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+  const sql = await read(
+    "../prisma/migrations/20261222120000_pack_ultrawide_stills/migration.sql",
+  );
+  const list = /p\."slug" IN \(([^)]*)\)/.exec(sql)[1];
+  const seeded = JSON.parse(await read("../content/products/order.json"));
+  assert.deepEqual(
+    [...list.matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1]).sort(),
+    [...seeded].sort(),
+  );
+});
