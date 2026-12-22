@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { mono } from "@/app/fonts";
+import { motion as choice } from "./motion-toggle";
 
 /**
  * Animated ASCII city skyline. Fills its parent element completely
@@ -439,15 +440,15 @@ function drawCity(canvas: HTMLCanvasElement) {
   function sync() {
     cancelAnimationFrame(raf);
     if (!visible || document.hidden) return;
-    // Reduced motion: one static frame, no loop.
-    if (motion.matches) {
+    // Reduced motion or paused: one static frame, no loop.
+    if (motion.matches || choice.paused()) {
       pointer.x = pointer.y = -1000;
       update(0);
       paint();
     } else raf = requestAnimationFrame(tick);
   }
   function move(e: PointerEvent) {
-    if (motion.matches) return;
+    if (motion.matches || choice.paused()) return;
     const rect = canvas.getBoundingClientRect();
     const inside =
       e.clientX >= rect.left &&
@@ -495,6 +496,7 @@ function drawCity(canvas: HTMLCanvasElement) {
     visible = entry.isIntersecting;
     sync();
   });
+  const leaveChoice = choice.subscribe(sync);
   resize();
   sizeObserver.observe(canvas);
   observer.observe(canvas);
@@ -505,6 +507,7 @@ function drawCity(canvas: HTMLCanvasElement) {
   document.documentElement.addEventListener("pointerleave", leave);
   return () => {
     cancelAnimationFrame(raf);
+    leaveChoice();
     observer.disconnect();
     sizeObserver.disconnect();
     motion.removeEventListener("change", sync);

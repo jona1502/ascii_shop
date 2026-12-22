@@ -269,6 +269,7 @@ export function OrderActions({
             className="field"
             inputMode="decimal"
             autoComplete="off"
+            aria-invalid={(!outdated && !refundValid) || undefined}
             value={refundText}
             onChange={(event) => setRefundText(event.target.value)}
           />

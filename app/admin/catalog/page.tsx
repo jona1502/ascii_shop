@@ -112,7 +112,8 @@ export default async function AdminCatalogPage({ searchParams }: Props) {
           {filtered ? "No scenes match this filter." : "No scenes yet."}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        // relative keeps the hidden texts inside the scroll box.
+        <div className="relative overflow-x-auto">
           <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Scenes in catalog order. Moving a scene changes its position

@@ -2,6 +2,23 @@ import type { Product } from "./types";
 
 export type VariantEntry = { param: string; label: string; product: Product };
 
+const timesOfDay = new Set([
+  "dawn",
+  "morning",
+  "day",
+  "evening",
+  "dusk",
+  "night",
+]);
+
+/** What the variants of a group differ in, as far as their labels tell. */
+export function variantGroupLabel(labels: string[]) {
+  return labels.length &&
+    labels.every((label) => timesOfDay.has(label.toLowerCase()))
+    ? "Time of day"
+    : "Variant";
+}
+
 /** Query parameter value for a variant label, e.g. "Day" -> "day". */
 export function variantParam(label: string) {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, "-");

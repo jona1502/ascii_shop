@@ -67,7 +67,12 @@ function Section({
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={`Table: ${head.join(", ")}`}
+      className="overflow-x-auto"
+    >
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line text-ink-mute">
           <tr>
