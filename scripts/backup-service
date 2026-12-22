@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// Dienst "backup" im Compose-File: schläft bis zur festen Nachtzeit und startet
+// dann scripts/backup-db. Beendet sich nie selbst, damit ein fehlendes oder
+// fehlgeschlagenes Backup weder Neustart-Schleifen noch den Deploy auslöst.
+const { spawn } = require("node:child_process");
+const { resolve } = require("node:path");
+const { loadEnvConfig } = require("@next/env");
+const { PrismaClient } = require("@prisma/client");
+const { backupConfig, catchUpDue, nextRun } = require("../lib/backup-rules.ts");
+const { ensureBackupStatus } = require("../lib/backup-status.ts");
+
+function backup() {
+  return new Promise((done) => {
+    const child = spawn(process.execPath, [resolve(__dirname, "backup-db")], { stdio: "inherit" });
+    child.once("error", (error) => {
+      console.error(`[backup] Start fehlgeschlagen (${error.name}).`);
+      done();
+    });
+    child.once("close", done);
+  });
+}
+
+/** Liegt das letzte geplante Backup zurück, etwa nach der Einrichtung? */
+async function overdue() {
+  const db = new PrismaClient();
+  try {
+    return catchUpDue(await ensureBackupStatus(db, new Date()), new Date());
+  } catch (error) {
+    console.error(`[backup] Status nicht lesbar (${error.name}), warte auf den nächsten Termin.`);
+    return false;
+  } finally {
+    await db.$disconnect();
+  }
+}
+
+function schedule(after) {
+  // "after" verhindert einen zweiten Lauf, wenn der Timer etwas zu früh feuert.
+  const next = nextRun(new Date(Math.max(Date.now(), after)));
+  console.log(`[backup] Nächstes Backup: ${next.toISOString()}`);
+  setTimeout(async () => {
+    await backup();
+    schedule(next.getTime());
+  }, next.getTime() - Date.now());
+}
+
+async function main() {
+  loadEnvConfig(resolve(__dirname, ".."));
+  process.on("SIGTERM", () => process.exit(0));
+  const config = backupConfig(process.env);
+  if (config.state !== "ready") {
+    console.warn(
+      config.state === "off"
+        ? "[backup] Nicht eingerichtet, es werden keine Backups erstellt."
+        : `[backup] Einrichtung unvollständig, keine Backups: ${config.problem}`,
+    );
+    setInterval(() => {}, 24 * 60 * 60 * 1000);
+    return;
+  }
+  if (await overdue()) await backup();
+  schedule(0);
+}
+
+main();
