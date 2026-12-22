@@ -79,3 +79,47 @@ test("the health line warns about a payment that stays pending", async () => {
   assert.match(stuck.detail, /1 payment pending/);
   assert.match(stuck.detail, /webhook/);
 });
+
+test("the health line is labelled as the configuration, not the offer", { todo: true }, async () => {
+  const { paymentMethodsLabel } = await load();
+  assert.match(paymentMethodsLabel, /configured/i);
+});
+
+test("a checkout reports every payment method problem on its own", { todo: true }, async () => {
+  const { methodAlerts } = await load();
+  assert.deepEqual(methodAlerts({ ignored: [], dropped: [] }), []);
+  assert.deepEqual(
+    methodAlerts({ ignored: ["paypall", "sepa"], dropped: ["paypal", "klarna"] }),
+    [
+      { problem: "unknown", methods: "paypall, sepa" },
+      { problem: "not-offered", methods: "paypal" },
+      { problem: "not-offered", methods: "klarna" },
+    ],
+  );
+  assert.deepEqual(
+    methodAlerts({
+      ignored: [],
+      dropped: [],
+      refused: { methods: ["paypal", "klarna"], reason: "Error code: x." },
+    }),
+    [{ problem: "refused", methods: "paypal, klarna", reason: "Error code: x." }],
+  );
+});
+
+test("a refusal is named by its code, never by Stripe's message", { todo: true }, async () => {
+  const { refusalReason } = await load();
+  const reason = refusalReason({
+    code: "parameter_invalid",
+    requestId: "req_Ab12",
+    message: "Invalid email address: someone@example.com",
+  });
+  assert.match(reason, /parameter_invalid/);
+  assert.match(reason, /req_Ab12/);
+  assert.doesNotMatch(reason, /someone|email/i);
+  // Anything that does not look like a code or a request id is left out.
+  assert.doesNotMatch(
+    refusalReason({ code: "a@example.com", requestId: "sk_live_secret" }),
+    /example|secret/,
+  );
+  assert.match(refusalReason({}), /no error code/i);
+});

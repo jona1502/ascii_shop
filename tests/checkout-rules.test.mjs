@@ -176,3 +176,29 @@ test("the cart of a checkout is emptied when paid or pending, not when failed", 
   assert.equal(where.NOT, undefined);
   assert.ok(orderedWhere({ STRIPE_SECRET_KEY: "sk_live_x" }).NOT);
 });
+
+test("a customer's order count matches the orders of the CSV export", { todo: true }, async () => {
+  const { countedOrdersWhere } = await loadStatus();
+  const { ordersCsv } = await import("../lib/report-csv.ts");
+  const { revenueWhere } = await import("../lib/stripe-mode.ts");
+  const statuses = ["PENDING", "PAID", "PARTIALLY_REFUNDED", "REFUNDED", "DISPUTED"];
+  const listed = statuses.filter((status) => {
+    const csv = ordersCsv([
+      {
+        id: "o", createdAt: new Date(0), email: "a@example.com", paymentIntentId: null,
+        status, country: null, total: 300, subtotal: null, tax: null,
+        currency: "eur", refundedAmount: 0, items: [],
+      },
+    ]);
+    return csv.trim().split("\r\n").length > 1;
+  });
+  for (const env of [
+    { STRIPE_SECRET_KEY: "sk_test_x" },
+    { STRIPE_SECRET_KEY: "sk_live_x" },
+  ]) {
+    const { status, ...mode } = countedOrdersWhere(env);
+    assert.deepEqual(statuses.filter((value) => value !== status.not), listed);
+    // Test orders of a live shop are in neither.
+    assert.deepEqual(mode, revenueWhere(env));
+  }
+});

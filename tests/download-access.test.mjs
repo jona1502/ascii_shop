@@ -66,6 +66,24 @@ test("test orders are not listed as waiting for a mail when live", async () => {
     });
 });
 
+test("an anonymized order is not waiting for a mail", { todo: true }, async () => {
+  const { unsentMailWhere } = await loadAdmin();
+  const { downloadableWhere } = await loadStatus();
+  for (const env of [testEnv, liveEnv]) {
+    const where = unsentMailWhere(env);
+    assert.deepEqual(where.AND, [
+      {
+        NOT: {
+          email: { endsWith: "@anonymized.invalid", mode: "insensitive" },
+        },
+      },
+    ]);
+    // The test order filter of a live shop has to survive next to it.
+    for (const [key, value] of Object.entries(downloadableWhere(env)))
+      assert.deepEqual(where[key], value);
+  }
+});
+
 test("a refused live event is shown before any test event", async () => {
   const { refusedEventQuery } = await loadMode();
   const query = refusedEventQuery(new Date("2026-12-22T12:00:00Z"));
