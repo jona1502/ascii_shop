@@ -38,10 +38,7 @@ test("sensitive admin actions ask for a fresh code", () => {
     "app/api/admin/customers/[id]/anonymize/route.ts",
     "app/api/admin/customers/[id]/export/route.ts",
     "app/api/admin/exports/[kind]/route.ts",
+    "app/api/admin/orders/[id]/refund/route.ts",
   ])
     assert.match(read(route), /freshCode: true/, route);
-});
-
-test("a refund asks for a fresh code", { todo: true }, () => {
-  assert.match(read("app/api/admin/orders/[id]/refund/route.ts"), /freshCode: true/);
 });

@@ -1,3 +1,5 @@
+import { askedForCode } from "@/lib/two-factor-client";
+
 export type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: string; fields?: Record<string, string> };
@@ -19,7 +21,9 @@ export async function adminApi<T = Record<string, unknown>>(
     const failure = data as {
       error?: string;
       fields?: Record<string, string>;
+      code?: string;
     } | null;
+    if (failure) askedForCode(failure);
     return {
       ok: false,
       error: failure?.error ?? "Something went wrong.",
