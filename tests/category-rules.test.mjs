@@ -146,3 +146,27 @@ test("A slug never collides with a static admin route", async () => {
   for (const name of names)
     assert.match(categorySlugError(name) ?? "", /reserved/, name);
 });
+
+test("A stored cover stays selectable while it is not visible", { todo: true }, async () => {
+  const { coverChoices } = await rules();
+  const scenes = [
+    { slug: "aurora", name: "Aurora", status: "LIVE" },
+    { slug: "campfire", name: "Campfire", status: "DRAFT" },
+    { slug: "comet", name: "Comet", status: "ARCHIVED" },
+  ];
+  const aurora = { slug: "aurora", label: "Aurora (aurora)" };
+  assert.deepEqual(coverChoices(scenes, "campfire"), {
+    options: [aurora, { slug: "campfire", label: "Campfire (campfire), not visible" }],
+    selected: "campfire",
+  });
+  assert.deepEqual(coverChoices(scenes, "aurora"), {
+    options: [aurora],
+    selected: "aurora",
+  });
+  // Moved to another category, or none chosen.
+  for (const stored of ["nyc", null])
+    assert.deepEqual(coverChoices(scenes, stored), {
+      options: [aurora],
+      selected: "",
+    });
+});
