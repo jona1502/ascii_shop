@@ -5,7 +5,7 @@ const load = () => import("../lib/page-view-rules.ts");
 
 const plain = (path) => ({ path, productSlug: null, categorySlug: null });
 
-test("public pages are tracked as they are", { todo: true }, async () => {
+test("public pages are tracked as they are", async () => {
   const { normalisePath } = await load();
   for (const path of [
     "/",
@@ -24,7 +24,7 @@ test("public pages are tracked as they are", { todo: true }, async () => {
   }
 });
 
-test("query, hash and trailing slash are dropped", { todo: true }, async () => {
+test("query, hash and trailing slash are dropped", async () => {
   const { normalisePath } = await load();
   assert.deepEqual(
     normalisePath("/checkout/success?session_id=cs_test_secret"),
@@ -35,7 +35,7 @@ test("query, hash and trailing slash are dropped", { todo: true }, async () => {
   assert.deepEqual(normalisePath("/?utm_source=mail"), plain("/"));
 });
 
-test("product and category slugs are extracted", { todo: true }, async () => {
+test("product and category slugs are extracted", async () => {
   const { normalisePath } = await load();
   assert.deepEqual(normalisePath("/product/aurora_night/?variant=day"), {
     path: "/product/aurora_night",
@@ -49,7 +49,7 @@ test("product and category slugs are extracted", { todo: true }, async () => {
   });
 });
 
-test("everything off the allowlist is rejected", { todo: true }, async () => {
+test("everything off the allowlist is rejected", async () => {
   const { normalisePath } = await load();
   for (const path of [
     "/admin",
@@ -85,12 +85,12 @@ const browsers = [
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
 ];
 
-test("browsers are not bots", { todo: true }, async () => {
+test("browsers are not bots", async () => {
   const { isBotUserAgent } = await load();
   for (const ua of browsers) assert.equal(isBotUserAgent(ua), false, ua);
 });
 
-test("bots, tools and empty user agents are bots", { todo: true }, async () => {
+test("bots, tools and empty user agents are bots", async () => {
   const { isBotUserAgent } = await load();
   for (const ua of [
     null,
@@ -119,7 +119,7 @@ test("bots, tools and empty user agents are bots", { todo: true }, async () => {
   }
 });
 
-test("DNT and Global Privacy Control opt out", { todo: true }, async () => {
+test("DNT and Global Privacy Control opt out", async () => {
   const { isOptedOut } = await load();
   assert.equal(isOptedOut(new Headers({ dnt: "1" })), true);
   assert.equal(isOptedOut(new Headers({ "sec-gpc": "1" })), true);
@@ -127,14 +127,14 @@ test("DNT and Global Privacy Control opt out", { todo: true }, async () => {
   assert.equal(isOptedOut(new Headers()), false);
 });
 
-test("the day is the Berlin calendar day", { todo: true }, async () => {
+test("the day is the Berlin calendar day", async () => {
   const { berlinDay } = await load();
   assert.equal(berlinDay(new Date("2026-12-22T22:59:59Z")), "2026-12-22");
   assert.equal(berlinDay(new Date("2026-12-22T23:00:00Z")), "2026-12-23");
   assert.equal(berlinDay(new Date("2026-06-30T22:00:00Z")), "2026-07-01");
 });
 
-test("the visitor hash depends on salt, IP and user agent", { todo: true }, async () => {
+test("the visitor hash depends on salt, IP and user agent", async () => {
   const { visitorHash } = await load();
   const hash = visitorHash("salt", "203.0.113.7", "agent");
   assert.match(hash, /^[0-9a-f]{64}$/);
@@ -146,7 +146,7 @@ test("the visitor hash depends on salt, IP and user agent", { todo: true }, asyn
   assert.match(visitorHash("salt", null, "agent"), /^[0-9a-f]{64}$/);
 });
 
-test("retention is 25 months and the daily cap 500", { todo: true }, async () => {
+test("retention is 25 months and the daily cap 500", async () => {
   const { RETENTION_MONTHS, MAX_VIEWS_PER_VISITOR_PER_DAY, retentionCutoff } =
     await load();
   assert.equal(RETENTION_MONTHS, 25);
@@ -162,7 +162,7 @@ test("retention is 25 months and the daily cap 500", { todo: true }, async () =>
   );
 });
 
-test("a variant counts for its primary scene", { todo: true }, async () => {
+test("a variant counts for its primary scene", async () => {
   const { productView } = await load();
   assert.deepEqual(productView({ slug: "aurora" }), {
     path: "/product/aurora",
@@ -174,7 +174,7 @@ test("a variant counts for its primary scene", { todo: true }, async () => {
   });
 });
 
-test("the body is read up to the limit only", { todo: true }, async () => {
+test("the body is read up to the limit only", async () => {
   const { readLimitedText, MAX_BODY_BYTES } = await load();
   const request = (body) =>
     new Request("http://shop.test/api/page-view", { method: "POST", body });
