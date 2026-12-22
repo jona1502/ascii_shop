@@ -68,7 +68,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
 | Auslieferung | Signierte, zeitlich begrenzte Download-Links | Dateien sind nicht öffentlich abrufbar |
 | Hosting | Eigener Server bei Hetzner, Docker-Container | Volle Kontrolle, feste niedrige Kosten |
-| Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` baut ein neues Image, der Server zieht es |
+| Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` außer reinen Doku-Änderungen baut ein neues Image, der Server zieht es |
 | DNS und Proxy | Cloudflare | DNS, TLS und Schutz vor dem Server, passt zu R2 |
 
 Stripe ist kein Merchant of Record. Beim Verkauf digitaler Güter an Privatkunden in der EU gilt die Umsatzsteuer des Kundenlandes. Stripe Tax berechnet sie und weist sie aus, abführen muss sie der Shop-Betreiber selbst, in der Regel über das OSS-Verfahren beim Bundeszentralamt für Steuern. Bei Kleinunternehmerregelung und unter 10.000 € EU-Auslandsumsatz pro Jahr gelten Ausnahmen. Das vor dem Launch mit einem Steuerberater klären.
@@ -241,6 +241,19 @@ Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (P
 - Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
 
 Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
+
+## CI, Deploy und Updates
+
+Pull Requests (`.github/workflows/ci.yml`):
+
+- Immer laufen Lint, Typecheck und Tests.
+- Das Docker-Image wird nur gebaut, wenn sich etwas geändert hat, das es formt: `Dockerfile`, `.dockerignore`, `package.json`, `package-lock.json`, `next.config.ts`, `prisma.config.ts`, `prisma/`, `scripts/`, die ins Image kopierten Dateien aus `lib/` und die Workflows selbst. Die Liste steht in `.github/scripts/changes.sh`. Eine neue `COPY`-Zeile im `Dockerfile` für `scripts/` oder `lib/` gehört dort dazu, ein Test prüft das.
+- Bei anderen Code-Änderungen läuft statt des Images nur `npm run build`. Reine Dokumentation braucht beides nicht.
+- Ein neuer Push bricht den noch laufenden Lauf desselben Pull Requests ab.
+
+Deploy (`.github/workflows/deploy.yml`): Ein Push auf `main` prüft, baut das Image und spielt es auf den Server. Ändert ein Push nur `*.md` im Wurzelverzeichnis oder Dateien unter `docs/`, läuft kein Deploy. Zu solchen Commits gibt es kein Image, für den Rollback also den SHA eines Commits wählen, dessen Deploy gelaufen ist.
+
+Abhängigkeiten: Dependabot (`.github/dependabot.yml`) öffnet einmal im Monat Pull Requests für npm, GitHub Actions und das Node-Image, Minor und Patch gebündelt, Major einzeln. Sicherheitsupdates werden in den Repository-Einstellungen unter "Code security" eingeschaltet. Das Postgres-Image in den Compose-Dateien ist ausgenommen, weil ein neues Major die vorhandenen Daten nicht lesen kann. Actions sind auf Commit-Hashes festgelegt, die Version steht als Kommentar dahinter.
 
 ## Shop-Einstellungen: Fail-open
 
