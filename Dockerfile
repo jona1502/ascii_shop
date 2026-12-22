@@ -20,6 +20,8 @@ COPY --from=build /app/prisma.config.ts ./
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
+# Recovery for a lost authenticator, run with docker compose exec.
+COPY --from=build /app/scripts/reset-admin-2fa.mjs ./scripts/
 RUN mkdir -p .next/cache && chown -R node:node .next
 USER node
 EXPOSE 3000
