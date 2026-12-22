@@ -20,7 +20,7 @@ const order = (status = "PAID", stripeSessionId = "cs_test_1") => ({
 const testEnv = { STRIPE_SECRET_KEY: "sk_test_x" };
 const liveEnv = { STRIPE_SECRET_KEY: "sk_live_x", STRIPE_LIVE_MODE: "true" };
 
-test("a download token names its link and cannot be guessed from the id", { todo: true }, async () => {
+test("a download token names its link and cannot be guessed from the id", async () => {
   const { downloadToken, linkIdFromToken } = await load();
   const token = downloadToken(id, secret);
   assert.match(token, /^[A-Za-z0-9]+\.[A-Za-z0-9_-]{43}$/);
@@ -28,7 +28,7 @@ test("a download token names its link and cannot be guessed from the id", { todo
   assert.notEqual(downloadToken(id, "another-secret"), token);
 });
 
-test("changed, shortened and foreign tokens are rejected", { todo: true }, async () => {
+test("changed, shortened and foreign tokens are rejected", async () => {
   const { downloadToken, linkIdFromToken } = await load();
   const token = downloadToken(id, secret);
   const mac = token.split(".")[1];
@@ -52,14 +52,14 @@ test("changed, shortened and foreign tokens are rejected", { todo: true }, async
     assert.equal(linkIdFromToken(bad, secret), null, bad.slice(0, 80));
 });
 
-test("the address of a link is the same every time it is built", { todo: true }, async () => {
+test("the address of a link is the same every time it is built", async () => {
   const { downloadUrl, downloadToken } = await load();
   const url = downloadUrl("https://shop.example/path", id, secret);
   assert.equal(url, `https://shop.example/download/${downloadToken(id, secret)}`);
   assert.equal(downloadUrl("https://shop.example/path", id, secret), url);
 });
 
-test("a link works while order, expiry and limit allow it", { todo: true }, async () => {
+test("a link works while order, expiry and limit allow it", async () => {
   const { refusalOf, maxDownloadsPerLink } = await load();
   assert.ok(maxDownloadsPerLink >= 20, "generous for resumed 4K downloads");
   assert.equal(refusalOf(link(), order(), now, testEnv), null);
@@ -76,7 +76,7 @@ test("a link works while order, expiry and limit allow it", { todo: true }, asyn
   assert.equal(refusalOf(link({ revokedAt: now }), order(), now, testEnv), "revoked");
 });
 
-test("refund, dispute and a test order in a live shop end access", { todo: true }, async () => {
+test("refund, dispute and a test order in a live shop end access", async () => {
   const { refusalOf } = await load();
   for (const status of ["PENDING", "REFUNDED", "DISPUTED"])
     assert.equal(refusalOf(link(), order(status), now, testEnv), "forbidden");
@@ -85,7 +85,7 @@ test("refund, dispute and a test order in a live shop end access", { todo: true 
 });
 
 // Only an expiry may be named to the visitor, so it must not hide the others.
-test("an expired link of a blocked order is not reported as expired", { todo: true }, async () => {
+test("an expired link of a blocked order is not reported as expired", async () => {
   const { refusalOf } = await load();
   const old = { expiresAt: new Date("2026-12-01T00:00:00Z") };
   assert.equal(refusalOf(link(old), order("REFUNDED"), now, testEnv), "forbidden");
@@ -95,7 +95,7 @@ test("an expired link of a blocked order is not reported as expired", { todo: tr
   );
 });
 
-test("prefetches and previews are recognised", { todo: true }, async () => {
+test("prefetches and previews are recognised", async () => {
   const { isSpeculative } = await load();
   for (const [name, value] of [
     ["sec-purpose", "prefetch"],
@@ -113,7 +113,7 @@ test("prefetches and previews are recognised", { todo: true }, async () => {
   );
 });
 
-test("an IP address is only kept as a keyed hash", { todo: true }, async () => {
+test("an IP address is only kept as a keyed hash", async () => {
   const { ipHash } = await load();
   const hash = ipHash("203.0.113.7", secret);
   assert.match(hash, /^[0-9a-f]{64}$/);
@@ -123,13 +123,13 @@ test("an IP address is only kept as a keyed hash", { todo: true }, async () => {
   assert.equal(ipHash(null, secret), null);
 });
 
-test("download records are kept for 180 days", { todo: true }, async () => {
+test("download records are kept for 180 days", async () => {
   const { eventCutoff, eventRetentionDays } = await load();
   assert.equal(eventRetentionDays, 180);
   assert.equal(eventCutoff(now).toISOString(), "2026-06-25T12:00:00.000Z");
 });
 
-test("the admin sees every file of an order with its downloads", { todo: true }, async () => {
+test("the admin sees every file of an order with its downloads", async () => {
   const { downloadRows } = await load();
   const lastAt = new Date("2026-12-22T10:00:00Z");
   const expiresAt = new Date("2026-12-29T10:00:00Z");
