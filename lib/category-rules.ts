@@ -12,9 +12,9 @@ const slugPattern = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 const sceneSlugPattern = /^[a-z0-9_]{1,64}$/;
 
 /**
- * Top level paths of the shop and folders of the buckets, plus "new", which is
- * a page of the admin. A category lives below /category/, but its slug should
- * never read like one of these.
+ * Top level paths of the shop and folders of the buckets, which a category slug
+ * should not read like, plus "new" and "reorder": static routes of the admin,
+ * which would win over the page and the API of such a category.
  */
 const reservedSlugs: readonly string[] = [
   "account",
@@ -33,6 +33,7 @@ const reservedSlugs: readonly string[] = [
   "previews",
   "privacy",
   "product",
+  "reorder",
   "sign-in",
   "sign-up",
   "terms",

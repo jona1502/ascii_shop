@@ -129,7 +129,7 @@ test("The sitemap follows the category list, including new ones", async () => {
   ]);
 });
 
-test("A slug never collides with a static admin route", { todo: true }, async () => {
+test("A slug never collides with a static admin route", async () => {
   const { categorySlugError } = await rules();
   const names = [];
   for (const dir of ["../app/api/admin/categories/", "../app/admin/categories/"]) {
