@@ -106,7 +106,17 @@ export async function resolveOrder(request: Request) {
   const order = id
     ? await prisma.order.findUnique({
         where: { id },
-        select: { id: true, email: true, status: true, mailedAt: true },
+        select: {
+          id: true,
+          email: true,
+          status: true,
+          mailedAt: true,
+          total: true,
+          refundedAmount: true,
+          disputeState: true,
+          disputeLostAmount: true,
+          paymentIntentId: true,
+        },
       })
     : null;
   return order ?? orderError("Order not found.", 404);

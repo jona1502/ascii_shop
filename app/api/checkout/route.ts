@@ -73,6 +73,9 @@ export async function POST(request: Request) {
         ? { customer_email: account.user.email }
         : {}),
       metadata,
+      // Marks the charge as ours, so that the webhook can tell its refunds
+      // from those of other payments in the Stripe account.
+      payment_intent_data: { metadata: { source: checkoutSource } },
       line_items: items.map(({ product, plan }) => ({
         quantity: 1,
         price_data: {

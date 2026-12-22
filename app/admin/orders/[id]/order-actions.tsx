@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/admin-confirm-dialog";
 import { adminApi } from "@/components/admin-api";
+import { priceText } from "@/components/price-text";
 import { Toast } from "@/components/toast";
 import { maxNoteLength } from "@/lib/order-admin-rules";
+import { parseEuroAmount } from "@/lib/refund-rules";
 
 /** Shared request state of the buttons and the note form. */
 function useOrderAction(id: string) {
@@ -49,6 +51,10 @@ export function OrderActions({
   mailed,
   mailBlocker,
   linkBlocker,
+  refundedAmount,
+  refundable,
+  refundBlocker,
+  inquiry,
 }: {
   id: string;
   email: string;
@@ -56,11 +62,28 @@ export function OrderActions({
   /** Why the action is not possible, or null. */
   mailBlocker: string | null;
   linkBlocker: string | null;
+  refundedAmount: number;
+  /** Cents that can still be refunded. */
+  refundable: number;
+  refundBlocker: string | null;
+  /** The bank is asking about the payment, which can still be refunded. */
+  inquiry: boolean;
 }) {
   const { busy, error, setError, notice, run } = useOrderAction(id);
   const [confirming, setConfirming] = useState(false);
+  // The refunded amount when the dialog opened, null while it is closed. A
+  // retry has to send this, not the value of a page refreshed in between.
+  const [refundBase, setRefundBase] = useState<number | null>(null);
+  const refunding = refundBase !== null;
+  const outdated = refunding && refundBase !== refundedAmount;
+  const [refundText, setRefundText] = useState("");
+  const refundAmount = parseEuroAmount(refundText);
+  const refundValid =
+    !outdated && refundAmount !== null && refundAmount <= refundable;
   const mailLabel = mailed ? "Resend email" : "Send order email";
-  const reasons = [...new Set([mailBlocker, linkBlocker])].filter(Boolean);
+  const reasons = [
+    ...new Set([mailBlocker, linkBlocker, refundBlocker]),
+  ].filter(Boolean);
 
   async function resend() {
     const data = await run<{ mail: "sent" | "already" }>(
@@ -74,12 +97,28 @@ export function OrderActions({
     if (data) setConfirming(false);
   }
 
+  async function refund() {
+    if (!refundValid) return;
+    const data = await run<{ replayed: boolean; status: string | null }>(
+      "refund",
+      { amount: refundAmount, refundedAmount: refundBase },
+      ({ replayed, status }) => {
+        if (status === "requires_action")
+          return "Stripe needs further action before this refund is paid. Check the payment in Stripe.";
+        return replayed
+          ? "This refund was already submitted. The order updates once Stripe confirms it."
+          : "Refund sent. The order updates once Stripe confirms it.";
+      },
+    );
+    if (data) setRefundBase(null);
+  }
+
   return (
     <section aria-labelledby="actions-title" className="space-y-4">
       <h2 id="actions-title" className="text-xl font-semibold">
         Actions
       </h2>
-      {error && !confirming && (
+      {error && !confirming && !refunding && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
@@ -103,6 +142,17 @@ export function OrderActions({
           }
         >
           Renew download links
+        </button>
+        <button
+          className="btn-secondary"
+          disabled={busy || refundBlocker !== null}
+          onClick={() => {
+            setError("");
+            setRefundText((refundable / 100).toFixed(2));
+            setRefundBase(refundedAmount);
+          }}
+        >
+          Refund…
         </button>
       </div>
       <p className="text-sm text-ink-mute">
@@ -129,6 +179,52 @@ export function OrderActions({
             : "The order confirmation with download links goes to "}
           <span className="break-all font-mono">{email}</span>.
         </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        title="Refund payment?"
+        open={refunding}
+        busy={busy}
+        error={error}
+        confirmLabel={
+          refundValid ? `Refund ${priceText(refundAmount)}` : "Refund"
+        }
+        confirmDisabled={!refundValid}
+        onClose={() => {
+          setRefundBase(null);
+          setError("");
+        }}
+        onConfirm={refund}
+      >
+        <p className="text-sm text-ink-mute">
+          The money goes back through Stripe and cannot be taken again. A full
+          refund ends the downloads, a partial one keeps them.
+        </p>
+        {inquiry && (
+          <p className="text-sm">
+            The bank has an open inquiry. Only a full refund settles it, after
+            a partial one it can still become a dispute.
+          </p>
+        )}
+        <p className="text-sm">
+          Already refunded: {priceText(refundedAmount)}
+        </p>
+        {outdated && (
+          <p role="alert" className="text-sm text-danger">
+            The refunded amount changed while this dialog was open. Close it
+            and check the order before you refund again.
+          </p>
+        )}
+        <label className="block space-y-1 text-sm">
+          <span>Amount in EUR, at most {priceText(refundable)}</span>
+          <input
+            className="field"
+            inputMode="decimal"
+            autoComplete="off"
+            value={refundText}
+            onChange={(event) => setRefundText(event.target.value)}
+          />
+        </label>
       </ConfirmDialog>
 
       <Toast message={notice} />
