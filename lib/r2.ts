@@ -6,6 +6,8 @@ import { isValidFileKey } from "./catalog-import";
 import type { SignedLink } from "./types";
 
 const lifetime = 7 * 24 * 60 * 60;
+/** How long Resend remembers an idempotency key, in milliseconds. */
+const retryWindow = 24 * 60 * 60 * 1000;
 let client: S3Client | undefined;
 
 async function signFiles(
@@ -75,9 +77,14 @@ export async function createSignedLinks(
       throw new Error("The order has not been paid.");
 
     // Keep retries of the initial email identical, including the signed URLs.
+    // Later sends get new links, or they could arrive almost expired.
     const first = initial
       ? await tx.downloadLink.findFirst({
-          where: { orderItem: { orderId }, expiresAt: { gt: new Date() } },
+          where: {
+            orderItem: { orderId },
+            createdAt: { gt: new Date(Date.now() - retryWindow) },
+            expiresAt: { gt: new Date() },
+          },
           orderBy: { expiresAt: "asc" },
           select: { expiresAt: true },
         })
