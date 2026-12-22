@@ -2,7 +2,11 @@
 
 Webshop für animierte ASCII-Art-Wallpaper aus dem Repo [ascii_art](https://github.com/jona1502/ascii_art).
 
-Dieses Dokument beschreibt Ziel, Aufbau und offene Entscheidungen. Es ist der Ausgangspunkt für die Umsetzung und wird mit dem Projekt aktualisiert.
+Dieses Dokument beschreibt, was der Shop tut und wie er aufgebaut ist.
+
+- Lokal starten: [Lokale Entwicklung](#lokale-entwicklung)
+- Betreiben, zurückrollen, wiederherstellen: [Betriebshandbuch](docs/betrieb.md)
+- Design: [DESIGN.md](DESIGN.md), Arbeitsweise: [ORCHESTRA.md](ORCHESTRA.md), Entscheidungen: [docs/decisions](docs/decisions/)
 
 ## Ziel
 
@@ -54,11 +58,11 @@ Mögliche Erweiterungen, später zu entscheiden:
 
 `fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Coming soon“.
 
-## Empfohlener Stack
+## Stack
 
 | Teil | Wahl | Begründung |
 |---|---|---|
-| Frontend | Next.js (App Router) mit TypeScript | Statische Produktseiten, schnelle Vorschauen, einfaches Hosting |
+| Frontend | Next.js (App Router) mit TypeScript | Seiten rendern zur Laufzeit auf dem Server, API-Routen im selben Projekt |
 | Styling | Tailwind CSS mit den Tokens aus [DESIGN.md](DESIGN.md) | Schlichter weißer Shop, ASCII nur in der Hero |
 | Zahlung | Stripe Checkout mit Stripe Tax | Volle Kontrolle über Checkout und Daten, Stripe Tax berechnet die Umsatzsteuer je Kundenland |
 | ORM | Prisma | Schema, Migrationen und typsicherer Zugriff auf Postgres |
@@ -98,6 +102,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
+| `/install` | Anleitung zum Einrichten der Wallpaper |
 | `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
 
@@ -166,7 +171,7 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
 5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
-6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer oder im Konto lassen sich neue Links anfordern.
+6. Die Links laufen nach 7 Tagen ab. Mit Bestellnummer und E-Mail-Adresse oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
 
 ## Downloads
@@ -270,21 +275,28 @@ Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 
 Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorher müssen die Videos in `ascii_art` auf Git LFS oder Releases umgestellt werden, weil die Git-Historie sonst sehr groß wird.
 
-## Geplante Ordnerstruktur
+## Ordnerstruktur
 
 ```
 ascii_shop/
-├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
-│   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
-├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte
-├── content/products/    # Seed-Quelle: eine Datei pro Szene, Reihenfolge in order.json
-├── emails/              # Mailvorlagen (React Email)
-├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
-├── prisma/              # Schema und Migrationen
-├── scripts/             # Asset-Sync und Erzeugung der Vorschauen
-├── public/              # Logo, Favicon, statische Bilder
-├── DESIGN.md            # Design-System: Farben, Schrift, Komponenten, Hero
-└── README.md
+├── app/                  # Next.js-Seiten (Shop, Konto, Rechtliches), dazu:
+│   ├── admin/            #   Admin-Oberfläche
+│   ├── api/              #   Checkout, Stripe-Webhook, Better Auth, Admin-API, Health
+│   └── download/         #   Download-Route
+├── components/           # UI-Bausteine, z. B. Navbar, Vorschau, Produktkarte
+├── content/products/     # Seed-Quelle: eine Datei pro Szene, Reihenfolge in order.json
+├── emails/               # Mailvorlagen (React Email)
+├── lib/                  # Logik: Auth, Warenkorb, Zahlung, Downloads, Katalog, Berichte, Backups
+├── prisma/               # Schema und Migrationen
+├── scripts/              # Lokaler Start, Asset-Sync, Seed, Backup und Wiederherstellung
+├── tests/                # node --test
+├── public/               # Statische Dateien, lokale Vorschauen (nicht im Git)
+├── deploy/               # Compose-Datei des Servers
+├── .github/              # CI, Deploy, Rollback, Dependabot
+├── docs/                 # Betriebshandbuch, Entscheidungen, Plan
+├── instrumentation.ts    # Läuft beim Serverstart: Admin-Konto, Katalog-Import, Backup-Wächter
+├── docker-compose.yml    # Nur lokale Entwicklung
+└── Dockerfile
 ```
 
 ## Lokale Entwicklung
@@ -369,12 +381,12 @@ Alles zum Betrieb steht im [Betriebshandbuch](docs/betrieb.md): Deploy, Rollback
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
-- Datenschutzerklärung (Stripe, Hetzner, Cloudflare, Resend, Analytics)
+- Datenschutzerklärung (Stripe, Hetzner, Cloudflare, Resend, eigene Besucherstatistik)
 - AGB
 - Widerrufsbelehrung mit dem Hinweis auf das Erlöschen des Widerrufsrechts bei digitalen Inhalten
 - Preisangaben inklusive Umsatzsteuer
 
-Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formuliert sein.
+Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formuliert sein. Die Seiten enthalten noch Platzhalter ([#35](https://github.com/jona1502/ascii_shop/issues/35)).
 
 ## Umgebungsvariablen
 
@@ -412,6 +424,8 @@ POSTGRES_PASSWORD=
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
+## Admin
+
 ### Bestellungen im Admin
 
 `/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt oder teilweise erstattet, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
@@ -448,20 +462,18 @@ Grenzen:
 - Bei den umgeschriebenen Mail-Log-Einträgen wird auch der Fehlertext (`EmailLog.error`) geleert.
 - Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten.
 
-## Meilensteine
+## Stand und Meilensteine
 
-1. Grundgerüst: Next.js-Projekt, Docker mit Postgres, Prisma-Schema, Navbar, Startseite, Kategorie- und Produktseiten aus `content/products/`.
-2. Konto: Registrieren, Anmelden, Passwort-Reset, Kontoeinstellungen mit Better Auth.
-3. Warenkorb und Zahlung: Warenkorb für Gäste und Konten, Stripe Checkout, Webhook, Bestellbestätigung.
-4. Auslieferung: signierte Download-Links, E-Mail-Versand, Downloads im Konto.
-5. Vorschauen: Asset-Sync-Skript, Videos mit Wasserzeichen, Upload nach R2.
-6. Rechtliches: Impressum, Datenschutz, AGB, Widerruf.
-7. Launch: eigene Domain, Testkäufe, erste Szenen live.
+Gebaut sind Shop, Konto, Warenkorb, Zahlung, Auslieferung, Vorschauen und Admin. Was fehlt, steht in den Issues, die Übersicht in [#72](https://github.com/jona1502/ascii_shop/issues/72):
+
+- [Launch](https://github.com/jona1502/ascii_shop/milestone/1): muss erledigt sein, bevor der Checkout geöffnet wird. Dazu gehören Rechtstexte ([#35](https://github.com/jona1502/ascii_shop/issues/35) bis [#38](https://github.com/jona1502/ascii_shop/issues/38)), Mail-Domain ([#41](https://github.com/jona1502/ascii_shop/issues/41)), die Einrichtung auf dem Server ([#42](https://github.com/jona1502/ascii_shop/issues/42) bis [#44](https://github.com/jona1502/ascii_shop/issues/44)) und der Testkauf ([#53](https://github.com/jona1502/ascii_shop/issues/53)).
+- [Nach dem Launch](https://github.com/jona1502/ascii_shop/milestone/2): Verbesserungen, die den Start nicht aufhalten.
 
 ## Offene Entscheidungen
 
-- Umsatzsteuer: OSS-Registrierung oder Kleinunternehmerregelung
-- Preis für ein späteres Bundle aller Szenen
-- Domain und Shop-Name
-- Ob und wie die Fußball-Szenen verkauft werden dürfen
-- Analytics: keine, Plausible oder ähnlich datenschutzfreundlich
+- Umsatzsteuer: Kleinunternehmerregelung, OSS oder Regelbesteuerung ([#34](https://github.com/jona1502/ascii_shop/issues/34))
+- Ob der Shop eine Widerrufsfunktion braucht ([#38](https://github.com/jona1502/ascii_shop/issues/38))
+- Ob und wie die Fußball-Szenen verkauft werden dürfen ([#45](https://github.com/jona1502/ascii_shop/issues/45))
+- Bundles und Rabattcodes samt Preis ([#68](https://github.com/jona1502/ascii_shop/issues/68))
+
+Entschieden: Domain `asciishop.com`, Besucherstatistik selbst und ohne Cookies ([Entscheidung](docs/decisions/2026-12-22-besucherstatistik-ohne-cookies.md)).
