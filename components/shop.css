@@ -366,6 +366,11 @@
   border-radius: var(--radius-sm);
 }
 
+.shop-pack a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .shop-pack small {
   color: var(--color-ink-mute);
   font-size: 14px;

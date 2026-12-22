@@ -8,9 +8,10 @@ import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import type { VariantEntry } from "@/lib/variants";
+import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
 
-const packContents =
-  "Desktop video in FHD, 2K and 4K · Square video · Still images";
+// Shown instead of the internal pack id, which orders keep.
+const packFolder = "wallpaper-pack";
 
 export function ProductDetail({
   product: primary,
@@ -37,10 +38,15 @@ export function ProductDetail({
   const [notice, setNotice] = useState<{ success: boolean }>();
   const router = useRouter();
   const selected = product.packages[0];
+  const note = videoNote(selected.files);
 
   useEffect(() => {
     if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(undefined), 4000);
+    // The success notice has a link, which needs more time to reach.
+    const timeout = window.setTimeout(
+      () => setNotice(undefined),
+      notice.success ? 8000 : 4000,
+    );
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
@@ -125,7 +131,11 @@ export function ProductDetail({
         <p className="text-ink-mute">{product.description}</p>
         <div className="shop-pack">
           <span className="font-medium">{selected.name}</span>
-          <small>{packContents}</small>
+          <small>{packSummary(selected.files)}</small>
+          {note && <small>{note}</small>}
+          <small>
+            <Link href="/install">How to install</Link>
+          </small>
         </div>
         {product.available ? (
           <div className="shop-purchase">
@@ -157,14 +167,23 @@ export function ProductDetail({
             <p
               className={`toast ${notice.success ? "text-success" : "text-danger"}`}
             >
-              {notice.success ? "Added to cart." : "Could not add to cart."}
+              {notice.success ? (
+                <>
+                  Added to cart.{" "}
+                  <Link className="underline underline-offset-4" href="/cart">
+                    View cart
+                  </Link>
+                </>
+              ) : (
+                "Could not add to cart."
+              )}
             </p>
           )}
         </div>
         <div className="shop-files">
           <h2>Included files</h2>
           <div className="shop-file-tree">
-            <p>{selected.id}/</p>
+            <p>{packFolder}/</p>
             <ul>
               {selected.files.map((file, index) => (
                 <li key={file}>
@@ -172,6 +191,14 @@ export function ProductDetail({
                     {index === selected.files.length - 1 ? "└── " : "├── "}
                   </span>
                   {file}
+                  {describeFile(file) && (
+                    <>
+                      {" "}
+                      <span className="whitespace-nowrap text-ink-mute">
+                        ({describeFile(file)})
+                      </span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

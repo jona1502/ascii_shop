@@ -13,7 +13,7 @@ const current = names(
   "-art.png",
 );
 
-test("Each file shows resolution and format read from its name", { todo: true }, async () => {
+test("Each file shows resolution and format read from its name", async () => {
   const { describeFile } = await load();
   assert.equal(describeFile("aurora-2560x1440.mp4"), "2560x1440 · MP4");
   assert.equal(describeFile("cologne_day-3440x1440.png"), "3440x1440 · PNG");
@@ -24,7 +24,7 @@ test("Each file shows resolution and format read from its name", { todo: true },
   assert.equal(describeFile(""), "");
 });
 
-test("The pack description follows the files", { todo: true }, async () => {
+test("The pack description follows the files", async () => {
   const { packSummary } = await load();
   assert.equal(
     packSummary(current),
@@ -50,7 +50,7 @@ test("The pack description follows the files", { todo: true }, async () => {
   );
 });
 
-test("Small and unknown packs are described without crashing", { todo: true }, async () => {
+test("Small and unknown packs are described without crashing", async () => {
   const { packSummary } = await load();
   assert.equal(packSummary(names("-art.png")), "Square still image");
   assert.equal(packSummary(names("-1280x720.png")), "Still image in 1280x720");
@@ -62,7 +62,7 @@ test("Small and unknown packs are described without crashing", { todo: true }, a
   assert.equal(packSummary([]), "");
 });
 
-test("Frame rate and loop length are named only for packs with a video", { todo: true }, async () => {
+test("Frame rate and loop length are named only for packs with a video", async () => {
   const { videoNote } = await load();
   assert.equal(videoNote(current), "Videos: H.264, 60 fps, 12 second seamless loop");
   assert.equal(videoNote(names("-art.png")), undefined);

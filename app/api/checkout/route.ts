@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   );
   if (items.length !== entries.length) {
     return Response.json(
-      { error: "Please remove unavailable packages from your cart." },
+      { error: "Please remove unavailable wallpaper packs from your cart." },
       { status: 400 },
     );
   }
