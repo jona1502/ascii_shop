@@ -129,6 +129,13 @@ export default async function AdminOrderPage({
       : []),
     ["Created", dateTime.format(order.createdAt)],
     ["Consent", dateTime.format(order.consentAt)],
+    [
+      "Consent text",
+      // The list breaks anywhere for long ids; a sentence should not.
+      <span key="consent" className="break-normal">
+        {order.consentText ?? "Not stored"}
+      </span>,
+    ],
     ["Mail sent", order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent"],
     ["Country", countryLabel(order.country)],
     ["Net", amount(order.subtotal)],

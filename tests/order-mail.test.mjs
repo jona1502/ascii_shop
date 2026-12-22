@@ -169,3 +169,53 @@ test("a discounted order names the discount and the amounts add up", async () =>
   assert.match(text, /\$|€1\.50/);
   assert.match(text, /€5\.00/);
 });
+
+const seller = {
+  name: "Example <Studio>",
+  address: ["1 Example Street", "00000 Example City"],
+  contact: ["seller@example.test", "+00 000 000"],
+};
+
+test("the mail names the seller and the tax note when set", async () => {
+  const { html, text } = await mail({}, { seller, taxNote: "Invented tax note." });
+  for (const part of [
+    "1 Example Street",
+    "00000 Example City",
+    "seller@example.test",
+    "+00 000 000",
+    "Invented tax note.",
+  ]) {
+    assert.ok(html.includes(part), part);
+    assert.ok(text.includes(part), part);
+  }
+  assert.ok(text.includes("Example <Studio>"));
+  assert.ok(html.includes("Example &lt;Studio&gt;"));
+});
+
+test("the mail appends the legal texts it is given", async () => {
+  const legal = [
+    {
+      title: "Terms and Conditions",
+      text: {
+        version: "test-1",
+        sections: [{ heading: "Invented heading", paragraphs: ["First.", "Second & last."] }],
+      },
+    },
+  ];
+  const { html, text } = await mail({}, { legal });
+  for (const body of [html, text]) {
+    const at = ["Order total", "test-1", "Invented heading", "First."].map(
+      (part) => body.indexOf(part),
+    );
+    assert.ok(at.every((value, index) => value > (at[index - 1] ?? -1)), `${at}`);
+  }
+  assert.ok(text.includes("Second & last."));
+  assert.ok(html.includes("Second &amp; last."));
+});
+
+test("without seller and texts the mail has neither", async () => {
+  const { html, text } = await mail({}, { seller: undefined, taxNote: undefined, legal: [] });
+  assert.equal(text, (await mail()).text);
+  assert.equal(html, (await mail()).html);
+  assert.ok(!/Seller|Terms and Conditions/.test(text));
+});

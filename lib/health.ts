@@ -22,6 +22,9 @@ import {
   revenueWhere,
   shopStripe,
 } from "@/lib/stripe-mode";
+import { sellerStatus } from "@/lib/seller";
+import { legalTexts } from "@/content/legal";
+import { mailTextsStatus } from "@/lib/legal-rules";
 
 const TIMEOUT_MS = 3000;
 
@@ -41,6 +44,8 @@ export type Health = {
     error: boolean;
   };
   settingsFallback: boolean;
+  seller: ReturnType<typeof sellerStatus>;
+  legalMail: ReturnType<typeof mailTextsStatus>;
   backup: BackupAssessment;
   app: { version: string; commit: string };
 };
@@ -221,6 +226,8 @@ export async function loadHealth(): Promise<Health> {
     resend,
     webhook,
     settingsFallback: settingsFellBack(),
+    seller: sellerStatus(env),
+    legalMail: mailTextsStatus(env, legalTexts),
     backup,
     app: {
       version: (pkg as { version?: string }).version ?? "unversioned",
