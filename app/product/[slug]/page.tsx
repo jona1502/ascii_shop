@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetail } from "@/components/product-detail";
+import { loadPreviews } from "@/components/preview-media";
 import { getPreviewSources } from "@/components/preview-source";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
@@ -62,10 +63,11 @@ export default async function ProductPage(props: Props) {
   const scenes = variants.length
     ? variants.map((entry) => entry.product)
     : [product];
-  const [owned, catalog, categories] = await Promise.all([
+  const [owned, catalog, categories, previews] = await Promise.all([
     getOwnedScenes(scenes.map(({ slug }) => slug)),
     getCatalog(),
     getCategories(),
+    loadPreviews(),
   ]);
   // Every scene has a category. A hidden one is named but not linked.
   const category = categories.find(({ slug }) => slug === product.category)!;
@@ -122,7 +124,13 @@ export default async function ProductPage(props: Props) {
         }
         owned={[...owned]}
         sources={Object.fromEntries(
-          scenes.map(({ slug }) => [slug, getPreviewSources(slug)]),
+          scenes.map(({ slug }) => [
+            slug,
+            {
+              desktop: previews(slug, "desktop"),
+              quadrat: previews(slug, "quadrat"),
+            },
+          ]),
         )}
       />
       {related.length > 0 && (

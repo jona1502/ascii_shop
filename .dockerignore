@@ -19,12 +19,15 @@ next-env.d.ts
 **/*.webm
 **/*.avif
 **/*.dump
-!public/previews/*/desktop.mp4
+# Auch die Fassungen mit Prüfsumme im Namen (scripts/sync-assets).
+!public/previews/*/desktop*.mp4
 !public/previews/*/handy.mp4
-!public/previews/*/quadrat.mp4
-!public/previews/*/desktop.jpg
+!public/previews/*/quadrat*.mp4
+!public/previews/*/desktop*.jpg
 !public/previews/*/handy.jpg
-!public/previews/*/quadrat.jpg
+!public/previews/*/quadrat*.jpg
+!public/previews/*/desktop*.avif
+!public/previews/*/quadrat*.avif
 !app/apple-icon.png
 !public/og-default.png
 test-results
