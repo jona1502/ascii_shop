@@ -3,15 +3,14 @@ import assert from "node:assert/strict";
 
 // Pure rules for the mail log: kinds and the error text that may be stored.
 const load = () => import("../lib/email-log-rules.ts");
-const todo = { todo: true };
 
-test("order mails are logged as order or order_renewed", todo, async () => {
+test("order mails are logged as order or order_renewed", async () => {
   const { orderMailKind } = await load();
   assert.equal(orderMailKind(false), "order");
   assert.equal(orderMailKind(true), "order_renewed");
 });
 
-test("a harmless error message is kept", todo, async () => {
+test("a harmless error message is kept", async () => {
   const { mailLogError } = await load();
   assert.equal(
     mailLogError(new Error("Files for an order item are missing.")),
@@ -25,7 +24,7 @@ test("a harmless error message is kept", todo, async () => {
   );
 });
 
-test("URLs are removed from error texts", todo, async () => {
+test("URLs are removed from error texts", async () => {
   const { mailLogError } = await load();
   for (const [message, secret] of [
     [
@@ -45,7 +44,7 @@ test("URLs are removed from error texts", todo, async () => {
   }
 });
 
-test("tokens and credentials are redacted", todo, async () => {
+test("tokens and credentials are redacted", async () => {
   const { mailLogError } = await load();
   for (const [message, secret] of [
     ["Invalid key re_AbCdEf123456_ghij", /AbCdEf123456/],
@@ -59,14 +58,14 @@ test("tokens and credentials are redacted", todo, async () => {
   }
 });
 
-test("error texts are one line of at most 300 characters", todo, async () => {
+test("error texts are one line of at most 300 characters", async () => {
   const { mailLogError } = await load();
   const text = mailLogError(new Error("Invalid invocation:\n\n" + "a ".repeat(500)));
   assert.equal(text.length, 300);
   assert.doesNotMatch(text, /\n/);
 });
 
-test("values that are not errors give a usable text", todo, async () => {
+test("values that are not errors give a usable text", async () => {
   const { mailLogError } = await load();
   assert.equal(mailLogError("plain failure"), "plain failure");
   assert.equal(mailLogError(undefined), "Unknown error");
