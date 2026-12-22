@@ -68,10 +68,15 @@ export function OrderActions({
 }) {
   const { busy, error, setError, notice, run } = useOrderAction(id);
   const [confirming, setConfirming] = useState(false);
-  const [refunding, setRefunding] = useState(false);
+  // The refunded amount when the dialog opened, null while it is closed. A
+  // retry has to send this, not the value of a page refreshed in between.
+  const [refundBase, setRefundBase] = useState<number | null>(null);
+  const refunding = refundBase !== null;
+  const outdated = refunding && refundBase !== refundedAmount;
   const [refundText, setRefundText] = useState("");
   const refundAmount = parseEuroAmount(refundText);
-  const refundValid = refundAmount !== null && refundAmount <= refundable;
+  const refundValid =
+    !outdated && refundAmount !== null && refundAmount <= refundable;
   const mailLabel = mailed ? "Resend email" : "Send order email";
   const reasons = [
     ...new Set([mailBlocker, linkBlocker, refundBlocker]),
@@ -93,13 +98,13 @@ export function OrderActions({
     if (!refundValid) return;
     const data = await run<{ replayed: boolean }>(
       "refund",
-      { amount: refundAmount, refundedAmount },
+      { amount: refundAmount, refundedAmount: refundBase },
       ({ replayed }) =>
         replayed
           ? "This refund was already submitted. The order updates once Stripe confirms it."
           : "Refund sent. The order updates once Stripe confirms it.",
     );
-    if (data) setRefunding(false);
+    if (data) setRefundBase(null);
   }
 
   return (
@@ -138,7 +143,7 @@ export function OrderActions({
           onClick={() => {
             setError("");
             setRefundText((refundable / 100).toFixed(2));
-            setRefunding(true);
+            setRefundBase(refundedAmount);
           }}
         >
           Refund…
@@ -180,7 +185,7 @@ export function OrderActions({
         }
         confirmDisabled={!refundValid}
         onClose={() => {
-          setRefunding(false);
+          setRefundBase(null);
           setError("");
         }}
         onConfirm={refund}
@@ -189,6 +194,15 @@ export function OrderActions({
           The money goes back through Stripe and cannot be taken again. A full
           refund ends the downloads, a partial one keeps them.
         </p>
+        <p className="text-sm">
+          Already refunded: {priceText(refundedAmount)}
+        </p>
+        {outdated && (
+          <p role="alert" className="text-sm text-danger">
+            The refunded amount changed while this dialog was open. Close it
+            and check the order before you refund again.
+          </p>
+        )}
         <label className="block space-y-1 text-sm">
           <span>Amount in EUR, at most {priceText(refundable)}</span>
           <input
