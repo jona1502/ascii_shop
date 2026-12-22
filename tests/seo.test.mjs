@@ -35,7 +35,7 @@ test("The sitemap lists home, used categories, primary scenes and install", asyn
     scene("cologne_day", { category: "cities", variantOf: "cologne" }),
     scene("arminia", { category: "football", available: false }),
   ];
-  assert.deepEqual(sitemapPaths(catalog), [
+  assert.deepEqual(sitemapPaths(catalog, ["nature", "cities", "football"]), [
     "/",
     "/category/nature",
     "/category/cities",
@@ -50,14 +50,14 @@ test("The sitemap lists home, used categories, primary scenes and install", asyn
 
 test("Categories without a visible scene stay out of the sitemap", async () => {
   const { sitemapPaths } = await import("../lib/seo.ts");
-  assert.deepEqual(sitemapPaths([scene("aurora")]), [
+  assert.deepEqual(sitemapPaths([scene("aurora")], ["nature", "cities"]), [
     "/",
     "/category/nature",
     "/product/aurora",
     "/install",
     "/help",
   ]);
-  assert.deepEqual(sitemapPaths([]), ["/", "/install", "/help"]);
+  assert.deepEqual(sitemapPaths([], []), ["/", "/install", "/help"]);
 });
 
 test("A public page gets one canonical address and full share tags", async () => {

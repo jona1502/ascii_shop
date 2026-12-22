@@ -36,6 +36,6 @@ test("The suspended account message names the support address if there is one", 
 test("The help page is in the sitemap and counted in the statistics", async () => {
   const { sitemapPaths } = await import("../lib/seo.ts");
   const { normalisePath } = await import("../lib/page-view-rules.ts");
-  assert.deepEqual(sitemapPaths([]), ["/", "/install", "/help"]);
+  assert.deepEqual(sitemapPaths([], []), ["/", "/install", "/help"]);
   assert.equal(normalisePath("/help#new-links")?.path, "/help");
 });

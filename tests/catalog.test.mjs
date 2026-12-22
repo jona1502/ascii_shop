@@ -87,10 +87,12 @@ test(
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     assert.deepEqual(importCatalog(scenes, categoryNames).categories, [
-      { slug: "nature", name: "Nature", sortOrder: 0 },
-      { slug: "cities", name: "Cities", sortOrder: 1 },
-      { slug: "football", name: "Football", sortOrder: 2 },
+      { slug: "nature", name: "Nature", sortOrder: 0, coverScene: null },
+      { slug: "cities", name: "Cities", sortOrder: 1, coverScene: null },
+      { slug: "football", name: "Football", sortOrder: 2, coverScene: null },
     ]);
+    const covers = importCatalog(scenes, categoryNames, { cities: "nyc" });
+    assert.equal(covers.categories[1].coverScene, "nyc");
   },
 );
 

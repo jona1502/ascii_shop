@@ -92,7 +92,7 @@ Keine weitere Farbe in der Oberfläche.
 Über die volle Inhaltsbreite (90 %), weiß, Höhe 64px, Unterkante 1px `line`, bleibt beim Scrollen oben.
 
 - Links: Logo `ascii_shop` in JetBrains Mono, 16px, fett.
-- Mitte: Kategorien (Natur, Städte, Fußball) in 14px `ink-mute`. Aktive Kategorie in `ink` mit 2px Unterstrich.
+- Mitte: die sichtbaren Kategorien aus der Datenbank in 14px `ink-mute`. Aktive Kategorie in `ink` mit 2px Unterstrich.
 - Rechts: Warenkorb-Symbol mit Zähler als kleiner schwarzer Kreis, daneben „Sign in“ als Text-Link und „Sign up“ als Sekundärbutton. Eingeloggt ersetzt ein Konto-Menü beide.
 - Mobil: Kategorien hinter einem Menü-Symbol, Warenkorb bleibt sichtbar.
 
