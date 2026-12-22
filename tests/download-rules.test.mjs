@@ -150,7 +150,7 @@ test("the admin sees every file of an order with its downloads", async () => {
   );
 });
 
-test("no IP hash is kept for an anonymized customer", { todo: true }, async () => {
+test("no IP hash is kept for an anonymized customer", async () => {
   const { eventIpHash, ipHash } = await load();
   assert.equal(
     eventIpHash("203.0.113.7", "buyer@example.com", secret),

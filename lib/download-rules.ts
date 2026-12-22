@@ -2,6 +2,7 @@
 // file directly.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { OrderStatus } from "@prisma/client";
+import { isAnonymizedAddress } from "./order-admin-rules.ts";
 import { canDownload } from "./order-status.ts";
 import type { StripeEnv } from "./stripe-mode.ts";
 
@@ -92,6 +93,11 @@ export function ipHash(ip: string | null, secret: string) {
   return ip
     ? hmac("ascii-shop-download-ip:", ip, secret).digest("hex")
     : null;
+}
+
+/** The IP hash of a record: none for an anonymized customer. */
+export function eventIpHash(ip: string | null, email: string, secret: string) {
+  return isAnonymizedAddress(email) ? null : ipHash(ip, secret);
 }
 
 /** Records created before this instant are past the retention. */

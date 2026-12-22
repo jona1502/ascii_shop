@@ -1,6 +1,6 @@
 // Server only: the log of downloads, see lib/download-rules.ts.
 import { prisma } from "./db";
-import { ipHash, type Refusal } from "./download-rules";
+import { eventIpHash, type Refusal } from "./download-rules";
 import { clientIpOptions } from "./security-rules";
 
 /**
@@ -23,8 +23,15 @@ export async function recordDownload({
     const ip = clientIpOptions.ipAddressHeaders
       .map((name) => headers.get(name)?.trim())
       .find(Boolean);
-    await prisma.downloadEvent.create({
-      data: { ...event, ipHash: ipHash(ip ?? null, secret) },
+    await prisma.$transaction(async (tx) => {
+      // Waits for a running anonymization and makes a later one wait, so
+      // that neither order of the two leaves a hash behind.
+      const [order] = await tx.$queryRaw<{ email: string }[]>`
+        SELECT "email" FROM "Order" WHERE "id" = ${event.orderId} FOR SHARE`;
+      if (!order) return;
+      await tx.downloadEvent.create({
+        data: { ...event, ipHash: eventIpHash(ip ?? null, order.email, secret) },
+      });
     });
   } catch (error) {
     // Only the error type: messages of database errors can quote the data.
