@@ -4,6 +4,7 @@ import { request, type APIRequestContext } from "@playwright/test";
 import { baseURL } from "../env.ts";
 import { createAdmin, db } from "../support/database";
 import { expect, test } from "../support/fixtures";
+import { linksIn, waitForMail } from "../support/standins";
 
 type Person = { email: string; password: string };
 
@@ -88,4 +89,81 @@ test("two sessions ending each other one by one leave one signed in", async () =
     ]);
     expect(await sessionsOf(admin.email)).toHaveLength(1);
   }
+});
+
+test.fail("the session endpoints of the auth library are off", async () => {
+  const admin = await createAdmin();
+  const client = await signedIn(admin);
+  expect((await client.get("/api/auth/list-sessions")).status()).toBe(404);
+  for (const path of ["revoke-session", "revoke-sessions", "revoke-other-sessions"]) {
+    const response = await client.post(`/api/auth/${path}`, { data: {} });
+    expect(response.status(), path).toBe(404);
+  }
+  expect(await sessionsOf(admin.email)).toHaveLength(1);
+});
+
+/** A confirmed account without the admin role. */
+async function createCustomer() {
+  const person = await createAdmin();
+  await db.user.update({
+    where: { email: person.email },
+    data: { role: "user" },
+  });
+  return person;
+}
+
+const session = async (client: APIRequestContext) =>
+  (await client.get("/api/auth/get-session")).json();
+
+/** The first link of the next mail with this subject. */
+async function mailedLink(email: string, subject: string) {
+  const [link] = linksIn(await waitForMail(email, subject));
+  return link;
+}
+
+test("changing the password signs out other devices, signing out works", async () => {
+  const person = await createCustomer();
+  const [here, there] = [await signedIn(person), await signedIn(person)];
+  const response = await here.post("/api/auth/change-password", {
+    data: {
+      currentPassword: person.password,
+      newPassword: `${person.password}-new`,
+      revokeOtherSessions: true,
+    },
+  });
+  expect(response.status()).toBe(200);
+  expect(await session(there)).toBeNull();
+  expect(await session(here)).not.toBeNull();
+  expect((await here.post("/api/auth/sign-out", { data: {} })).status()).toBe(200);
+  expect(await sessionsOf(person.email)).toHaveLength(0);
+});
+
+test("resetting the password signs out every device", async () => {
+  const person = await createCustomer();
+  const client = await signedIn(person);
+  const requested = await client.post("/api/auth/request-password-reset", {
+    data: { email: person.email, redirectTo: "/forgot-password" },
+  });
+  expect(requested.status()).toBe(200);
+  const link = new URL(await mailedLink(person.email, "Reset your password"));
+  const password = `${person.password}-reset`;
+  const reset = await client.post("/api/auth/reset-password", {
+    data: { newPassword: password, token: link.pathname.split("/").at(-1) },
+  });
+  expect(reset.status()).toBe(200);
+  expect(await sessionsOf(person.email)).toHaveLength(0);
+  await signedIn({ email: person.email, password });
+});
+
+test("the email address can still be changed", async () => {
+  const person = await createCustomer();
+  const client = await signedIn(person);
+  const newEmail = `new-${person.email}`;
+  const requested = await client.post("/api/auth/change-email", {
+    data: { newEmail, callbackURL: "/account/settings" },
+  });
+  expect(requested.status()).toBe(200);
+  await client.get(await mailedLink(person.email, "Confirm your email change"));
+  await client.get(await mailedLink(newEmail, "Confirm your email address"));
+  expect((await session(client)).user.email).toBe(newEmail);
 });
