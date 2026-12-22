@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const load = () => import("../lib/admin-session-rules.ts");
 
-test("browsers are named in plain words", { todo: true }, async () => {
+test("browsers are named in plain words", async () => {
   const { browserName } = await load();
   const mozilla = "Mozilla/5.0 ";
   const webkit = "AppleWebKit/537.36 (KHTML, like Gecko) ";
@@ -23,7 +23,7 @@ test("browsers are named in plain words", { todo: true }, async () => {
   assert.equal(browserName(null), "Unknown browser");
 });
 
-test("only plain session ids are looked up", { todo: true }, async () => {
+test("only plain session ids are looked up", async () => {
   const { isSessionId } = await load();
   assert.equal(isSessionId("9f1c2a7e-1b2c-4d5e-8f90-123456789abc"), true);
   assert.equal(isSessionId("AbC123_-"), true);
