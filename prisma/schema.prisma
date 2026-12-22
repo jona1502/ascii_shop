@@ -233,11 +233,18 @@ enum ProductStatus {
 }
 
 model Category {
-  id        String    @id @default(cuid())
-  slug      String    @unique
-  name      String
-  sortOrder Int       @default(0)
-  products  Product[]
+  id          String    @id @default(cuid())
+  /// Part of public addresses (/category/<slug>), fixed after creation.
+  slug        String    @unique
+  name        String
+  /// Shown on the category page; empty shows nothing.
+  description String    @default("")
+  sortOrder   Int       @default(0)
+  /// Removes the category from the shop. Its scenes stay on sale.
+  hidden      Boolean   @default(false)
+  /// Slug of the scene whose preview is the cover; null takes the first one.
+  coverScene  String?
+  products    Product[]
 }
 
 /// One sellable wallpaper scene. The single pack per scene is the product
