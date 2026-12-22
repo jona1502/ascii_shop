@@ -1,3 +1,4 @@
+import Stripe from "stripe";
 import { getSession } from "@/lib/auth";
 import {
   rememberGuestCheckout,
@@ -7,6 +8,8 @@ import {
   resolveCartEntries,
 } from "@/lib/cart";
 import { consentProblem, consentText } from "@/lib/consent";
+import { notifyOperator } from "@/lib/notify";
+import { notOffered, paymentMethods } from "@/lib/payment-methods";
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
@@ -51,10 +54,11 @@ export async function POST(request: Request) {
       plan.price,
     ]);
   }
-  try {
-    const checkout = await getStripe().checkout.sessions.create({
+  const { methods, ignored } = paymentMethods(process.env);
+  const create = (allowed: string[]) =>
+    getStripe().checkout.sessions.create({
       mode: "payment",
-      allowed_payment_method_types: ["card"],
+      allowed_payment_method_types: allowed,
       automatic_tax: { enabled: true },
       billing_address_collection: "required",
       success_url: `${shopOrigin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -76,6 +80,32 @@ export async function POST(request: Request) {
         },
       })),
     });
+
+  try {
+    let checkout;
+    let unavailable: string[] = ignored;
+    try {
+      checkout = await create(methods);
+      unavailable = [
+        ...ignored,
+        ...notOffered(methods, checkout.payment_method_types),
+      ];
+    } catch (error) {
+      // An extra method that Stripe refuses must not stop card customers.
+      if (
+        methods.length === 1 ||
+        !(error instanceof Stripe.errors.StripeInvalidRequestError)
+      )
+        throw error;
+      console.error("Stripe refused the payment methods", error.message);
+      checkout = await create(["card"]);
+      unavailable = [...ignored, ...methods.slice(1)];
+    }
+    if (unavailable.length) {
+      const list = unavailable.join(", ");
+      console.warn(`Payment methods not offered: ${list}`);
+      notifyOperator("payment-methods", { methods: list });
+    }
     if (!checkout.url) throw new Error("Stripe returned no checkout URL.");
     if (!account) await rememberGuestCheckout(checkout.id);
     return Response.json({ url: checkout.url });

@@ -48,7 +48,7 @@ test("the new order mail names the order only", async () => {
   assert.equal(mail.url, "https://shop.example/admin/orders/order123");
 });
 
-test("a payment method problem is mailed once a day", { todo: true }, async () => {
+test("a payment method problem is mailed once a day", async () => {
   const { alertMail, alertWindowMs } = await load();
   assert.equal(alertWindowMs["payment-methods"], 24 * 60 * 60 * 1000);
   const mail = alertMail(

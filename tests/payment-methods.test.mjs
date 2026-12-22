@@ -7,13 +7,13 @@ const todo = { todo: true };
 
 const env = (value) => ({ STRIPE_PAYMENT_METHODS: value });
 
-test("without a setting a checkout offers cards only, as before", todo, async () => {
+test("without a setting a checkout offers cards only, as before", async () => {
   const { paymentMethods } = await load();
   for (const value of [undefined, "", "  ", ",", "card", " card , card "])
     assert.deepEqual(paymentMethods(env(value)), { methods: ["card"], ignored: [] });
 });
 
-test("cards are always offered, the others only when listed", todo, async () => {
+test("cards are always offered, the others only when listed", async () => {
   const { paymentMethods } = await load();
   assert.deepEqual(paymentMethods(env("paypal")).methods, ["card", "paypal"]);
   assert.deepEqual(paymentMethods(env("klarna, SEPA_Debit,link,paypal,paypal")).methods, [
@@ -25,7 +25,7 @@ test("cards are always offered, the others only when listed", todo, async () => 
   ]);
 });
 
-test("an unknown entry never reaches Stripe and is reported", todo, async () => {
+test("an unknown entry never reaches Stripe and is reported", async () => {
   const { paymentMethods } = await load();
   assert.deepEqual(paymentMethods(env("paypall,paypal,sepa-debit,bancontact")), {
     methods: ["card", "paypal"],
@@ -33,13 +33,13 @@ test("an unknown entry never reaches Stripe and is reported", todo, async () => 
   });
 });
 
-test("an entry that could be anything is not repeated", todo, async () => {
+test("an entry that could be anything is not repeated", async () => {
   const { paymentMethods } = await load();
   const { ignored } = paymentMethods(env("<b>x</b>," + "a".repeat(80)));
   assert.deepEqual(ignored, ["(unreadable)"]);
 });
 
-test("a method Stripe does not offer for a session is noticed", todo, async () => {
+test("a method Stripe does not offer for a session is noticed", async () => {
   const { notOffered } = await load();
   assert.deepEqual(notOffered(["card"], ["card"]), []);
   assert.deepEqual(notOffered(["card", "paypal", "klarna"], ["card", "klarna"]), ["paypal"]);
