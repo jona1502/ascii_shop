@@ -34,15 +34,13 @@ Hochformat (1080x1920) wird nicht verkauft. Die Hochformat-Videos entstehen nur 
 
 ### Kategorien
 
-Jede Szene gehört zu einer Kategorie. Die Kategorien erscheinen in der Navbar.
+Jede Szene gehört zu einer Kategorie. Die Kategorien liegen in der Datenbank und werden im Admin verwaltet (siehe „Kategorien im Admin“). Der erste Import legt diese an (`content/categories.json`):
 
 | Kategorie | Slug | Szenen |
 |---|---|---|
 | Natur | `nature` | `aurora`, `campfire`, `underwater` |
 | Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
 | Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
-
-Weitere Kategorien kommen mit neuen Szenen dazu.
 
 Mögliche Erweiterungen, später zu entscheiden:
 
@@ -82,7 +80,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 ### Navbar (auf allen Seiten)
 
 - Links: Logo, führt zur Startseite.
-- Mitte: Kategorien (Natur, Städte, Fußball, weitere).
+- Mitte: die sichtbaren Kategorien aus der Datenbank.
 - Rechts: Warenkorb-Symbol mit Anzahl der Positionen, daneben „Sign in“ und „Sign up“. Eingeloggt ersetzt ein Konto-Menü die beiden Links (Bestellungen, Kontoeinstellungen, Abmelden).
 - Mobil: Kategorien im Menü hinter einem Burger-Symbol, Warenkorb bleibt sichtbar.
 
@@ -90,7 +88,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 | Route | Inhalt |
 |---|---|
-| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
+| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro sichtbarer Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
 | `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
@@ -136,6 +134,17 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 - Varianten: Die Hauptszene bekommt Gruppenname und Label, jede Variante wählt die Hauptszene und braucht ein Label. Es gibt nur eine Ebene.
 - Startseite: „Popular“ zeigt die Szenen mit Featured (nach Reihenfolge), „New“ die ersten Live-Szenen nach Reihenfolge, beide ohne Entwürfe und Archiviertes. Der Hero-Link zeigt auf die erste Featured-Live-Szene, sonst auf die erste Live-Szene, und fehlt ohne Live-Szene. Ohne gesetztes Featured ist „Popular“ ausgeblendet.
 - Jede Änderung schreibt einen Eintrag in `AuditLog` (in derselben Transaktion) und ruft `revalidateCatalog` auf.
+
+### Kategorien im Admin (`/admin/categories`)
+
+- Anlegen, umbenennen, sortieren, ausblenden, mit Beschreibung und Titelbild. Jede Änderung steht im `AuditLog` und gilt beim nächsten Seitenaufruf.
+- Der Slug (Kleinbuchstaben und Ziffern, verbunden mit `-` oder `_`) ist Teil der Adresse `/category/<slug>` und nach dem Anlegen fest. Pfade der Seite wie `cart`, `admin` oder `new` sind reserviert.
+- Im Shop (Navbar, Startseite, Kategorieseite, 404, Sitemap, Statistik) erscheint eine Kategorie nur, wenn sie nicht ausgeblendet ist und mindestens eine sichtbare Hauptszene hat. Sonst antwortet ihre Adresse mit 404, wie bei einer versteckten Szene. Eine neue Kategorie erscheint also erst mit ihrer ersten sichtbaren Szene.
+- Ausblenden betrifft nur die Kategorie. Ihre Szenen bleiben sichtbar und kaufbar, die Produktseite nennt die Kategorie ohne Link. Was verkauft wird, entscheidet allein der Status der Szene. Bestellungen ändern sich nie.
+- Titelbild ist die Vorschau einer gewählten Szene der Kategorie. Ohne Wahl, oder wenn die Szene nicht mehr sichtbar ist oder verschoben wurde, die erste Szene.
+- Löschen geht nur für Kategorien ohne Szenen (auch ohne Entwürfe und archivierte).
+- Ist die Datenbank nicht erreichbar, fehlen die Kategorie-Links in Navbar und 404-Seite, die Seiten selbst bleiben erreichbar.
+- Rollback: Das vorige Image läuft auf dem neuen Schema. Es kennt nur `nature`, `cities` und `football`, Szenen neuer Kategorien zeigt es nicht an.
 
 #### Datei-Upload
 
@@ -300,7 +309,7 @@ ascii_shop/
 ├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
 │   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
 ├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte
-├── content/products/    # Seed-Quelle: eine Datei pro Szene, Reihenfolge in order.json
+├── content/             # Seed-Quelle: Szenen in products/, Kategorien in categories.json
 ├── emails/              # Mailvorlagen (React Email)
 ├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
 ├── prisma/              # Schema und Migrationen
