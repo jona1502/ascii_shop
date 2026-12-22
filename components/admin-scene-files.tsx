@@ -71,6 +71,7 @@ export function SceneFiles({
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
   const [alsoDelete, setAlsoDelete] = useState(false);
@@ -133,6 +134,11 @@ export function SceneFiles({
     if (added) router.refresh();
   }
 
+  function cancel() {
+    setRemoving(null);
+    opener.current?.focus();
+  }
+
   async function remove(key: string) {
     setBusy(true);
     setFailure("");
@@ -186,7 +192,8 @@ export function SceneFiles({
                 <button
                   type="button"
                   className="btn-secondary h-9 px-4 text-sm"
-                  onClick={() => {
+                  onClick={(event) => {
+                    opener.current = event.currentTarget;
                     setRemoving(removing === file.key ? null : file.key);
                     setAlsoDelete(false);
                     setConfirmSold(false);
@@ -194,11 +201,16 @@ export function SceneFiles({
                   }}
                   aria-expanded={removing === file.key}
                 >
-                  Remove
+                  Remove<span className="sr-only"> {file.key}</span>
                 </button>
               </div>
               {removing === file.key && (
-                <div className="space-y-3 rounded-md bg-surface p-4 text-sm">
+                <div
+                  role="group"
+                  aria-label={`Remove ${file.key}`}
+                  className="space-y-3 rounded-md bg-surface p-4 text-sm"
+                  onKeyDown={(event) => event.key === "Escape" && cancel()}
+                >
                   <p>
                     Remove <span className="font-mono">{file.key}</span> from
                     this scene? Customers who bought the scene lose it in newly
@@ -248,7 +260,8 @@ export function SceneFiles({
                     <button
                       type="button"
                       className="btn-secondary h-9 px-4 text-sm"
-                      onClick={() => setRemoving(null)}
+                      autoFocus
+                      onClick={cancel}
                     >
                       Cancel
                     </button>

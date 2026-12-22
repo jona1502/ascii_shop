@@ -63,7 +63,9 @@ export default async function EditScenePage({ params }: Props) {
     <main className="space-y-12">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">
-          <Link href="/admin/catalog">&gt; catalog</Link>
+          <Link href="/admin/catalog" className="inline-block py-1">
+            &gt; catalog
+          </Link>
         </p>
         <h1>{scene.name}</h1>
         <p className="text-sm text-ink-mute">

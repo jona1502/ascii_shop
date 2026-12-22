@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { nextMenuIndex } from "@/lib/menu-keys";
 
 export function Brand() {
   return (
@@ -11,6 +12,35 @@ export function Brand() {
       ascii_shop
     </Link>
   );
+}
+
+/** Escape closes a menu and returns to its button, arrows move inside it. */
+function menuKeys(event: KeyboardEvent<HTMLDetailsElement>) {
+  const menu = event.currentTarget;
+  if (!menu.open) return;
+  if (event.key === "Escape") {
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+    return;
+  }
+  const items = [
+    ...menu.querySelectorAll<HTMLElement>(".shop-menu :is(a, button)"),
+  ];
+  const next = nextMenuIndex(
+    event.key,
+    items.indexOf(document.activeElement as HTMLElement),
+    items.length,
+  );
+  if (next === null) return;
+  event.preventDefault();
+  items[next].focus();
+}
+
+/** An open menu would hide what the focus moved on to. */
+function closeOnLeave(event: FocusEvent<HTMLDetailsElement>) {
+  const next = event.relatedTarget;
+  if (next && !event.currentTarget.contains(next))
+    event.currentTarget.open = false;
 }
 
 export function Navbar({
@@ -116,7 +146,12 @@ export function Navbar({
           </Link>
           <div className="shop-desktop-account">
             {signedIn ? (
-              <details ref={account} className="shop-dropdown">
+              <details
+                ref={account}
+                className="shop-dropdown"
+                onKeyDown={menuKeys}
+                onBlur={closeOnLeave}
+              >
                 <summary>
                   Account <span aria-hidden="true">⌄</span>
                 </summary>
@@ -131,8 +166,13 @@ export function Navbar({
               </>
             )}
           </div>
-          <details className="shop-dropdown shop-mobile-menu" ref={mobile}>
-            <summary aria-label="Open menu">
+          <details
+            className="shop-dropdown shop-mobile-menu"
+            ref={mobile}
+            onKeyDown={menuKeys}
+            onBlur={closeOnLeave}
+          >
+            <summary aria-label="Menu">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"

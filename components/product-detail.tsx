@@ -8,7 +8,8 @@ import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import { OwnedNotice } from "./owned-notice";
-import type { VariantEntry } from "@/lib/variants";
+import { MotionToggle } from "./motion-toggle";
+import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
 import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
 
 // Shown instead of the internal pack id, which orders keep.
@@ -43,19 +44,21 @@ export function ProductDetail({
   const [format, setFormat] = useState<PreviewFormat>("desktop");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean }>();
+  // The notice stays while its link is focused.
+  const [reading, setReading] = useState(false);
   const router = useRouter();
   const selected = product.packages[0];
   const note = videoNote(selected.files);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || reading) return;
     // The success notice has a link, which needs more time to reach.
     const timeout = window.setTimeout(
       () => setNotice(undefined),
       notice.success ? 8000 : 4000,
     );
     return () => window.clearTimeout(timeout);
-  }, [notice]);
+  }, [notice, reading]);
 
   function selectVariant(param: string) {
     setVariantId(param);
@@ -67,6 +70,7 @@ export function ProductDetail({
   }
 
   async function add() {
+    if (busy) return;
     setBusy(true);
     setNotice(undefined);
     try {
@@ -89,7 +93,7 @@ export function ProductDetail({
       <section aria-label="Preview">
         <div className="shop-product-media">
           <Preview
-            slug={product.slug}
+            name={product.name}
             src={sources[product.slug]?.[format]}
             format={format}
           />
@@ -109,6 +113,9 @@ export function ProductDetail({
             </label>
           ))}
         </fieldset>
+        <div className="mt-3 flex justify-center">
+          <MotionToggle />
+        </div>
       </section>
       <section className="shop-product-info">
         {category.href ? (
@@ -126,7 +133,9 @@ export function ProductDetail({
         <h1>{product.name}</h1>
         {variants.length > 1 && (
           <fieldset className="shop-formats shop-variants">
-            <legend className="sr-only">Time of day</legend>
+            <legend className="sr-only">
+              {variantGroupLabel(variants.map(({ label }) => label))}
+            </legend>
             {variants.map(({ param, label }) => (
               <label key={param}>
                 <input
@@ -165,7 +174,9 @@ export function ProductDetail({
             <button
               type="button"
               className="btn"
-              disabled={busy || Boolean(checkoutClosed)}
+              // Not disabled while busy: that would drop the keyboard focus.
+              aria-disabled={busy || undefined}
+              disabled={Boolean(checkoutClosed)}
               onClick={add}
             >
               {busy ? "Adding…" : "Add to cart"}
@@ -176,7 +187,12 @@ export function ProductDetail({
             Coming soon
           </button>
         )}
-        <div role="status" aria-live="polite">
+        <div
+          role="status"
+          aria-live="polite"
+          onFocus={() => setReading(true)}
+          onBlur={() => setReading(false)}
+        >
           {notice && (
             <p
               className={`toast ${notice.success ? "text-success" : "text-danger"}`}

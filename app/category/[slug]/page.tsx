@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MotionToggle } from "@/components/motion-toggle";
 import { ProductCard } from "@/components/product-card";
 import { getListedCategories } from "@/lib/categories";
 import { getProducts } from "@/lib/catalog";
@@ -51,7 +52,9 @@ export default async function CategoryPage(props: Props) {
             {category.description}
           </p>
         )}
+        <MotionToggle className="mt-3" />
       </header>
+      <h2 className="sr-only">Scenes</h2>
       <section className="shop-card-grid" aria-label="Scenes">
         {products.map((product) => (
           <ProductCard key={product.slug} product={product} />

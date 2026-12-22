@@ -101,8 +101,11 @@ export default async function AccountPage() {
                   ) : (
                     <ul className="space-y-2 rounded-md bg-surface p-4 text-sm">
                       {links.map(({ file, url, expiresAt }) => (
-                        <li key={url} className="break-all">
-                          <a className="font-mono underline" href={url}>
+                        <li key={url} className="break-words">
+                          <a
+                            className="inline-block min-h-6 break-all font-mono underline"
+                            href={url}
+                          >
                             {file.split("/").pop()}
                           </a>
                           <span className="text-ink-mute">
@@ -115,7 +118,7 @@ export default async function AccountPage() {
                   )}
                   <ResendLinks orderId={order.id} email={order.email} />
                   <p className="text-sm">
-                    <Link className="underline" href="/install">
+                    <Link className="inline-block py-1 underline" href="/install">
                       How to install
                     </Link>
                   </p>
