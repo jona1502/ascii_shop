@@ -25,7 +25,11 @@ export function paymentStatusOf(state: PaymentState): OrderStatus {
   if (state.disputeState === "open" || state.disputeState === "inquiry")
     return "DISPUTED";
   // A lost dispute ends the access, even if only part of the money is gone.
-  if (state.disputeLostAmount > 0 || state.refundedAmount >= state.total)
+  if (
+    state.disputeLostAmount > 0 ||
+    // A free order has nothing that could have been refunded.
+    (state.total > 0 && state.refundedAmount >= state.total)
+  )
     return "REFUNDED";
   return state.refundedAmount > 0 ? "PARTIALLY_REFUNDED" : "PAID";
 }

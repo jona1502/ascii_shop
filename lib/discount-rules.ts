@@ -114,3 +114,31 @@ export function allocateDiscount(
     shares[index] += 1;
   return shares;
 }
+
+/**
+ * Checks a payment against its lines and splits the discount code over them.
+ * `discount` is `total_details.amount_discount` of the signed session, and the
+ * only reduction accepted: null unless lines minus discount is exactly the
+ * amount paid.
+ */
+export function settlePayment(
+  lines: readonly { price: number; listPrice: number }[],
+  total: number,
+  discount: number,
+) {
+  const charged = lines.map((line) => line.price);
+  const sum = add(charged);
+  if (
+    !whole(discount, 0, sum) ||
+    !Number.isSafeInteger(total) ||
+    sum - discount !== total
+  )
+    return null;
+  const shares = allocateDiscount(discount, charged);
+  return {
+    paid: charged.map((price, index) => price - shares[index]),
+    codeDiscount: discount,
+    /** Everything off the list prices, quantity discount included. */
+    discount: add(lines.map((line) => line.listPrice)) - total,
+  };
+}

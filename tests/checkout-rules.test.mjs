@@ -202,3 +202,11 @@ test("a customer's order count matches the orders of the CSV export", async () =
     assert.deepEqual(mode, revenueWhere(env));
   }
 });
+
+test("a checkout without anything to pay counts as paid", async () => {
+  const { checkoutOutcome } = await load();
+  const free = "no_payment_required";
+  assert.equal(checkoutOutcome(completed, free, 0), "paid");
+  assert.equal(checkoutOutcome(completed, free, 300), null);
+  assert.equal(checkoutOutcome(succeeded, free, 0), null);
+});

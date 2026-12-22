@@ -134,3 +134,29 @@ test("steps are validated", async () => {
   ])
     assert.equal(parseSteps(bad), null, JSON.stringify(bad));
 });
+
+test("only the reported discount is accepted, to the cent", async () => {
+  const { quote, settlePayment } = await load();
+  const next = random(23);
+  for (let run = 0; run < 5000; run++) {
+    const list = Array.from({ length: next(1, 40) }, () => next(1, 3000));
+    const { prices, total } = quote(list, randomSteps(next));
+    const lines = prices.map((price, i) => ({ price, listPrice: list[i] }));
+    const code = next(0, 3) ? next(0, total) : total;
+    const label = JSON.stringify({ list, prices, code });
+    const settled = settlePayment(lines, total - code, code);
+    assert.ok(settled, label);
+    assert.equal(sum(settled.paid), total - code, label);
+    assert.equal(settled.discount, sum(list) - (total - code), label);
+    settled.paid.forEach((paid, i) =>
+      assert.ok(paid >= 0 && paid <= prices[i], label),
+    );
+    for (const wrong of [total - code - 1, total - code + 1])
+      assert.equal(settlePayment(lines, wrong, code), null, label);
+  }
+  const lines = [{ price: 300, listPrice: 300 }];
+  assert.equal(settlePayment(lines, 301, -1), null);
+  assert.equal(settlePayment(lines, -1, 301), null);
+  assert.equal(settlePayment(lines, 299.5, 0.5), null);
+  assert.equal(settlePayment(lines, 200, 0), null);
+});
