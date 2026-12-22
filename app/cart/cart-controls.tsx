@@ -27,11 +27,13 @@ export function CartControls({
   items,
   total,
   checkoutClosed,
+  signedIn,
 }: {
   items: Item[];
   total: string;
   /** Notice shown instead of the checkout button while checkout is paused. */
   checkoutClosed?: string;
+  signedIn: boolean;
 }) {
   const router = useRouter();
   const [removeError, setRemoveError] = useState("");
@@ -185,6 +187,17 @@ export function CartControls({
         >
           Checkout
         </button>
+        {!signedIn && (
+          <p className="text-sm text-ink-mute">
+            No account needed to check out. Have one?{" "}
+            <Link
+              href="/sign-in?next=/cart"
+              className="text-ink underline underline-offset-4"
+            >
+              Sign in
+            </Link>
+          </p>
+        )}
       </form>
     </div>
   );
