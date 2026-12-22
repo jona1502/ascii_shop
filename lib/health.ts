@@ -9,14 +9,18 @@ import {
   stripeKeyMode,
   type CheckResult,
 } from "@/lib/health-rules";
-import { paymentStatus, shopStripe } from "@/lib/stripe-mode";
+import {
+  paymentStatus,
+  refusedEventQuery,
+  shopStripe,
+} from "@/lib/stripe-mode";
 
 const TIMEOUT_MS = 3000;
 
 export type Health = {
   database: CheckResult;
   payments: ReturnType<typeof paymentStatus>;
-  /** Latest event of the past week that was refused for the shop's mode. */
+  /** An event of the past week refused for the shop's mode, live ones first. */
   refused: { type: string; livemode: boolean; receivedAt: Date } | null;
   stripe: CheckResult;
   r2: CheckResult;
@@ -112,14 +116,7 @@ async function loadRefused(): Promise<Health["refused"]> {
   let found: Health["refused"] = null;
   // A failed read shows in the database and webhook rows already.
   await runCheck(async () => {
-    const event = await prisma.stripeEvent.findFirst({
-      where: {
-        processedAt: null,
-        refusedLivemode: { not: null },
-        createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const event = await prisma.stripeEvent.findFirst(refusedEventQuery());
     if (event)
       found = {
         type: event.type,

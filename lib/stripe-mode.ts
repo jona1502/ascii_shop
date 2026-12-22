@@ -134,6 +134,21 @@ export function revenueWhere(env: StripeEnv): Prisma.OrderWhereInput {
     : {};
 }
 
+/**
+ * The events of the past week that were refused and not applied since. Live
+ * ones come first, because only those stand for a waiting paid order.
+ */
+export function refusedEventQuery(now = new Date()) {
+  return {
+    where: {
+      processedAt: null,
+      refusedLivemode: { not: null },
+      createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) },
+    },
+    orderBy: [{ refusedLivemode: "desc" }, { createdAt: "desc" }],
+  } satisfies Prisma.StripeEventFindFirstArgs;
+}
+
 /** Why the key cannot reach the payment of this order, or null. */
 export function otherModeBlocker(stripeSessionId: string, env: StripeEnv) {
   const live = stripeKeyMode(env.STRIPE_SECRET_KEY) === "live";

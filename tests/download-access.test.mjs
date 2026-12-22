@@ -66,7 +66,7 @@ test("test orders are not listed as waiting for a mail when live", { todo: true 
     });
 });
 
-test("a refused live event is shown before any test event", { todo: true }, async () => {
+test("a refused live event is shown before any test event", async () => {
   const { refusedEventQuery } = await loadMode();
   const query = refusedEventQuery(new Date("2026-12-22T12:00:00Z"));
   assert.deepEqual(query.orderBy, [
