@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { TestLabel } from "@/components/admin-test-label";
 import { WithdrawalCard } from "@/components/admin-withdrawal";
+import { discountText } from "@/lib/discount-rules";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { eventRetentionDays } from "@/lib/download-rules";
@@ -132,10 +133,29 @@ export default async function AdminOrderPage({
       : []),
     ["Created", dateTime.format(order.createdAt)],
     ["Consent", dateTime.format(order.consentAt)],
+    [
+      "Consent text",
+      // The list breaks anywhere for long ids; a sentence should not.
+      <span key="consent" className="break-normal">
+        {order.consentText ?? "Not stored"}
+      </span>,
+    ],
     ["Mail sent", order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent"],
     ["Country", countryLabel(order.country)],
     ["Net", amount(order.subtotal)],
     ["Tax", amount(order.tax)],
+    ...(order.discount
+      ? ([
+          // The explanation goes to the value: a long label squeezes it.
+          [
+            "Discount",
+            <span key="discount" className="break-normal">
+              {priceText(order.discount)}
+              {discountText(order)!.replace(/^Discount/, "")}
+            </span>,
+          ],
+        ] satisfies [string, ReactNode][])
+      : []),
     ["Gross", priceText(order.total)],
     ["Refunded", priceText(order.refundedAmount)],
     ["Dispute", disputeLabels[order.disputeState ?? ""] ?? "None"],
@@ -219,13 +239,24 @@ export default async function AdminOrderPage({
       <OrderNote id={order.id} note={order.note} />
 
       <Section id="items-title" title="Items">
-        <Table head={["Name", "Package", "Price"]}>
+        <Table
+          head={
+            order.discount
+              ? ["Name", "Package", "List price", "Paid"]
+              : ["Name", "Package", "Price"]
+          }
+        >
           {order.items.map((item) => (
             <tr key={item.id} className={row}>
               <td className={cell}>
                 {item.name ?? `${item.scene}/${item.package}`}
               </td>
               <td className={`${cell} font-mono text-xs`}>{item.package}</td>
+              {order.discount ? (
+                <td className={`${cell} tabular-nums`}>
+                  {priceText(item.listPrice ?? item.price)}
+                </td>
+              ) : null}
               <td className={`${cell} tabular-nums`}>
                 {priceText(item.price)}
               </td>

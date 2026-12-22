@@ -1,6 +1,7 @@
 // Server only: writes the cookieless page view statistics. IP address and user
 // agent go into the daily hash and are neither stored nor logged.
 import { randomBytes } from "node:crypto";
+import type { Campaign } from "./campaign-rules";
 import { getProduct } from "./catalog";
 import { getListedCategories } from "./categories";
 import { prisma } from "./db";
@@ -59,6 +60,9 @@ async function saltOfDay(day: string, now: Date) {
       prisma.pageView.deleteMany({
         where: { createdAt: { lt: retentionCutoff(now) } },
       }),
+      prisma.campaignPurchase.deleteMany({
+        where: { day: { lt: berlinDay(retentionCutoff(now)) } },
+      }),
       // This is the shop's one daily job, so it runs without any download.
       prisma.downloadEvent.deleteMany({
         where: { createdAt: { lt: eventCutoff(now) } },
@@ -78,11 +82,14 @@ async function saltOfDay(day: string, now: Date) {
  */
 export async function recordPageView({
   view,
+  channel = null,
   ip,
   userAgent,
   now = new Date(),
 }: {
   view: TrackedPath;
+  /** A name from the fixed campaign list, or null. */
+  channel?: Campaign | null;
   ip: string | null;
   userAgent: string;
   now?: Date;
@@ -101,6 +108,6 @@ export async function recordPageView({
   if (!(await withinDailyCap(salt, ip, userAgent, now))) return;
   const hash = visitorHash(salt, ip, userAgent);
   await prisma.pageView.create({
-    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash },
+    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash, channel },
   });
 }

@@ -82,6 +82,8 @@ export async function setShopSettings(settings: {
   maintenanceMode?: boolean;
   checkoutEnabled?: boolean;
   withdrawalFunction?: boolean;
+  quantityDiscounts?: { quantity: number; percent: number }[];
+  promotionCodes?: boolean;
 }) {
   for (const [key, value] of Object.entries(settings))
     await db.setting.upsert({
@@ -96,4 +98,6 @@ export const openShop = () =>
     maintenanceMode: false,
     checkoutEnabled: true,
     withdrawalFunction: false,
+    quantityDiscounts: [],
+    promotionCodes: false,
   });

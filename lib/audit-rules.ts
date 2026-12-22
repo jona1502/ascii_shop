@@ -2,6 +2,7 @@
 // put into words. No `@/` imports, so the tests load this file directly.
 import type { Prisma } from "@prisma/client";
 import { priceText } from "../components/price-text.ts";
+import { parseSteps, stepText } from "./discount-rules.ts";
 import { parsePage } from "./customer-rules.ts";
 import { addDays, dayString, parseDay, startOfDay } from "./report-period.ts";
 
@@ -101,6 +102,7 @@ const targetLabels = new Map([
   ["user", "Account"],
   ["order", "Order"],
   ["Product", "Scene"],
+  ["Category", "Category"],
   ["Setting", "Settings"],
   ["export", "Export"],
   ["withdrawal", "Withdrawal"],
@@ -115,6 +117,7 @@ export const recordPaths = new Map([
   ["user", "/admin/customers/"],
   ["order", "/admin/orders/"],
   ["Product", "/admin/catalog/"],
+  ["Category", "/admin/categories/"],
 ]);
 
 /** The admin page of a target, or null if there is none. */
@@ -202,6 +205,8 @@ function valueText(value: unknown): string {
   if (typeof value === "string") return stringText(value);
   if (Array.isArray(value)) {
     if (!value.length) return "empty";
+    const steps = parseSteps(value);
+    if (steps) return steps.map(stepText).join(", ");
     return value.every((item) => item === null || typeof item !== "object")
       ? value.map(valueText).join(", ")
       : json(value);

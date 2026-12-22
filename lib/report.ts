@@ -4,6 +4,7 @@ export type ReportItem = {
   scene: string;
   package: string;
   price: number;
+  listPrice?: number | null;
   name: string | null;
 };
 
@@ -20,6 +21,8 @@ export type ReportOrder = {
   tax: number | null;
   currency: string;
   refundedAmount: number;
+  discount?: number | null;
+  discountCode?: string | null;
   items: ReportItem[];
 };
 
@@ -38,6 +41,8 @@ export type Summary = {
   net: number;
   tax: number;
   refunds: number;
+  /** Cents off the list prices, not part of `gross`. */
+  discounts: number;
   netAfterRefunds: number;
   average: number;
   /** Orders without stored tax: counted in gross only, not in net or tax. */
@@ -116,12 +121,14 @@ export function summarize(all: ReportOrder[]): Summary {
   let net = 0;
   let tax = 0;
   let refunds = 0;
+  let discounts = 0;
   let netAfterRefunds = 0;
   let unknownTaxOrders = 0;
 
   for (const order of orders) {
     gross += order.total;
     refunds += order.refundedAmount;
+    discounts += order.discount ?? 0;
     if (order.tax === null) {
       unknownTaxOrders += 1;
     } else {
@@ -132,7 +139,8 @@ export function summarize(all: ReportOrder[]): Summary {
     }
 
     addToGroup(countries, order.country, order);
-    addToGroup(rates, rateOf(order), order);
+    // A free order has no tax rate.
+    if (order.total) addToGroup(rates, rateOf(order), order);
 
     for (const item of order.items) {
       const scene = scenes.get(item.scene) ?? { scene: item.scene, count: 0, revenue: 0 };
@@ -148,6 +156,7 @@ export function summarize(all: ReportOrder[]): Summary {
     net,
     tax,
     refunds,
+    discounts,
     netAfterRefunds,
     average: orders.length ? Math.round(gross / orders.length) : 0,
     unknownTaxOrders,
@@ -182,7 +191,8 @@ const UNKNOWN_ID = "unknown-tax";
  */
 export function ossRows(all: ReportOrder[]): OssRow[] {
   const map = new Map<string, OssRow>();
-  for (const order of all.filter(isCounted)) {
+  // Free orders have nothing to report.
+  for (const order of all.filter((o) => isCounted(o) && o.total > 0)) {
     const unknownTax = order.tax === null;
     const rate = unknownTax ? null : rateOf(order);
     const country = unknownTax ? null : order.country;

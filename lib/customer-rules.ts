@@ -190,6 +190,8 @@ export type CustomerExportInput = {
     country: string | null;
     currency: string;
     refundedAmount: number;
+    discount?: number | null;
+    discountCode?: string | null;
     stripeSessionId: string;
     paymentIntentId: string | null;
     note: string | null;
@@ -201,6 +203,7 @@ export type CustomerExportInput = {
       package: string;
       name: string | null;
       price: number;
+      listPrice?: number | null;
       links: { file: string; createdAt: Date; expiresAt: Date }[];
     }[];
   }[];
@@ -269,6 +272,10 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       country: order.country,
       currency: order.currency,
       refundedAmount: order.refundedAmount,
+      ...(order.discount && {
+        discount: order.discount,
+        discountCode: order.discountCode ?? null,
+      }),
       stripeSessionId: order.stripeSessionId,
       paymentIntentId: order.paymentIntentId,
       note: order.note,
@@ -280,6 +287,7 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
         package: item.package,
         name: item.name,
         price: item.price,
+        ...(item.listPrice && { listPrice: item.listPrice }),
         downloadLinks: item.links.map((link) => ({
           file: link.file,
           createdAt: iso(link.createdAt),
