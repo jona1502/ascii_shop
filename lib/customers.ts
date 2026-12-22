@@ -116,6 +116,7 @@ export async function getCustomer(id: string) {
         createdAt: true,
         stripeSessionId: true,
         status: true,
+        paymentFailedAt: true,
         total: true,
         refundedAmount: true,
         userId: true,
