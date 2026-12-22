@@ -11,7 +11,7 @@ const scene = (slug, change = {}) => ({
   ...change,
 });
 
-test("The base address comes from the shop URL, with a safe fallback", { todo: true }, async () => {
+test("The base address comes from the shop URL, with a safe fallback", async () => {
   const { siteUrl } = await import("../lib/seo.ts");
   assert.equal(siteUrl("http://localhost:3000").href, "http://localhost:3000/");
   // Only the origin counts, a path or trailing slash is dropped.
@@ -21,7 +21,7 @@ test("The base address comes from the shop URL, with a safe fallback", { todo: t
   }
 });
 
-test("The sitemap lists home, used categories, primary scenes and install", { todo: true }, async () => {
+test("The sitemap lists home, used categories, primary scenes and install", async () => {
   const { sitemapPaths } = await import("../lib/seo.ts");
   const catalog = [
     scene("aurora"),
@@ -47,7 +47,7 @@ test("The sitemap lists home, used categories, primary scenes and install", { to
   ]);
 });
 
-test("Categories without a visible scene stay out of the sitemap", { todo: true }, async () => {
+test("Categories without a visible scene stay out of the sitemap", async () => {
   const { sitemapPaths } = await import("../lib/seo.ts");
   assert.deepEqual(sitemapPaths([scene("aurora")]), [
     "/",
