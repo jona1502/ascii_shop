@@ -10,6 +10,7 @@ import {
   stripeAgrees,
 } from "@/lib/refund-rules";
 import { getStripe } from "@/lib/stripe";
+import { otherModeBlocker } from "@/lib/stripe-mode";
 
 /** The charge of the payment as Stripe has it now. */
 async function loadCharge(paymentIntentId: string) {
@@ -29,6 +30,8 @@ async function loadCharge(paymentIntentId: string) {
 export const POST = adminRoute(async ({ request, body, audit }) => {
   const order = await resolveOrder(request);
   if (order instanceof Response) return order;
+  const otherMode = otherModeBlocker(order.stripeSessionId, process.env);
+  if (otherMode) return orderError(otherMode, 409);
   const input = parseRefundRequest(body, order);
   if (!input.ok) return orderError(input.error, input.status);
   const { amount } = input;

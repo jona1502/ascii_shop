@@ -9,11 +9,19 @@ import {
   stripeKeyMode,
   type CheckResult,
 } from "@/lib/health-rules";
+import {
+  paymentStatus,
+  refusedEventQuery,
+  shopStripe,
+} from "@/lib/stripe-mode";
 
 const TIMEOUT_MS = 3000;
 
 export type Health = {
   database: CheckResult;
+  payments: ReturnType<typeof paymentStatus>;
+  /** An event of the past week refused for the shop's mode, live ones first. */
+  refused: { type: string; livemode: boolean; receivedAt: Date } | null;
   stripe: CheckResult;
   r2: CheckResult;
   resend: CheckResult;
@@ -104,13 +112,38 @@ async function loadWebhook(): Promise<Health["webhook"]> {
   return result.status === "ok" && found ? found : { ...empty, error: true };
 }
 
+async function loadRefused(): Promise<Health["refused"]> {
+  let found: Health["refused"] = null;
+  // A failed read shows in the database and webhook rows already.
+  await runCheck(async () => {
+    const event = await prisma.stripeEvent.findFirst(refusedEventQuery());
+    if (event)
+      found = {
+        type: event.type,
+        livemode: event.refusedLivemode!,
+        receivedAt: event.createdAt,
+      };
+    return "ok";
+  }, TIMEOUT_MS);
+  return found;
+}
+
 export async function loadHealth(): Promise<Health> {
   const env = process.env;
   const stripeMode = stripeKeyMode(env.STRIPE_SECRET_KEY);
+  // A refused live key is not used for a balance request either.
+  const refusedLiveKey =
+    stripeMode === "live" && shopStripe(env).mode === null;
   const controller = new AbortController();
-  const [database, stripe, r2, resend, webhook] = await Promise.all([
+  const [database, stripe, r2, resend, webhook, refused] = await Promise.all([
     runCheck(checkDatabase, TIMEOUT_MS),
-    stripeMode === "missing" || stripeMode === "invalid"
+    refusedLiveKey
+      ? Promise.resolve<CheckResult>({
+          status: "error",
+          detail: "Not checked: the live key is refused, see Payments",
+          ms: 0,
+        })
+      : stripeMode === "missing" || stripeMode === "invalid"
       ? Promise.resolve<CheckResult>({
           status: "error",
           detail:
@@ -134,10 +167,13 @@ export async function loadHealth(): Promise<Health> {
       missingVars(env, ["RESEND_API_KEY", "EMAIL_FROM"]),
     ),
     loadWebhook(),
+    loadRefused(),
   ]);
   controller.abort();
   return {
     database,
+    payments: paymentStatus(env),
+    refused,
     stripe,
     r2,
     resend,

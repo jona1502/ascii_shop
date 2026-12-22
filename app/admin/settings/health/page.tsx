@@ -52,7 +52,7 @@ function CheckRow({ label, result }: { label: string; result: CheckResult }) {
 export default async function AdminHealthPage() {
   await requireAdmin();
   const health = await loadHealth();
-  const { webhook } = health;
+  const { webhook, payments, refused } = health;
   return (
     <main className="space-y-8">
       <div className="space-y-2">
@@ -64,6 +64,9 @@ export default async function AdminHealthPage() {
       </div>
       <dl className="max-w-3xl divide-y divide-line border-y border-line">
         <CheckRow label="Database" result={health.database} />
+        <Row label="Payments" status={payments.status}>
+          {payments.detail}
+        </Row>
         <CheckRow label="Stripe" result={health.stripe} />
         <CheckRow label="Storage (R2)" result={health.r2} />
         <CheckRow label="Email (Resend)" result={health.resend} />
@@ -87,6 +90,15 @@ export default async function AdminHealthPage() {
             "No events received yet"
           )}
         </Row>
+        {refused && (
+          <Row label="Refused webhook" status="error">
+            {refused.livemode ? "Live" : "Test"} event {refused.type}, received{" "}
+            {stamp(refused.receivedAt)}, was not applied.{" "}
+            {refused.livemode
+              ? "Stripe sends it again for up to three days. Check the payment mode above."
+              : "Check the payment mode above and that STRIPE_WEBHOOK_SECRET belongs to the endpoint of that mode."}
+          </Row>
+        )}
         <Row label="Last backup">{health.backup}</Row>
         <Row label="App">
           Version {health.app.version} · commit {health.app.commit}
