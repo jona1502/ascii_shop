@@ -168,7 +168,7 @@ export function paidBlocker(
   if (!hasDownloads(order.status))
     return "Only paid or partially refunded orders have downloads.";
   return isVoidTestOrder(order.stripeSessionId, env)
-    ? "This order was paid in Stripe test mode, so it has no downloads."
+    ? "A test mode order has no downloads while the shop takes live payments."
     : null;
 }
 
