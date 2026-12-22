@@ -361,3 +361,28 @@ test("GDPR export includes the download records", async () => {
     },
   ]);
 });
+
+test("only the customer's own declarations give their address away", async () => {
+  const { ownDeclarationAddresses } = await load();
+  const customer = {
+    name: "Ann  Example",
+    emails: ["ann@example.com", "Old@example.com"],
+  };
+  const declarations = [
+    { name: "ann example", email: "ann.work@example.org" },
+    { name: "A. E.", email: "old@example.com" },
+    { name: "Mallory", email: "mallory@example.net" },
+  ];
+  assert.deepEqual(ownDeclarationAddresses(declarations, customer), [
+    "ann.work@example.org",
+    "old@example.com",
+  ]);
+  // An account without a name matches nobody by name.
+  assert.deepEqual(
+    ownDeclarationAddresses([{ name: "", email: "x@example.net" }], {
+      name: "",
+      emails: [],
+    }),
+    [],
+  );
+});

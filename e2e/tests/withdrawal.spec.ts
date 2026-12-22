@@ -185,3 +185,56 @@ test("no confirmation goes to an anonymized address", async ({ page }) => {
   expect(response.status()).toBe(409);
   expect(await db.emailLog.count({ where: { to: email } })).toBe(0);
 });
+
+test("anonymizing clears the other address of an own declaration only", async ({
+  page,
+}) => {
+  const id = unique();
+  const customer = await db.user.create({
+    data: {
+      id: `customer-${id}`,
+      name: `Ada ${id}`,
+      email: `ada-${id}@example.test`,
+    },
+  });
+  const order = await db.order.create({
+    data: {
+      id: `order${id}`,
+      stripeSessionId: `cs_test_${id}`,
+      userId: customer.id,
+      email: customer.email,
+      total: 450,
+      consentAt: new Date(),
+    },
+  });
+  const other = `ada-work-${id}@example.test`;
+  const stranger = `mallory-${id}@example.test`;
+  for (const [name, email] of [
+    [customer.name, other],
+    ["Mallory", stranger],
+  ]) {
+    await db.withdrawal.create({
+      data: { name, email, orderNumber: order.id, orderKey: order.id },
+    });
+    // As the shop logs a mail to an address that is not the one of the order.
+    await db.emailLog.create({
+      data: { kind: "withdrawal", status: "sent", to: email },
+    });
+  }
+  // Only mails of declarations are searched by this address.
+  await db.emailLog.create({
+    data: { kind: "order", status: "sent", to: other, orderId: `x${id}` },
+  });
+
+  await signInAsAdmin(page, await createAdmin());
+  const response = await page.request.post(
+    `/api/admin/customers/${customer.id}/anonymize`,
+    { headers: { origin: baseURL }, data: { confirm: customer.email } },
+  );
+  expect(response.status()).toBe(200);
+  expect(
+    await db.emailLog.count({ where: { kind: "withdrawal", to: other } }),
+  ).toBe(0);
+  expect(await db.emailLog.count({ where: { to: stranger } })).toBe(1);
+  expect(await db.emailLog.count({ where: { to: other } })).toBe(1);
+});
