@@ -170,6 +170,7 @@ const sample = () => ({
       createdAt: new Date("2026-03-02T10:01:00Z"),
     },
   ],
+  downloads: [],
 });
 
 test("GDPR export contains the data but no secrets", async () => {
@@ -299,7 +300,7 @@ test("customer totals count the same orders as the reports", async () => {
     );
 });
 
-test("GDPR export includes the download records", { todo: true }, async () => {
+test("GDPR export includes the download records", async () => {
   const { shapeCustomerExport } = await load();
   const input = {
     ...sample(),
