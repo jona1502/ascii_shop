@@ -51,3 +51,9 @@ export async function runCheck(
 }
 
 class TimeoutError extends Error {}
+
+/** Answer of the public /api/health: no detail leaves the server. */
+export function healthReply(result: CheckResult) {
+  const ok = result.status === "ok";
+  return { status: ok ? 200 : 503, body: { ok } };
+}

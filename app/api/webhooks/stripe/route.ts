@@ -8,6 +8,7 @@ import { canDownload } from "@/lib/order-status";
 import { checkoutSource, currency } from "@/lib/stripe";
 import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
+import { notifyNewOrder, notifyOperator } from "@/lib/notify";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -115,6 +116,7 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
     }
     return saved;
   });
+  notifyNewOrder(order.id);
 
   // A replay must not mail an order that was refunded or disputed since.
   if (!canDownload(order) || order.mailedAt) return;
@@ -223,6 +225,7 @@ export async function POST(request: Request) {
       stripeEventId: event.id,
       error: error instanceof Error ? error.message : "Unknown error",
     });
+    notifyOperator("webhook", { stripeEventId: event.id });
     return new Response("Event could not be processed.", {
       status: 500,
     });

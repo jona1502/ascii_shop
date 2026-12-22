@@ -10,4 +10,6 @@ export async function register() {
   } catch (error) {
     console.error("[catalog] could not import the catalog", error);
   }
+  const { startBackupMonitor } = await import("@/lib/backup-monitor");
+  startBackupMonitor();
 }
