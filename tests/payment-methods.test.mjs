@@ -80,7 +80,7 @@ test("the health line warns about a payment that stays pending", async () => {
   assert.match(stuck.detail, /webhook/);
 });
 
-test("the health line is labelled as the configuration, not the offer", { todo: true }, async () => {
+test("the health line is labelled as the configuration, not the offer", async () => {
   const { paymentMethodsLabel } = await load();
   assert.match(paymentMethodsLabel, /configured/i);
 });

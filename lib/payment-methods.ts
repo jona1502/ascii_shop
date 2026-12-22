@@ -50,6 +50,12 @@ export function notOffered(
   return offered ? methods.filter((method) => !offered.includes(method)) : [];
 }
 
+/**
+ * Label of the health line. It reads the setting only: whether Stripe offers a
+ * method shows at a checkout and is mailed to the operator then.
+ */
+export const paymentMethodsLabel = "Configured payment methods";
+
 /** Longer than any method here takes, bank debits included. */
 const stuckAfterMs = 21 * 24 * 60 * 60 * 1000;
 

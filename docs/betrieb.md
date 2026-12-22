@@ -307,7 +307,7 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 |---|---|---|
 | Database | Abfrage schlägt fehl oder dauert über 3 Sekunden | [Datenbank](#datenbank) |
 | Payments | Checkout nicht verfügbar, der Text nennt den Grund (Schlüssel, `STRIPE_LIVE_MODE`, `NODE_ENV`, `BETTER_AUTH_URL`). Sonst steht dort „Test mode“ oder „Live mode“ | [Konfiguration ändern](#konfiguration-ändern) |
-| Payment methods | Ein unbekannter Eintrag in `STRIPE_PAYMENT_METHODS`, oder eine Zahlung steht seit über 21 Tagen aus. Sonst zeigt die Zeile, was angeboten wird und wie viele Zahlungen ausstehen | [Zahlungsarten](#zahlungsarten) |
+| Configured payment methods | Ein unbekannter Eintrag in `STRIPE_PAYMENT_METHODS`, oder eine Zahlung steht seit über 21 Tagen aus. Sonst zeigt die Zeile, was eingestellt ist und wie viele Zahlungen ausstehen. Ob Stripe eine Methode wirklich anbietet, zeigt sie nicht: Das meldet erst die Mail an den Betreiber nach einem Checkout | [Zahlungsarten](#zahlungsarten) |
 | Stripe | Abfrage des Kontostands schlägt fehl: Stripe gestört, Schlüssel ungültig oder ohne Leserecht auf Balance | [Stripe](#stripe) |
 | Storage (R2) | Privater Bucket nicht erreichbar oder Variable fehlt | [R2](#r2-ausfall) |
 | Email (Resend) | Nur ob `RESEND_API_KEY` und `EMAIL_FROM` gesetzt sind. Ein OK sagt nichts über die Zustellung | [Mail](#mail-resend) |
@@ -446,7 +446,7 @@ Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
 3. Gebühren lesen und die Methode im Stripe-Dashboard unter den Zahlungsmethoden aktivieren. PayPal verlangt zusätzlich die Verbindung zum PayPal-Konto.
 4. Mit Test-Key lokal durchspielen: kaufen, Bestellmail, erstatten.
 5. `STRIPE_PAYMENT_METHODS` in der `.env` auf dem Server setzen, dann `docker compose up -d --wait web`.
-6. Health-Seite prüfen („Payment methods“), den Checkout öffnen und nachsehen, ob die Methode erscheint.
+6. Health-Seite prüfen („Configured payment methods“). Sie zeigt nur die Einstellung. Deshalb den Checkout öffnen und nachsehen, ob die Methode erscheint.
 7. Die Datenschutzerklärung muss die Zahlungsart nennen, am besten schon vor Schritt 5.
 
 Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. Die beiden Ereignisse bleiben abonniert, sonst gehen offene Zahlungen verloren.

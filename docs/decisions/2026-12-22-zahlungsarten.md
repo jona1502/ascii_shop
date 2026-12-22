@@ -39,7 +39,7 @@ Der Shop verarbeitet verzögerte Zahlungen trotzdem, damit keine dieser Entschei
 - Eine Zahlungsart gehört zur Einrichtung bei Stripe: erst die Webhook-Ereignisse und die Aktivierung im Dashboard, dann die Variable.
 - Der Admin hat noch keine zweite Anmeldestufe. Eine übernommene Sitzung soll nicht ändern können, wie Geld angenommen wird.
 - Ein älteres Image kennt die Variable nicht und bietet nur Karte an.
-- Nachteil: Ändern braucht einen Neustart des Containers. Was gilt, zeigt die Health-Seite.
+- Nachteil: Ändern braucht einen Neustart des Containers. Was eingestellt ist, zeigt die Health-Seite.
 
 ## Ungültige oder nicht aktivierte Zahlungsarten
 
