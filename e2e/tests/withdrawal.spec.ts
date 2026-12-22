@@ -53,8 +53,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(confirm).toBeVisible();
       expect(await db.withdrawal.count({ where: { email } })).toBe(0);
       await confirm.click();
+      await expect(page.getByRole("heading", { name: done })).toBeVisible();
+      // True also when the mail limit holds the mail back.
       await expect(
-        page.getByRole("heading", { name: "We received your declaration" }),
+        page.getByText("A confirmation by email normally follows right away"),
       ).toBeVisible();
 
       const mail = await waitForMail(email, received);
