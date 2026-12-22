@@ -16,8 +16,12 @@ test("Every scene sells one wallpaper pack for 3 euros", async () => {
     const suffixes = [
       "-1920x1080.mp4",
       "-2560x1440.mp4",
+      "-3440x1440.mp4",
       "-3840x2160.mp4",
       "-1920x1080.png",
+      "-2560x1440.png",
+      "-3440x1440.png",
+      "-3840x2160.png",
       "-art.mp4",
       "-art.png",
     ];
@@ -28,6 +32,11 @@ test("Every scene sells one wallpaper pack for 3 euros", async () => {
     assert.deepEqual(
       [...pack.files].sort(),
       suffixes.map((end) => s + end).sort(),
+    );
+    assert.deepEqual(
+      pack.files,
+      suffixes.map((end) => s + end),
+      s + " file order",
     );
     for (const portrait of [s + ".mp4", s + ".png"])
       assert.ok(!pack.files.includes(portrait), s + " contains " + portrait);
