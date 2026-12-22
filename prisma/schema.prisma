@@ -116,6 +116,8 @@ model Order {
   tax             Int?
   currency        String      @default("eur")
   refundedAmount  Int         @default(0)
+  /// Internal note of the admin. Cleared when the customer is anonymized.
+  note            String?
   items           OrderItem[]
 
   @@index([userId])

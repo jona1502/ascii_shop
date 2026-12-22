@@ -112,7 +112,12 @@ export default async function AdminCustomerPage({
                       {dateTime.format(order.createdAt)}
                     </td>
                     <td className="py-3 pr-4 font-mono text-xs">
-                      {order.id}
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="underline"
+                      >
+                        {order.id}
+                      </Link>
                       {!order.userId && (
                         <span className="ml-2 font-sans text-ink-mute">
                           guest
