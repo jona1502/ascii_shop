@@ -25,6 +25,30 @@ export function isRemovedAddress(email: string) {
   return email.toLowerCase().endsWith(`@${anonymizedDomain}`);
 }
 
+const comparable = (text: string) =>
+  text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * Of the declarations on a customer's orders, the addresses that are the
+ * customer's: one they ordered with, or one signed with the name of the
+ * account. Anyone who knows an order number can name it, so the order alone
+ * says nothing about who wrote.
+ */
+export function ownDeclarationAddresses(
+  declarations: { name: string; email: string }[],
+  customer: { name: string | null; emails: string[] },
+) {
+  const name = comparable(customer.name ?? "");
+  const known = new Set(customer.emails.map((email) => email.toLowerCase()));
+  return declarations
+    .filter(
+      (declaration) =>
+        known.has(declaration.email.toLowerCase()) ||
+        (name !== "" && comparable(declaration.name) === name),
+    )
+    .map((declaration) => declaration.email);
+}
+
 /** What an anonymized user row looks like. Banned so it can never sign in. */
 export function anonymizedUserData(userId: string) {
   return {

@@ -26,13 +26,14 @@ Gebaut, ab Werk aus ([#38](https://github.com/jona1502/ascii_shop/issues/38)). S
   - Name und Artikel dürfen keine Links, Web- oder Mailadressen enthalten, alle Felder sind kurz.
   - An Adressen, die nicht zur genannten Bestellung gehören, gehen nur wenige Mails je Empfänger und je Tag. Die Prüfung läuft nach der Antwort, von außen ist sie nicht zu sehen. An die Adresse der Bestellung geht jede Bestätigung.
   - Eine zurückgehaltene oder fehlgeschlagene Mail bleibt im Admin als „Not sent“ stehen, der Betreiber bekommt eine Nachricht und kann sie nachsenden.
+- **Eine gleiche Wiederholung zählt nicht.** Dieselben vier Angaben innerhalb von zehn Minuten (Doppelklick, neu geladene Ergebnisseite) ergeben dieselbe Ergebnisseite, aber keinen zweiten Eintrag und keine zweite Mail.
 - **Ohne JavaScript bedienbar** (Server Action).
 
 ## Datenschutz
 
 Je Erklärung in der Tabelle `Withdrawal`: Zeitpunkt, Name, E-Mail-Adresse, Bestellnummer wie eingegeben und normalisiert, genannte Artikel, Zeitpunkt der Bestätigungsmail und der Erledigung. Keine IP-Adresse. Die Bremse in `RateLimit` hält nur Schlüssel-Hashes, abgelaufene werden entfernt. Die Bestätigung steht wie jede Kundenmail mit Empfänger im Mail-Log.
 
-Beim Anonymisieren eines Kunden werden an seinen Erklärungen die Adresse ersetzt und Name und Artikel geleert. Der DSGVO-Export enthält die Erklärungen mit seinen Adressen, nicht solche, die eine fremde Adresse zu seiner Bestellnummer angeben.
+Beim Anonymisieren eines Kunden werden an seinen Erklärungen die Adresse ersetzt und Name und Artikel geleert. Im Mail-Log wird auch eine andere Adresse ersetzt, wenn eine Erklärung zu seiner Bestellung mit ihr kam und den Namen seines Kontos trägt oder es eine Adresse seiner Bestellungen ist. Andere Adressen bleiben im Mail-Log stehen: Die Bestellnummer kann auch ein Fremder angeben. Der DSGVO-Export enthält die Erklärungen mit seinen Adressen, nicht solche, die eine fremde Adresse zu seiner Bestellnummer angeben.
 
 **Die Aufbewahrungsfrist ist offen.** Erklärungen werden bisher nicht automatisch gelöscht.
 
