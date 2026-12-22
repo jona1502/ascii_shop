@@ -85,3 +85,13 @@ test("validateSettingsInput rejects bad types, long text, unknown keys and empty
     true,
   );
 });
+
+test("the new order mail is a setting that starts off", { todo: true }, async () => {
+  const { defaultSettings, parseSettings, validateSettingsInput } = await load();
+  assert.equal(defaultSettings.newOrderMail, false);
+  assert.equal(parseSettings([{ key: "newOrderMail", value: true }]).newOrderMail, true);
+  assert.deepEqual(validateSettingsInput({ newOrderMail: true }), {
+    ok: true,
+    value: { newOrderMail: true },
+  });
+});
