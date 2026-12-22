@@ -79,6 +79,7 @@ test("API, sign-in and dot segments fall back", async () => {
     "/sign-in",
     "/sign-in?next=/cart",
     "/sign-in/",
+    "/two-factor?next=/admin",
     "/cart/../api/cart",
     "/cart/%2e%2e/api/cart",
     "/./sign-in",
