@@ -12,7 +12,7 @@ const liveEnv = {
   BETTER_AUTH_URL: "https://shop.example",
 };
 
-test("a test key without the switch works everywhere", { todo: true }, async () => {
+test("a test key without the switch works everywhere", async () => {
   const { shopStripe } = await load();
   for (const NODE_ENV of [undefined, "development", "production"])
     for (const BETTER_AUTH_URL of [undefined, "http://localhost:3000", "https://shop.example"]) {
@@ -25,7 +25,7 @@ test("a test key without the switch works everywhere", { todo: true }, async () 
   assert.equal(shopStripe({ STRIPE_SECRET_KEY: "rk_test_x" }).mode, "test");
 });
 
-test("a live key needs switch, production and a public https URL", { todo: true }, async () => {
+test("a live key needs switch, production and a public https URL", async () => {
   const { shopStripe } = await load();
   assert.equal(shopStripe(liveEnv).mode, "live");
   assert.equal(shopStripe({ ...liveEnv, STRIPE_SECRET_KEY: "rk_live_x" }).mode, "live");
@@ -56,26 +56,26 @@ test("a live key needs switch, production and a public https URL", { todo: true 
   }
 });
 
-test("the switch with a test key is refused", { todo: true }, async () => {
+test("the switch with a test key is refused", async () => {
   const { shopStripe } = await load();
   const shop = shopStripe({ ...liveEnv, ...testEnv });
   assert.equal(shop.mode, null);
   assert.match(shop.problems.join(" "), /test key/);
 });
 
-test("a misspelled switch is refused, not read as off", { todo: true }, async () => {
+test("a misspelled switch is refused, not read as off", async () => {
   const { shopStripe } = await load();
   for (const STRIPE_LIVE_MODE of ["TRUE", "yes", "1"])
     assert.equal(shopStripe({ ...testEnv, STRIPE_LIVE_MODE }).mode, null, STRIPE_LIVE_MODE);
 });
 
-test("a missing or malformed key is refused", { todo: true }, async () => {
+test("a missing or malformed key is refused", async () => {
   const { shopStripe } = await load();
   assert.equal(shopStripe({}).mode, null);
   assert.equal(shopStripe({ STRIPE_SECRET_KEY: "pk_live_x" }).mode, null);
 });
 
-test("problems and status never contain the key", { todo: true }, async () => {
+test("problems and status never contain the key", async () => {
   const { shopStripe, paymentStatus } = await load();
   const envs = [
     testEnv,
@@ -91,7 +91,7 @@ test("problems and status never contain the key", { todo: true }, async () => {
     );
 });
 
-test("the health status names mode, switch and problems", { todo: true }, async () => {
+test("the health status names mode, switch and problems", async () => {
   const { paymentStatus } = await load();
   const live = paymentStatus(liveEnv);
   assert.equal(live.status, "ok");
@@ -106,7 +106,7 @@ test("the health status names mode, switch and problems", { todo: true }, async 
   assert.match(refused.detail, /unavailable/);
 });
 
-test("webhook events are applied only when their mode matches the shop", { todo: true }, async () => {
+test("webhook events are applied only when their mode matches the shop", async () => {
   const { webhookAction } = await load();
   assert.equal(webhookAction(testEnv, false), "process");
   assert.equal(webhookAction(liveEnv, true), "process");
@@ -115,7 +115,7 @@ test("webhook events are applied only when their mode matches the shop", { todo:
   assert.equal(webhookAction({ ...liveEnv, STRIPE_LIVE_MODE: "false" }, false), "ignore");
 });
 
-test("a paid event is never dropped, only postponed", { todo: true }, async () => {
+test("a paid event is never dropped, only postponed", async () => {
   const { webhookAction } = await load();
   assert.equal(webhookAction(testEnv, true), "retry");
   assert.equal(webhookAction({ ...liveEnv, STRIPE_LIVE_MODE: undefined }, true), "retry");
@@ -126,7 +126,7 @@ test("a paid event is never dropped, only postponed", { todo: true }, async () =
   assert.equal(webhookAction({ ...liveEnv, ...testEnv }, false), "retry");
 });
 
-test("the success page takes session ids of the key's mode", { todo: true }, async () => {
+test("the success page takes session ids of the key's mode", async () => {
   const { isSuccessSessionId } = await load();
   assert.equal(isSuccessSessionId("cs_test_abc123", testEnv), true);
   assert.equal(isSuccessSessionId("cs_live_abc123", testEnv), false);
@@ -140,7 +140,7 @@ test("the success page takes session ids of the key's mode", { todo: true }, asy
   assert.equal(isSuccessSessionId(undefined, testEnv), false);
 });
 
-test("test orders stop counting as revenue once the key is live", { todo: true }, async () => {
+test("test orders stop counting as revenue once the key is live", async () => {
   const { revenueWhere, isTestSession } = await load();
   assert.equal(isTestSession("cs_test_1"), true);
   assert.equal(isTestSession("cs_live_1"), false);
@@ -153,7 +153,7 @@ test("test orders stop counting as revenue once the key is live", { todo: true }
   assert.deepEqual(revenueWhere({ ...liveEnv, STRIPE_LIVE_MODE: "false" }), excluded);
 });
 
-test("an order of the other mode cannot be refunded", { todo: true }, async () => {
+test("an order of the other mode cannot be refunded", async () => {
   const { otherModeBlocker } = await load();
   assert.equal(otherModeBlocker("cs_test_1", testEnv), null);
   assert.equal(otherModeBlocker("cs_live_1", liveEnv), null);
