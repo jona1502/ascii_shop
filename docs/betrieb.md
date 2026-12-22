@@ -430,6 +430,24 @@ Danach nimmt der Shop keine Live-Ereignisse mehr an. Erstattungen echter Bestell
 
 Kein Rollback des Images auf eine Version ohne Livebetrieb, solange der Live-Webhook aktiv ist, siehe [Rollback](#rollback).
 
+## Herkunft messen und Bio-Links
+
+Unter `/admin/traffic` zeigt „Channels“, wie viele Besucher über Links mit Kampagnennamen kamen, pro Tag und pro Produkt. Fertige Links für die Profile:
+
+| Kanal | Link |
+|---|---|
+| TikTok (Bio) | `https://asciishop.com/?from=tiktok` |
+| Instagram (Bio) | `https://asciishop.com/?from=instagram` |
+| YouTube | `https://asciishop.com/?from=youtube` |
+| Pinterest | `https://asciishop.com/?from=pinterest` |
+| Newsletter | `https://asciishop.com/?from=newsletter` |
+
+Für ein einzelnes Produkt: `https://asciishop.com/product/<slug>?from=tiktok`, mit dem Slug der Hauptszene. Die Weiterleitung von einer Varianten-Szene verliert den Namen. Nur diese fünf Namen zählen, klein geschrieben. Ein neuer Name braucht eine Änderung in `lib/campaign-rules.ts` und im Datenschutztext.
+
+Nach dem Setzen testen: Link am Handy aus dem Profil öffnen und unter `/admin/traffic` nachsehen. Als angemeldeter Admin, mit Do Not Track oder Global Privacy Control wird nichts gezählt.
+
+Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count purchases per campaign“, erst nach anwaltlicher Prüfung des Datenschutztexts (siehe [Entscheidung](decisions/2026-12-22-besucherstatistik-ohne-cookies.md)). Gezählt wird nur ein Kauf im selben Besuch ohne Neuladen.
+
 ## Offene Punkte
 
 Das weiß nur der Betreiber oder ist noch nicht entschieden:
