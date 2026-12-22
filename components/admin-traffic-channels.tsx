@@ -129,7 +129,10 @@ export function AdminTrafficChannels({
               title={`Visitors per channel and ${unit}`}
               first={unit === "day" ? "Day" : "Month"}
               columns={labels(byTime.channels)}
-              rows={byTime.rows.map((row) => ({ ...row, label: time(row.key) }))}
+              rows={byTime.rows.map((row) => ({
+                ...row,
+                label: <span className="whitespace-nowrap">{time(row.key)}</span>,
+              }))}
             />
           )}
           {byProduct.rows.length > 0 && (
