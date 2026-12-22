@@ -273,3 +273,27 @@ model Setting {
   updatedAt DateTime @updatedAt
   updatedBy String?
 }
+
+/// One page view, recorded without cookies. `visitorHash` is built with the
+/// salt of the day, so a visitor cannot be recognised on another day.
+model PageView {
+  id          String   @id @default(cuid())
+  /// Start of the hour, never the exact time.
+  createdAt   DateTime @default(now())
+  /// Normalised path without query string, e.g. "/product/aurora".
+  path        String
+  /// Set on product pages only: slug of the primary product.
+  productSlug String?
+  visitorHash String
+
+  @@index([createdAt])
+  @@index([visitorHash, createdAt])
+}
+
+/// Random salt per Berlin calendar day. Older salts are deleted, so the
+/// hashes of past days can no longer be recomputed from an IP address.
+model AnalyticsSalt {
+  /// YYYY-MM-DD
+  day  String @id
+  salt String
+}
