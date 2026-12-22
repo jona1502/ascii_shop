@@ -21,3 +21,16 @@ export const adminPluginPaths = [
   "/admin/set-user-password",
   "/admin/has-permission",
 ];
+
+/**
+ * Better Auth's own session endpoints, all switched off. The shop does not call
+ * them: `list-sessions` hands session tokens to browser code, and the others
+ * end sessions without an audit entry. Signing out, changing and resetting the
+ * password do not go through them.
+ */
+export const unusedSessionPaths = [
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+];

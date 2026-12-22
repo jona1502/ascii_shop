@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
+import { targetHistoryHref } from "@/lib/audit-rules";
 import { isAnonymizedEmail } from "@/lib/customer-rules";
 import { getCustomer } from "@/lib/customers";
 import { statusLabels } from "@/lib/order-status";
@@ -62,6 +63,11 @@ export default async function AdminCustomerPage({
         {anonymized && (
           <p className="text-ink-mute">This account has been anonymized.</p>
         )}
+        <p className="text-sm">
+          <Link href={targetHistoryHref("user", user.id)} className="inline-block py-1 underline">
+            Audit log of this account
+          </Link>
+        </p>
       </header>
 
       <section aria-labelledby="profile-title" className="space-y-4">
