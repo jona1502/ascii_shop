@@ -1,5 +1,6 @@
 // The signed-in admin's own sessions. Every query is bound to their user id,
 // and none of them selects the token.
+import type { Prisma } from "@prisma/client";
 import type { AdminContext } from "@/lib/admin-action";
 import { browserName } from "@/lib/admin-session-rules";
 import { prisma } from "@/lib/db";
@@ -22,17 +23,41 @@ export function listAdminSessions(userId: string) {
   });
 }
 
-/** False if the admin has no such session, whoever else may have it. */
-export function endAdminSession(admin: Admin, id: string, audit: Audit) {
+/**
+ * Locks all sessions of the admin, always in the same order, and says whether
+ * the one asking is still among them. Without this, two sessions that end each
+ * other at the same moment both succeed and nobody stays signed in.
+ */
+async function lockSessions(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  currentId: string,
+) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Session" WHERE "userId" = ${userId}
+    ORDER BY "id" FOR UPDATE`;
+  return rows.some((row) => row.id === currentId);
+}
+
+/**
+ * "missing" if the admin has no such session, whoever else may have it.
+ * "signedout" if the current session was ended in the meantime.
+ */
+export function endAdminSession(
+  admin: Admin,
+  currentId: string,
+  id: string,
+  audit: Audit,
+) {
   return prisma.$transaction(async (tx) => {
+    if (!(await lockSessions(tx, admin.id, currentId))) return "signedout";
     const where = { id, userId: admin.id };
     const session = await tx.session.findFirst({
       where,
       select: { createdAt: true, userAgent: true },
     });
-    if (!session) return false;
-    const { count } = await tx.session.deleteMany({ where });
-    if (!count) return false;
+    if (!session) return "missing";
+    await tx.session.deleteMany({ where });
     await audit(
       {
         action: "admin.end_session",
@@ -45,16 +70,18 @@ export function endAdminSession(admin: Admin, id: string, audit: Audit) {
       },
       tx,
     );
-    return true;
+    return "ended";
   });
 }
 
+/** How many live sessions were ended, or null if the current one is gone. */
 export function endOtherAdminSessions(
   admin: Admin,
   currentId: string,
   audit: Audit,
 ) {
   return prisma.$transaction(async (tx) => {
+    if (!(await lockSessions(tx, admin.id, currentId))) return null;
     const others = { userId: admin.id, id: { not: currentId } };
     // Expired rows signed nobody in, so they are removed without being counted.
     await tx.session.deleteMany({

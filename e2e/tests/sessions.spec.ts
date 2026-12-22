@@ -54,12 +54,35 @@ test("ending all others logs only the sessions that were live", async () => {
   expect(await sessionsOf(admin.email)).toHaveLength(1);
 });
 
-test.fail("two sessions ending each other leave one signed in", async () => {
+test("two sessions ending each other leave one signed in", async () => {
   const admin = await createAdmin();
   for (let round = 0; round < 3; round++) {
     await db.session.deleteMany({ where: { user: { email: admin.email } } });
     const clients = [await signedIn(admin), await signedIn(admin)];
     const responses = await Promise.all(clients.map(endOthers));
+    expect(responses.map((response) => response.status()).sort()).toEqual([
+      200, 401,
+    ]);
+    expect(await sessionsOf(admin.email)).toHaveLength(1);
+  }
+});
+
+test("two sessions ending each other one by one leave one signed in", async () => {
+  const admin = await createAdmin();
+  for (let round = 0; round < 3; round++) {
+    await db.session.deleteMany({ where: { user: { email: admin.email } } });
+    const clients = [await signedIn(admin), await signedIn(admin)];
+    const ids = await Promise.all(
+      clients.map(async (client) => {
+        const response = await client.get("/api/auth/get-session");
+        return (await response.json()).session.id as string;
+      }),
+    );
+    const responses = await Promise.all(
+      clients.map((client, i) =>
+        client.post(`/api/admin/sessions/${ids[1 - i]}/end`, { data: {} }),
+      ),
+    );
     expect(responses.map((response) => response.status()).sort()).toEqual([
       200, 401,
     ]);
