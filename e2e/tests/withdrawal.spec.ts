@@ -1,10 +1,29 @@
+import type { Page } from "@playwright/test";
 import { signInAsAdmin } from "../support/auth";
 import { createAdmin, db, setShopSettings, unique } from "../support/database";
 import { expect, test } from "../support/fixtures";
-import { waitForMail } from "../support/standins";
+import { mailsTo, waitForMail } from "../support/standins";
 
 const link = "Withdraw from contract";
 const received = "We received your withdrawal declaration";
+const done = "We received your declaration";
+
+// The limit per network is shared by every test of this file.
+test.beforeEach(async () => {
+  await db.rateLimit.deleteMany({ where: { key: { startsWith: "withdraw:" } } });
+});
+
+/** Fills the first step and stops in front of "Confirm withdrawal". */
+async function review(page: Page, email: string, orderNumber: string) {
+  await page.goto("/withdraw");
+  await page.getByLabel("Your name").fill("Ada Example");
+  await page.getByLabel("Order number").fill(orderNumber);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+  const confirm = page.getByRole("button", { name: "Confirm withdrawal" });
+  await expect(confirm).toBeVisible();
+  return confirm;
+}
 
 test("switched off, the withdrawal function does not exist", async ({ page }) => {
   await page.goto("/");
@@ -45,6 +64,38 @@ for (const javaScriptEnabled of [true, false]) {
     });
   });
 }
+
+test.describe("an identical repeat", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("stores and mails once, also when sent in parallel", async ({
+    page,
+    context,
+  }) => {
+    await setShopSettings({ withdrawalFunction: true });
+    const email = `withdraw-${unique()}@example.test`;
+    const orderNumber = `unknown-${unique()}`;
+    const pages = [page, await context.newPage(), await context.newPage()];
+    const buttons = [];
+    for (const tab of pages)
+      buttons.push(await review(tab, email, orderNumber));
+    await Promise.all(buttons.map((button) => button.click()));
+    for (const tab of pages)
+      await expect(tab.getByRole("heading", { name: done })).toBeVisible();
+
+    // Reloading the result page sends the form again.
+    const again = page.waitForRequest((request) => request.method() === "POST");
+    await page.reload();
+    await again;
+    await expect(page.getByRole("heading", { name: done })).toBeVisible();
+
+    await waitForMail(email, received);
+    // Mails leave after the response: give a second one the time to show up.
+    await page.waitForTimeout(1500);
+    expect(await mailsTo(email)).toHaveLength(1);
+    expect(await db.withdrawal.count({ where: { email } })).toBe(1);
+  });
+});
 
 test("the admin sees a declaration and marks it handled", async ({ page }) => {
   const email = `withdraw-${unique()}@example.test`;
