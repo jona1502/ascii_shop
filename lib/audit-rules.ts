@@ -101,6 +101,7 @@ const targetLabels = new Map([
   ["user", "Account"],
   ["order", "Order"],
   ["Product", "Scene"],
+  ["Category", "Category"],
   ["Setting", "Settings"],
   ["export", "Export"],
 ]);
@@ -114,6 +115,7 @@ export const recordPaths = new Map([
   ["user", "/admin/customers/"],
   ["order", "/admin/orders/"],
   ["Product", "/admin/catalog/"],
+  ["Category", "/admin/categories/"],
 ]);
 
 /** The admin page of a target, or null if there is none. */
