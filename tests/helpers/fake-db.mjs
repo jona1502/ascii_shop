@@ -59,6 +59,13 @@ export function fakeDb(tables = {}) {
       tables[model] = rows(model).filter((row) => !matches(row, where));
       return { count: before - tables[model].length };
     },
+    upsert: ({ where, create, update }) => {
+      const row = rows(model).find((entry) => matches(entry, where));
+      // A copy through JSON, as a Json column would store it.
+      if (!row) rows(model).push(JSON.parse(JSON.stringify(create)));
+      else Object.assign(row, JSON.parse(JSON.stringify(update)));
+      return row;
+    },
     update: ({ where, data }) => {
       const row = rows(model).find((entry) => matches(entry, where));
       // As in Prisma, an undefined value leaves the column alone.
