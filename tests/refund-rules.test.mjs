@@ -183,7 +183,7 @@ const order = {
   refundedAmount: 0,
 };
 
-test("the admin can refund what is left of a paid order", { todo: true }, async () => {
+test("the admin can refund what is left of a paid order", async () => {
   const { refundBlocker, remainingRefund } = await load();
   assert.equal(remainingRefund({ total: 900, refundedAmount: 300 }), 600);
   assert.equal(refundBlocker(order), null);
@@ -197,7 +197,7 @@ test("the admin can refund what is left of a paid order", { todo: true }, async 
   );
 });
 
-test("some orders cannot be refunded", { todo: true }, async () => {
+test("some orders cannot be refunded", async () => {
   const { refundBlocker } = await load();
   assert.match(
     refundBlocker({ ...order, paymentIntentId: null }),
@@ -212,7 +212,7 @@ test("some orders cannot be refunded", { todo: true }, async () => {
   assert.match(refundBlocker({ ...order, status: "PENDING" }), /not paid/);
 });
 
-test("a typed euro amount becomes cents", { todo: true }, async () => {
+test("a typed euro amount becomes cents", async () => {
   const { parseEuroAmount } = await load();
   assert.equal(parseEuroAmount("3"), 300);
   assert.equal(parseEuroAmount(" 3.5 "), 350);
@@ -222,7 +222,7 @@ test("a typed euro amount becomes cents", { todo: true }, async () => {
     assert.equal(parseEuroAmount(bad), null, bad);
 });
 
-test("a refund request is checked against what remains", { todo: true }, async () => {
+test("a refund request is checked against what remains", async () => {
   const { parseRefundRequest } = await load();
   const partly = {
     ...order,
@@ -240,7 +240,7 @@ test("a refund request is checked against what remains", { todo: true }, async (
   }
 });
 
-test("a request made on an outdated page is refused", { todo: true }, async () => {
+test("a request made on an outdated page is refused", async () => {
   const { parseRefundRequest } = await load();
   const partly = { ...order, refundedAmount: 300 };
   const result = parseRefundRequest({ amount: 300, refundedAmount: 0 }, partly);
@@ -248,7 +248,7 @@ test("a request made on an outdated page is refused", { todo: true }, async () =
   assert.equal(result.status, 409);
 });
 
-test("the same request has the same key until something changes", { todo: true }, async () => {
+test("the same request has the same key until something changes", async () => {
   const { refundIdempotencyKey } = await load();
   const key = refundIdempotencyKey("o1", 0, 300, 0);
   assert.equal(refundIdempotencyKey("o1", 0, 300, 0), key);

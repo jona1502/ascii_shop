@@ -85,3 +85,82 @@ export function afterDisputeClosed(
     refundedAmount: Math.min(state.total, state.refundedAmount + amount),
   });
 }
+
+export function remainingRefund(order: {
+  total: number;
+  refundedAmount: number;
+}) {
+  return Math.max(0, order.total - order.refundedAmount);
+}
+
+type RefundableOrder = {
+  status: OrderStatus;
+  paymentIntentId: string | null;
+  total: number;
+  refundedAmount: number;
+};
+
+/** Why the admin may not refund the order, or null. */
+export function refundBlocker(order: RefundableOrder) {
+  if (!order.paymentIntentId) return "This order has no Stripe payment.";
+  if (order.status === "DISPUTED")
+    return "A disputed payment cannot be refunded.";
+  if (order.status === "REFUNDED" || !remainingRefund(order))
+    return "This order is already refunded.";
+  return order.status === "PENDING" ? "This order is not paid." : null;
+}
+
+/** "3", "3.50" or "3,5" in cents. Null unless it is a positive amount. */
+export function parseEuroAmount(text: string) {
+  const match = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+  return cents || null;
+}
+
+/**
+ * Checks the body of a refund request. `refundedAmount` is what the admin saw
+ * when confirming, so that a request from an outdated page refunds nothing.
+ */
+export function parseRefundRequest(
+  body: Record<string, unknown>,
+  order: RefundableOrder,
+):
+  | { ok: true; amount: number }
+  | { ok: false; status: 400 | 409; error: string } {
+  const blocker = refundBlocker(order);
+  if (blocker) return { ok: false, status: 409, error: blocker };
+  if (body.refundedAmount !== order.refundedAmount)
+    return {
+      ok: false,
+      status: 409,
+      error: "The order changed in the meantime. Reload the page.",
+    };
+  const { amount } = body;
+  if (
+    typeof amount !== "number" ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    amount > remainingRefund(order)
+  )
+    return {
+      ok: false,
+      status: 400,
+      error: "Enter an amount that is not more than what remains.",
+    };
+  return { ok: true, amount };
+}
+
+/**
+ * Two clicks on the same order state give the same key, so Stripe refunds
+ * once. `rejected` counts the refunds Stripe declined for this order: it
+ * repeats a rejection for its key, so a new attempt needs a new one.
+ */
+export function refundIdempotencyKey(
+  orderId: string,
+  refundedAmount: number,
+  amount: number,
+  rejected: number,
+) {
+  return `refund/${orderId}/${refundedAmount}/${amount}/${rejected}`;
+}

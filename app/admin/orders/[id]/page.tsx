@@ -13,6 +13,7 @@ import {
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
 import { statusLabels } from "@/lib/order-status";
+import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
 import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
@@ -29,6 +30,12 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
 const mailKinds: Record<string, string> = {
   order: "Order confirmation",
   order_renewed: "New download links",
+};
+
+const disputeLabels: Record<string, string> = {
+  open: "Open",
+  won: "Closed without loss",
+  lost: "Lost",
 };
 
 const amount = (cents: number | null) =>
@@ -112,6 +119,7 @@ export default async function AdminOrderPage({
     ["Tax", amount(order.tax)],
     ["Gross", priceText(order.total)],
     ["Refunded", priceText(order.refundedAmount)],
+    ["Dispute", disputeLabels[order.disputeState ?? ""] ?? "None"],
     ["Currency", order.currency.toUpperCase()],
     ["Order ID", order.id],
     ["Stripe session", order.stripeSessionId],
@@ -166,6 +174,9 @@ export default async function AdminOrderPage({
         mailed={order.mailedAt !== null}
         mailBlocker={mailBlocker(order)}
         linkBlocker={paidBlocker(order)}
+        refundedAmount={order.refundedAmount}
+        refundable={remainingRefund(order)}
+        refundBlocker={refundBlocker(order)}
       />
 
       <OrderNote id={order.id} note={order.note} />
