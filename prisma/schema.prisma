@@ -168,7 +168,8 @@ model RateLimit {
   expiresAt DateTime
 }
 
-/// Append-only by convention: no code path updates or deletes rows.
+/// Append-only by convention. Only the cleanup run deletes old rows or removes
+/// ban reasons, and only with a period set (lib/cleanup-rules.ts).
 model AuditLog {
   id         String   @id @default(cuid())
   createdAt  DateTime @default(now())
