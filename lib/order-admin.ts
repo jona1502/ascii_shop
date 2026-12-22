@@ -109,6 +109,7 @@ export async function resolveOrder(request: Request) {
         where: { id },
         select: {
           id: true,
+          stripeSessionId: true,
           email: true,
           status: true,
           mailedAt: true,

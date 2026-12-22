@@ -15,6 +15,7 @@ import {
 } from "@/lib/order-admin-rules";
 import { statusLabels } from "@/lib/order-status";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
+import { otherModeBlocker } from "@/lib/stripe-mode";
 import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
@@ -181,7 +182,10 @@ export default async function AdminOrderPage({
         linkBlocker={paidBlocker(order)}
         refundedAmount={order.refundedAmount}
         refundable={remainingRefund(order)}
-        refundBlocker={refundBlocker(order)}
+        refundBlocker={
+          otherModeBlocker(order.stripeSessionId, process.env) ??
+          refundBlocker(order)
+        }
         inquiry={order.disputeState === "inquiry"}
       />
 
