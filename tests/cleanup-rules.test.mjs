@@ -180,3 +180,18 @@ test("orders are kept, and no rule targets a kept model", async () => {
     assert.equal(handling, rule.setting ? "optional" : "default", id);
   }
 });
+
+test("a preview can try periods, and nothing else, from the address", { todo: true }, async () => {
+  const { previewEnv } = await load();
+  const env = { CLEANUP_MAIL_LOG_DAYS: "90", ADMIN_EMAIL: "admin@example.com" };
+  assert.deepEqual(
+    previewEnv(env, {
+      CLEANUP_MAIL_LOG_DAYS: "30",
+      CLEANUP_AUDIT_LOG_DAYS: "",
+      CLEANUP_STRIPE_EVENT_DAYS: ["40", "50"],
+      CLEANUP_UNKNOWN_DAYS: "1",
+      ADMIN_EMAIL: "other@example.com",
+    }),
+    { CLEANUP_MAIL_LOG_DAYS: "30", ADMIN_EMAIL: "admin@example.com" },
+  );
+});
