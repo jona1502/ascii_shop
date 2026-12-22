@@ -2,15 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/preview-play.ts");
-const todo = { todo: true };
-
 /** Keys are positions in the page: the smaller one comes first. */
 async function slot() {
   const { createVideoSlot } = await load();
   return createVideoSlot((a, b) => a < b);
 }
 
-test("data saver and slow connections get images only", todo, async () => {
+test("data saver and slow connections get images only", async () => {
   const { savesData } = await load();
   assert.equal(savesData({ saveData: true, effectiveType: "4g" }), true);
   for (const effectiveType of ["slow-2g", "2g", "3g"])
@@ -20,7 +18,7 @@ test("data saver and slow connections get images only", todo, async () => {
   assert.equal(savesData(undefined), false);
 });
 
-test("a preview must be half visible to play", todo, async () => {
+test("a preview must be half visible to play", async () => {
   const videos = await slot();
   videos.offer(1, 0.3);
   assert.equal(videos.current(), undefined);
@@ -28,21 +26,21 @@ test("a preview must be half visible to play", todo, async () => {
   assert.equal(videos.current(), 1);
 });
 
-test("only the most visible preview plays", todo, async () => {
+test("only the most visible preview plays", async () => {
   const videos = await slot();
   videos.offer(2, 1);
   videos.offer(1, 0.8);
   assert.equal(videos.current(), 2);
 });
 
-test("of equally visible previews the first one plays", todo, async () => {
+test("of equally visible previews the first one plays", async () => {
   const videos = await slot();
   videos.offer(3, 1);
   videos.offer(2, 0.99);
   assert.equal(videos.current(), 2);
 });
 
-test("the next preview takes over when one leaves", todo, async () => {
+test("the next preview takes over when one leaves", async () => {
   const videos = await slot();
   let changes = 0;
   const leave = videos.subscribe(() => changes++);
