@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { mono } from "@/app/fonts";
 
 const ramp = " .:-=+*#%@";
-const title = "ascii_shop";
+const title = "ascii shop";
 
 function drawHero(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d")!;
