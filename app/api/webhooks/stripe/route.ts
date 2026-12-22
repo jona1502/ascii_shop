@@ -1,12 +1,14 @@
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { prisma } from "@/lib/db";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { deliverOrderMail } from "@/lib/order-delivery";
 import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
-import { hasDownloads } from "@/lib/order-status";
-import { checkoutSource, currency, getStripe } from "@/lib/stripe";
+import { canDownload } from "@/lib/order-status";
+import { checkoutSource, currency } from "@/lib/stripe";
+import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
+import { notifyNewOrder, notifyOperator } from "@/lib/notify";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -114,9 +116,10 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
     }
     return saved;
   });
+  notifyNewOrder(order.id);
 
   // A replay must not mail an order that was refunded or disputed since.
-  if (!hasDownloads(order.status) || order.mailedAt) return;
+  if (!canDownload(order) || order.mailedAt) return;
   // Throws when the mail could not be sent, so that Stripe retries.
   await deliverOrderMail(order.id);
 }
@@ -133,6 +136,23 @@ function isHandled(event: Stripe.Event) {
   );
 }
 
+/** Keeps an event that was not applied visible on the health page. */
+async function recordRefused(event: Stripe.Event) {
+  const refusedLivemode = event.livemode;
+  try {
+    await prisma.stripeEvent.upsert({
+      where: { id: event.id },
+      create: { id: event.id, type: event.type, refusedLivemode },
+      update: { refusedLivemode },
+    });
+  } catch (error) {
+    console.error("Refused Stripe event could not be recorded", {
+      stripeEventId: event.id,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+}
+
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -146,12 +166,33 @@ export async function POST(request: Request) {
   const payload = await request.text();
   let event: Stripe.Event;
   try {
-    event = getStripe().webhooks.constructEvent(payload, signature, secret);
+    // Needs no API key, so that events are also checked while the key is
+    // refused.
+    event = Stripe.webhooks.constructEvent(payload, signature, secret);
   } catch {
+    console.error(
+      "Stripe webhook rejected: the signature does not match STRIPE_WEBHOOK_SECRET.",
+    );
     return new Response("Invalid Stripe signature.", { status: 400 });
   }
-  if (event.livemode || !isHandled(event))
-    return new Response(null, { status: 204 });
+  if (!isHandled(event)) return new Response(null, { status: 204 });
+  const action = webhookAction(process.env, event.livemode);
+  if (action !== "process") {
+    console.error("Stripe event was not applied", {
+      stripeEventId: event.id,
+      type: event.type,
+      livemode: event.livemode,
+      action,
+      problems: shopStripe(process.env).problems,
+    });
+    await recordRefused(event);
+    // A 2xx ends the retries, so it is only given when no money moved.
+    return action === "ignore"
+      ? new Response(null, { status: 204 })
+      : new Response("The shop does not accept events of this mode.", {
+          status: 503,
+        });
+  }
   try {
     const known = await prisma.stripeEvent.findUnique({
       where: { id: event.id },
@@ -161,7 +202,9 @@ export async function POST(request: Request) {
     await prisma.stripeEvent.upsert({
       where: { id: event.id },
       create: { id: event.id, type: event.type },
-      update: {},
+      // Accepted now, even if it was refused before: it must not show as
+      // "not applied" when a later step fails.
+      update: { refusedLivemode: null },
     });
     if (event.type === "checkout.session.completed") {
       await fulfillCheckout(event.data.object);
@@ -182,6 +225,7 @@ export async function POST(request: Request) {
       stripeEventId: event.id,
       error: error instanceof Error ? error.message : "Unknown error",
     });
+    notifyOperator("webhook", { stripeEventId: event.id });
     return new Response("Event could not be processed.", {
       status: 500,
     });

@@ -170,6 +170,7 @@ const sample = () => ({
       createdAt: new Date("2026-03-02T10:01:00Z"),
     },
   ],
+  downloads: [],
 });
 
 test("GDPR export contains the data but no secrets", async () => {
@@ -297,4 +298,32 @@ test("customer totals count the same orders as the reports", async () => {
       isCounted({ status }),
       status,
     );
+});
+
+test("GDPR export includes the download records", async () => {
+  const { shapeCustomerExport } = await load();
+  const input = {
+    ...sample(),
+    downloads: [
+      {
+        id: "e1",
+        orderId: "o1",
+        downloadLinkId: "l1",
+        file: "aurora/aurora-1920x1080.mp4",
+        result: "redirected",
+        ipHash: "abc123",
+        createdAt: new Date("2026-03-02T11:00:00Z"),
+      },
+    ],
+  };
+  const out = shapeCustomerExport(input, new Date("2026-12-20T00:00:00Z"));
+  assert.deepEqual(out.downloads, [
+    {
+      orderId: "o1",
+      file: "aurora/aurora-1920x1080.mp4",
+      result: "redirected",
+      ipHash: "abc123",
+      createdAt: "2026-03-02T11:00:00.000Z",
+    },
+  ]);
 });

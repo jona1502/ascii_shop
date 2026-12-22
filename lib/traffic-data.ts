@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { Period } from "@/lib/report-period";
 import type { DayRow } from "@/lib/traffic";
+import { stripeKeyMode } from "@/lib/stripe-mode";
 
 /** Rows per top list. */
 const TOP = 10;
@@ -41,6 +42,12 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
 
   // Older orders have no recorded visitors to compare with.
   const sinceRecording = Prisma.sql`"createdAt" >= (SELECT min("createdAt") FROM "PageView")`;
+
+  // Once the shop is live, test orders are no sales.
+  const noTestOrders =
+    stripeKeyMode(process.env.STRIPE_SECRET_KEY) === "live"
+      ? Prisma.sql`AND NOT starts_with("stripeSessionId", 'cs_test_')`
+      : Prisma.empty;
 
   const [totals, days, pages, products, orders] = await Promise.all([
     prisma.$queryRaw<{ views: bigint; visitors: bigint }[]>`
@@ -84,6 +91,7 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
         LEFT JOIN "Product" main ON main."id" = scene."primaryId"
         WHERE o."createdAt" >= ${from} AND o."createdAt" < ${to}
           AND o."status" <> 'PENDING' AND o.${sinceRecording}
+          ${noTestOrders}
         GROUP BY 1
       )
       SELECT viewed.slug, COALESCE(product."groupName", product."name") AS name,
@@ -96,7 +104,8 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
       SELECT count(*) AS orders
       FROM "Order"
       WHERE ${inPeriod} AND "status" <> 'PENDING'
-        AND ${sinceRecording}`,
+        AND ${sinceRecording}
+        ${noTestOrders}`,
   ]);
 
   return {

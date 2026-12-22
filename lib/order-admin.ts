@@ -1,5 +1,6 @@
 import { pageCount, pageSize } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
+import { downloadRows } from "@/lib/download-rules";
 import {
   buildOrderWhere,
   orderIdFromPath,
@@ -12,7 +13,7 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
   const where = buildOrderWhere(filter);
   const [total, unsent, countries] = await Promise.all([
     prisma.order.count({ where }),
-    prisma.order.count({ where: unsentMailWhere }),
+    prisma.order.count({ where: unsentMailWhere() }),
     prisma.order.groupBy({ by: ["country"], orderBy: { country: "asc" } }),
   ]);
   const pages = pageCount(total);
@@ -26,6 +27,7 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
     select: {
       id: true,
       createdAt: true,
+      stripeSessionId: true,
       email: true,
       userId: true,
       status: true,
@@ -77,11 +79,8 @@ export async function getOrder(id: string) {
   return { order, emails, history };
 }
 
-/**
- * The active download links, or null when they cannot be signed (R2 not
- * configured or failing), so the page still renders.
- */
-export async function getOrderDownloads(orderId: string) {
+/** The usable links, or null when storage is not configured or failing. */
+async function activeLinks(orderId: string) {
   try {
     return await getActiveSignedLinks(orderId);
   } catch (error) {
@@ -91,6 +90,48 @@ export async function getOrderDownloads(orderId: string) {
     });
     return null;
   }
+}
+
+/**
+ * Downloads per file of the order. `revocable` counts the links that could
+ * still work, also those the order status blocks at the moment.
+ */
+export async function getOrderDownloads(orderId: string) {
+  const [linked, counted, revocable, active] = await Promise.all([
+    prisma.downloadLink.findMany({
+      where: { orderItem: { orderId } },
+      distinct: ["file"],
+      select: { file: true },
+    }),
+    prisma.downloadEvent.groupBy({
+      by: ["file"],
+      where: { orderId, result: "redirected" },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    }),
+    prisma.downloadLink.count({
+      where: {
+        orderItem: { orderId },
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+    }),
+    activeLinks(orderId),
+  ]);
+
+  return {
+    unavailable: active === null,
+    revocable,
+    rows: downloadRows({
+      linked: linked.map((link) => link.file),
+      counts: counted.map((entry) => ({
+        file: entry.file,
+        count: entry._count._all,
+        lastAt: entry._max.createdAt,
+      })),
+      active: active ?? [],
+    }),
+  };
 }
 
 export function orderError(message: string, status: number) {
@@ -108,6 +149,7 @@ export async function resolveOrder(request: Request) {
         where: { id },
         select: {
           id: true,
+          stripeSessionId: true,
           email: true,
           status: true,
           mailedAt: true,

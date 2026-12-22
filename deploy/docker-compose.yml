@@ -5,6 +5,13 @@
 # Server .env (never committed) must define POSTGRES_PASSWORD plus the app
 # variables from .env.example, with DATABASE_URL pointing at host "db".
 
+# Caps the container logs, so that they cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   web:
     image: ghcr.io/jona1502/ascii_shop:${IMAGE_TAG:-latest}
@@ -19,12 +26,45 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    logging: *logging
+    # /api/health also needs the database. Docker only marks the container
+    # unhealthy after three failures in a row (about 90 s) and does not restart
+    # it. Images from before that endpoint (rollback) get the start page checked.
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/"]
+      test:
+        - CMD-SHELL
+        - |
+          if [ -e /app/.next/server/app/api/health/route.js ]; then path=api/health; else path=; fi
+          wget --spider -q "http://127.0.0.1:3000/$$path"
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 40s
+
+  # Nightly encrypted database backup, idle without the BACKUP_ variables.
+  backup:
+    image: ghcr.io/jona1502/ascii_shop:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+    # The container never exits, so a failed backup cannot fail the deploy.
+    # An image without the script (rollback) just waits.
+    command:
+      - sh
+      - -c
+      - |
+        trap 'exit 0' TERM
+        while true; do
+          if [ -f scripts/backup-service ]; then node scripts/backup-service & wait $$!; fi
+          sleep 3600 & wait $$!
+        done
 
   db:
     image: postgres:17-alpine
@@ -35,6 +75,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}
     volumes:
       - asciishop_postgres_data:/var/lib/postgresql/data
+    logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
       interval: 10s
