@@ -74,11 +74,25 @@ export function isFiltered(filter: OrderFilter) {
   return Object.values(filter).some(Boolean);
 }
 
-/** Downloadable orders whose confirmation mail never went out. */
+/**
+ * Downloadable orders whose confirmation mail never went out, but still can:
+ * an anonymized customer has no address left.
+ */
 export function unsentMailWhere(env: StripeEnv = process.env) {
   return {
     ...downloadableWhere(env),
     mailedAt: null,
+    // In AND, because the test order filter of a live shop is a NOT already.
+    AND: [
+      {
+        NOT: {
+          email: {
+            endsWith: `@${anonymizedDomain}`,
+            mode: "insensitive" as const,
+          },
+        },
+      },
+    ],
   } satisfies Prisma.OrderWhereInput;
 }
 

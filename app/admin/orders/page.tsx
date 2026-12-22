@@ -12,7 +12,7 @@ import {
   unknownCountry,
   type OrderParams,
 } from "@/lib/order-admin-rules";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel, statusLabels } from "@/lib/order-status";
 
 export const metadata: Metadata = {
   title: "Admin · Orders",
@@ -95,7 +95,7 @@ export default async function AdminOrdersPage({
               <option value="">All statuses</option>
               {Object.entries(statusLabels).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {value === "PENDING" ? "Payment pending or failed" : label}
                 </option>
               ))}
             </select>
@@ -195,7 +195,7 @@ export default async function AdminOrdersPage({
                   <td className="py-3 pr-4 whitespace-nowrap">
                     {order.mailedAt ? "Sent" : "Not sent"}
                   </td>
-                  <td className="py-3 pr-4">{statusLabels[order.status]}</td>
+                  <td className="py-3 pr-4">{statusLabel(order)}</td>
                   <td className="py-3 text-right whitespace-nowrap tabular-nums">
                     {priceText(order.total)}
                     {order.refundedAmount > 0 && (

@@ -121,7 +121,20 @@ test("mail not sent means downloadable without mailedAt and keeps the status fil
     {
       AND: [
         { status: "REFUNDED" },
-        { status: { in: ["PAID", "PARTIALLY_REFUNDED"] }, mailedAt: null },
+        {
+          status: { in: ["PAID", "PARTIALLY_REFUNDED"] },
+          mailedAt: null,
+          AND: [
+            {
+              NOT: {
+                email: {
+                  endsWith: "@anonymized.invalid",
+                  mode: "insensitive",
+                },
+              },
+            },
+          ],
+        },
       ],
     },
   );

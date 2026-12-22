@@ -4,7 +4,7 @@ import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { TestLabel } from "@/components/admin-test-label";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel } from "@/lib/order-status";
 import { MAX_REPORT_ORDERS, summarize, type Group } from "@/lib/report";
 import { loadReportOrders } from "@/lib/report-data";
 import { parsePeriod } from "@/lib/report-period";
@@ -232,7 +232,7 @@ export default async function AdminPage({
                         .map((item) => `${item.scene}/${item.package}`)
                         .join(", ")}
                     </td>
-                    <td className="py-3 pr-4">{statusLabels[order.status]}</td>
+                    <td className="py-3 pr-4">{statusLabel(order)}</td>
                     <td className="py-3 text-right tabular-nums">
                       {priceText(order.total)}
                     </td>
