@@ -7,10 +7,11 @@ import {
   parseSearch,
 } from "./customer-rules.ts";
 import {
-  downloadStatuses,
+  downloadableWhere,
   hasDownloads,
   statusLabels,
 } from "./order-status.ts";
+import { isVoidTestOrder, type StripeEnv } from "./stripe-mode.ts";
 import { addDays, dayString, parseDay, startOfDay } from "./report-period.ts";
 
 /** Value of the country filter for orders without a country. */
@@ -74,10 +75,12 @@ export function isFiltered(filter: OrderFilter) {
 }
 
 /** Downloadable orders whose confirmation mail never went out. */
-export const unsentMailWhere = {
-  status: { in: [...downloadStatuses] },
-  mailedAt: null,
-} satisfies Prisma.OrderWhereInput;
+export function unsentMailWhere(env: StripeEnv = process.env) {
+  return {
+    ...downloadableWhere(env),
+    mailedAt: null,
+  } satisfies Prisma.OrderWhereInput;
+}
 
 export function buildOrderWhere(filter: OrderFilter): Prisma.OrderWhereInput {
   const parts: Prisma.OrderWhereInput[] = [];
@@ -109,7 +112,7 @@ export function buildOrderWhere(filter: OrderFilter): Prisma.OrderWhereInput {
         ...(toDay && { lt: startOfDay(addDays(toDay, 1)) }),
       },
     });
-  if (mail) parts.push(unsentMailWhere);
+  if (mail) parts.push(unsentMailWhere());
   return parts.length ? { AND: parts } : {};
 }
 
@@ -155,11 +158,18 @@ export function orderIdFromPath(pathname: string) {
   return orderPath.exec(pathname)?.[1] ?? null;
 }
 
+type DownloadOrder = { status: OrderStatus; stripeSessionId: string };
+
 /** Why no download links may be created for the order, or null. */
-export function paidBlocker(order: { status: OrderStatus }) {
-  return hasDownloads(order.status)
-    ? null
-    : "Only paid or partially refunded orders have downloads.";
+export function paidBlocker(
+  order: DownloadOrder,
+  env: StripeEnv = process.env,
+) {
+  if (!hasDownloads(order.status))
+    return "Only paid or partially refunded orders have downloads.";
+  return isVoidTestOrder(order.stripeSessionId, env)
+    ? "A test mode order has no downloads while the shop takes live payments."
+    : null;
 }
 
 export function isAnonymizedAddress(email: string) {
@@ -167,8 +177,11 @@ export function isAnonymizedAddress(email: string) {
 }
 
 /** Why no order mail may be sent, or null. */
-export function mailBlocker(order: { status: OrderStatus; email: string }) {
-  const unpaid = paidBlocker(order);
+export function mailBlocker(
+  order: DownloadOrder & { email: string },
+  env: StripeEnv = process.env,
+) {
+  const unpaid = paidBlocker(order, env);
   if (unpaid) return unpaid;
   return isAnonymizedAddress(order.email)
     ? "The email address is anonymized."

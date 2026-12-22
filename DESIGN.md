@@ -113,15 +113,17 @@ Zwei Spalten ab 1024px, darunter gestapelt.
 
 - **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift.
 - **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketname mit Inhalt, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
-- **Paket:** keine Auswahl, ein Kasten mit Rahmen `line`, Radius `sm`. Er zeigt den Namen „Wallpaper pack“ und den Inhalt in `ink-mute`. Der Preis „€3.00 incl. VAT“ steht darunter beim Button.
-- **Dateiliste:** in JetBrains Mono, 13px, als Baum:
+- **Paket:** keine Auswahl, ein Kasten mit Rahmen `line`, Radius `sm`. Er zeigt den Namen „Wallpaper pack“, den aus den Dateien abgeleiteten Inhalt, Bildrate und Schleifenlänge in `ink-mute` und den Link „How to install“. Der Preis „€3.00 incl. VAT“ steht darunter beim Button.
+- **Dateiliste:** in JetBrains Mono, 13px, als Baum. Der Ordner heißt `wallpaper-pack/` (die interne ID bleibt `komplett`), hinter jeder Datei stehen Auflösung und Format in `ink-mute`:
 
 ```
-komplett/
+wallpaper-pack/
 ├── aurora-1920x1080.mp4
 ├── aurora-2560x1440.mp4
 └── …
 ```
+
+Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht über dem Kaufbutton und an der Warenkorbposition „You already own this.“ mit Link zu den Downloads. Unter den zwei Spalten folgen bis zu drei weitere Szenen („More scenes“).
 
 ### Warenkorb
 
@@ -139,7 +141,7 @@ komplett/
 
 ### Meldungen
 
-Unten rechts, weiße Box mit Rahmen `line`, Radius `md`, eine Zeile Text. Verschwindet nach 4 Sekunden.
+Unten rechts, weiße Box mit Rahmen `line`, Radius `md`, eine Zeile Text. Verschwindet nach 4 Sekunden, mit Link („View cart“) nach 8 Sekunden.
 
 ### Footer
 

@@ -4,12 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { CartEntry } from "@/lib/types";
+import { OwnedNotice } from "@/components/owned-notice";
 
 type Item = CartEntry & {
   title: string;
   label: string;
   price: string | null;
   poster?: string;
+  /** Bought before by the signed-in customer. */
+  owned: boolean;
 };
 
 async function request(path: string, method: string, payload: object) {
@@ -105,6 +108,7 @@ export function CartControls({
                   {item.title}
                 </Link>
                 <p className="text-sm text-ink-mute">{item.label}</p>
+                {item.owned && <OwnedNotice />}
                 <button
                   type="button"
                   disabled={busy}

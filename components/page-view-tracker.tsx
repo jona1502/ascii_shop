@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /** Never reported from the browser; the server rejects them as well. */
-const privatePaths = /^\/(admin|account)(\/|$)/;
+const privatePaths = /^\/(admin|account|download)(\/|$)/;
 
 /**
  * Reports each visited page once for the visit statistics. Only the pathname

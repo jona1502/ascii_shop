@@ -66,14 +66,14 @@ Mögliche Erweiterungen, später zu entscheiden:
 | E-Mail | Resend | Einfache API für die Bestellmails mit den Download-Links |
 | Datenbank | PostgreSQL (Docker-Container auf dem Server) | Bestellungen, Kunden-E-Mails und ausgestellte Download-Links |
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
-| Auslieferung | Signierte, zeitlich begrenzte Download-Links | Dateien sind nicht öffentlich abrufbar |
+| Auslieferung | Eigene Download-Route, Weiterleitung auf kurzlebige R2-Adressen | Dateien sind nicht öffentlich abrufbar, Zugriff lässt sich sofort beenden |
 | Hosting | Eigener Server bei Hetzner, Docker-Container | Volle Kontrolle, feste niedrige Kosten |
 | Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` außer reinen Doku-Änderungen baut ein neues Image, der Server zieht es |
 | DNS und Proxy | Cloudflare | DNS, TLS und Schutz vor dem Server, passt zu R2 |
 
 Stripe ist kein Merchant of Record. Beim Verkauf digitaler Güter an Privatkunden in der EU gilt die Umsatzsteuer des Kundenlandes. Stripe Tax berechnet sie und weist sie aus, abführen muss sie der Shop-Betreiber selbst, in der Regel über das OSS-Verfahren beim Bundeszentralamt für Steuern. Bei Kleinunternehmerregelung und unter 10.000 € EU-Auslandsumsatz pro Jahr gelten Ausnahmen. Das vor dem Launch mit einem Steuerberater klären.
 
-Die Datenbank braucht regelmäßige Backups außerhalb des Servers, zum Beispiel ein täglicher `pg_dump` nach R2.
+Die Datenbank wird täglich verschlüsselt nach R2 gesichert, siehe „Betrieb“.
 
 ## Seiten und Navigation
 
@@ -98,6 +98,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
+| `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
 
 ### Warenkorb und Konto
@@ -106,13 +107,14 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - Der Warenkorb eines Gastes liegt in einem Cookie. Beim Anmelden wird er mit dem Warenkorb des Kontos zusammengeführt.
 - Registriert sich jemand später mit der E-Mail-Adresse eines Gastkaufs, wird die Bestellung nach der E-Mail-Verifizierung dem Konto zugeordnet.
 - Dieselbe Szene im selben Paket kann nur einmal im Warenkorb liegen.
+- Angemeldete Kunden mit bestätigter Adresse sehen auf der Produktseite und im Warenkorb „You already own this“, wenn eine bezahlte Bestellung die Szene enthält (`lib/ownership.ts`). Erneut kaufen geht trotzdem. Gäste sehen nie einen Hinweis.
 
 ### Datenmodell (Prisma)
 
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
 - `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls), `OrderItem` (Szene, Paket, Preis)
-- `DownloadLink` (Bestellposition, Datei, Ablaufdatum)
+- `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
 Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:
@@ -163,9 +165,26 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
-5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
+5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
 6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
+
+## Downloads
+
+Alle Links in Mail, Konto, Erfolgsseite und Admin zeigen auf den Shop: `/download/<Link-ID>.<Signatur>`. Die Signatur ist ein HMAC über die ID mit einem aus `BETTER_AUTH_SECRET` abgeleiteten Schlüssel. Sie steht nicht in der Datenbank, ein Backup enthält also keine benutzbaren Links. Ein neues `BETTER_AUTH_SECRET` macht alle verschickten Links ungültig, Kunden fordern dann neue an.
+
+Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet dann mit 302 auf eine 10 Minuten gültige R2-Adresse weiter. Die Dateien laufen nie durch den Server.
+
+- Limit: 50 Downloads pro Link, also pro Datei. Großzügig, weil abgebrochene 4K-Downloads neu starten und sich Mail-Scanner mit normalen GET-Aufrufen nicht vom Kunden unterscheiden lassen. Neue Links beginnen bei null.
+- `HEAD`-Anfragen und Vorabrufe von Browsern und Vorschauen zählen nicht und werden nicht protokolliert.
+- Ein abgelehnter Link führt auf `/download/unavailable` mit einem Weg zu neuen Links. Die Seite nennt den Grund nicht, außer beim Ablauf.
+- Ist die Datenbank nicht erreichbar, antwortet die Route mit 503. Der Link wird dabei nicht verbraucht.
+- Setzt ein Browser einen Download nach mehr als 10 Minuten fort, kann R2 die alte Adresse ablehnen. Dann den Link erneut anklicken.
+- Eine schon ausgestellte R2-Adresse lässt sich nicht widerrufen. Nach einer Erstattung oder einem Widerruf bleibt sie höchstens 10 Minuten nutzbar.
+
+Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
+
+Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert. Sieben Tage nach dem Deploy können dieser Absatz, der Punkt „Übergang“ unter „Bestellungen im Admin“ und der zweite Absatz im Widerrufs-Dialog (`order-actions.tsx`) weg.
 
 ## Erstattungen und Streitfälle
 
@@ -192,17 +211,77 @@ Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse ab
 - `charge.dispute.created`
 - `charge.dispute.closed`
 
-Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds sowie Leserecht auf Payment Intents und Charges. Das Leserecht auf Charges ist für die Erstattung im Admin nötig: Sie liest vorher bei Stripe, was schon erstattet ist.
+Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds sowie Leserecht auf Payment Intents und Charges. Das Leserecht auf Charges ist für die Erstattung im Admin nötig: Sie liest vorher bei Stripe, was schon erstattet ist. Die Health-Seite fragt zusätzlich den Kontostand ab und braucht dafür Leserecht auf Balance. Ohne dieses Recht zeigt nur ihre Zeile „Stripe“ ein Problem.
 
 Ist eine Bestellung nach der Rückfrage oder dem Streitfall wieder ladbar und wurde die Bestellmail noch nie versendet, geht sie dann raus.
 
 ### Bekannte Grenzen
 
-- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie. Verschickte Links bleiben bis zu 7 Tage gültig.
+- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie und damit auch die verschickten Links.
 - Zwei Streitfälle zu einer Zahlung: Verfolgt wird nur einer. Das zuletzt empfangene Ereignis bestimmt, ob die Bestellung als strittig gilt.
 - Fehlgeschlagene Erstattung (`refund.failed`): Schlägt eine Erstattung erst nachträglich fehl, bleibt der Betrag im Shop erstattet. Die Bestellung muss man von Hand korrigieren, bis dahin lehnt der Admin weitere Erstattungen ab. Dann direkt in Stripe erstatten.
 - Ereignisse von vor dem Abonnement werden nicht nachgeladen. Zeigt Stripe mehr erstattet als der Shop, lehnt der Admin die Erstattung ab. Die fehlenden Ereignisse im Stripe-Dashboard erneut senden, solange Stripe das anbietet, sonst die Bestellung von Hand korrigieren.
 - Entscheidet die Bank einen verlorenen Streitfall nachträglich doch zugunsten des Shops, bleibt die Bestellung `REFUNDED`.
+
+## Stripe-Livebetrieb
+
+Ob der Shop echtes Geld annimmt, entscheidet allein `lib/stripe-mode.ts` aus dem Präfix von `STRIPE_SECRET_KEY`. Ein Live-Key gilt nur, wenn zugleich `STRIPE_LIVE_MODE=true`, `NODE_ENV=production` und `BETTER_AUTH_URL` eine https-Adresse ist, die nicht auf den eigenen Rechner zeigt. `NODE_ENV` allein genügt nicht, weil auch die lokalen Container damit laufen.
+
+| Key | `STRIPE_LIVE_MODE` | Ergebnis |
+|---|---|---|
+| Test | leer oder `false` | Testmodus, unabhängig von `NODE_ENV` und Adresse |
+| Test | `true` | Checkout nicht verfügbar, damit Produktion nie gegen Testzahlungen liefert |
+| Live | `true`, Produktion, https | Livemodus |
+| Live | alles andere | Checkout nicht verfügbar |
+| fehlt oder unbekannt | egal | Checkout nicht verfügbar |
+
+Jeder andere Wert des Schalters (etwa `1`) sperrt den Checkout ebenfalls. Den Grund nennt das Log beim Checkout (`Stripe checkout failed`) und die Zeile „Payments“ der Health-Seite, ohne Teile des Keys. Solange der Key gesperrt ist, sind auch Erstattungen aus dem Admin nicht möglich.
+
+### Webhook und Modus
+
+Angewendet wird ein Ereignis nur, wenn sein `livemode` zum Modus des Shops passt. Sonst schreibt der Shop `Stripe event was not applied` ins Log, merkt sich das Ereignis und zeigt es sieben Tage lang auf der Health-Seite als „Refused webhook“, Live-Ereignisse vor Testereignissen.
+
+| Fall | Antwort | Grund |
+|---|---|---|
+| Testereignis, Shop hat einen Live-Key | 204 | Es ist kein Geld geflossen, Wiederholungen bringen nichts |
+| Live-Ereignis, Shop im Testmodus oder Key gesperrt | 503 | Jemand hat bezahlt. Stripe sendet bis zu drei Tage lang erneut, nach der Korrektur kommt die Bestellung an |
+| Testereignis, Key gesperrt und kein Live-Key | 503 | Falsche Einstellung, nach der Korrektur wird nachgeholt |
+| Signatur passt nicht zu `STRIPE_WEBHOOK_SECRET` | 400 | Stripe wiederholt, im Log steht `Stripe webhook rejected` |
+
+Ein Endpunkt im Testmodus, der zusätzlich auf den Live-Shop zeigt, hat ein eigenes Secret und scheitert schon an der Signatur. Stripe versucht es im Testmodus nur dreimal innerhalb weniger Stunden. Kommt dagegen ein Testereignis mit gültiger Signatur beim Live-Shop an, steht im Shop das Secret des Test-Endpunkts, und echte Ereignisse würden abgewiesen. Deshalb erscheint auch dieser Fall auf der Health-Seite.
+
+### Testbestellungen
+
+Der Modus einer Bestellung ergibt sich aus der gespeicherten Session-ID (`cs_test_` oder `cs_live_`). Im Admin tragen Testbestellungen das Etikett „Test“. Sobald ein Live-Key eingetragen ist, zählen sie nicht mehr in Übersicht, Exporten, Kundenumsatz und Besucherstatistik, auch dann nicht, wenn der Schalter aus ist. Im Testmodus zählen alle Bestellungen. Erstatten lässt sich eine Bestellung nur mit einem Key ihres Modus.
+
+Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Auch bereits verschickte Links funktionieren dann nicht mehr. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
+
+### Checkliste zum Scharfschalten
+
+Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Server muss eine Version mit dieser Funktion ausführen.
+
+1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung einschalten.
+2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
+3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
+4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen vier Ereignissen: `checkout.session.completed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
+5. Im Admin unter Einstellungen den Checkout ausschalten.
+6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
+7. Health-Seite prüfen: „Payments“ zeigt `Live mode · STRIPE_LIVE_MODE is on`, „Stripe“ ist OK, „Refused webhook“ fehlt.
+8. Checkout einschalten und mit einer echten Karte selbst kaufen. Prüfen: Erfolgsseite, Bestellmail, Download, Bestellung im Admin ohne „Test“, „Last webhook“ verarbeitet, Zustellung im Stripe-Dashboard erfolgreich.
+9. Den Testkauf im Admin erstatten und prüfen, dass der Status auf „Refunded“ wechselt. Die Gebühren von Stripe kommen dabei in der Regel nicht zurück.
+
+### Zurück
+
+Um den Verkauf anzuhalten, reicht der Schalter „Checkout“ in den Einstellungen. Key und Webhook bleiben, offene Zahlungen, Erstattungen und Streitfälle laufen weiter. Das ist der normale Weg.
+
+Zurück in den Testmodus nur, wenn es nötig ist:
+
+1. Checkout ausschalten und 24 Stunden warten, bis offene Zahlungsseiten abgelaufen sind.
+2. Test-Key, Secret des Test-Endpunkts und `STRIPE_LIVE_MODE=false` setzen, dann `docker compose up -d --wait web`.
+
+Danach nimmt der Shop keine Live-Ereignisse mehr an. Erstattungen echter Bestellungen gehen dann nur im Stripe-Dashboard, und die Ereignisse muss man nach dem erneuten Umstellen dort noch einmal senden. Übersicht und Exporte zählen Testbestellungen wieder mit, Steuerexporte also vorher ziehen.
+
+Kein Rollback des Images auf eine Version ohne Livebetrieb, solange der Live-Webhook aktiv ist: Ältere Versionen beantworten Live-Ereignisse mit 204, und Stripe sendet sie dann nicht erneut.
 
 ## Verbindung zum ascii_art-Repo
 
@@ -280,7 +359,7 @@ Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lese
 
 Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
 
-- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen und `/install`.
+- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen, `/install` und `/help`.
 - Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
@@ -291,6 +370,85 @@ Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `h
 ## Besucher-IP und Login-Limit
 
 Better Auth begrenzt Anmeldeversuche pro IP-Adresse und liest sie aus `cf-connecting-ip` (`lib/security-rules.ts`). Diesen Header setzt Cloudflare. Damit ihn niemand fälschen kann, darf der Server Port 80 und 443 nur von den [Cloudflare-Adressen](https://www.cloudflare.com/ips/) annehmen. Nginx muss den Header unverändert weitergeben (Standard). Fehlt er, etwa in der lokalen Entwicklung ohne Cloudflare, teilen sich alle Besucher ein Limit.
+
+## Betrieb: Backups, Wiederherstellung, Überwachung
+
+### Backups
+
+Der Dienst `backup` in `deploy/docker-compose.yml` nutzt das Shop-Image und startet jede Nacht um 02:00 UTC `scripts/backup-db`: `pg_dump` im Custom-Format, direkt durch `age` verschlüsselt, Upload nach `backups/ascii-shop-<Zeit>.dump.age` in einen eigenen Bucket. Der Server kennt nur den öffentlichen Schlüssel und kann seine Backups nicht lesen. Unverschlüsselt wird nichts hochgeladen, und die Buckets der Kundendateien lehnt das Skript ab.
+
+Ohne die `BACKUP_`-Variablen sind Backups aus, der Dienst wartet nur und die Health-Seite meldet „Not configured“. Ist seit dem letzten Termin kein Backup gelungen, etwa direkt nach der Einrichtung, läuft es beim Start des Dienstes sofort. Ein Deploy beendet ein gerade laufendes Backup, der neue Container holt es nach.
+
+Einrichtung, einmalig:
+
+1. Auf dem eigenen Rechner, nicht auf dem Server, das Schlüsselpaar erzeugen: `age-keygen -o ascii-shop-backup.key`, ohne lokales `age` mit `docker run --rm ghcr.io/jona1502/ascii_shop:latest age-keygen > ascii-shop-backup.key`. Die Datei an zwei sicheren Orten aufbewahren, zum Beispiel im Passwortmanager. Ohne sie ist kein Backup lesbar. Der öffentliche Schlüssel steht in der Zeile `# public key:`, er beginnt mit `age1` und ist bei neueren `age`-Versionen rund 2000 Zeichen lang (er bleibt in einer Zeile).
+2. In Cloudflare R2 einen neuen privaten Bucket anlegen, zum Beispiel `asciishop-backups`, ohne öffentliche Domain.
+3. Einen eigenen R2-API-Token mit „Object Read & Write“ nur für diesen Bucket erstellen.
+4. Im Bucket unter Settings eine Object-Lifecycle-Regel anlegen: Präfix `backups/`, Löschen nach 30 Tagen. Das Skript selbst löscht nie.
+5. Empfohlen, ebenfalls unter Settings: eine Bucket-Lock-Regel mit Präfix `backups/` und 14 Tagen. Der Schlüssel darf auch löschen, die Sperre verhindert, dass ein übernommener Server die Backups vernichtet.
+6. Die Variablen in die `.env` auf dem Server eintragen und `docker compose up -d` ausführen.
+
+```
+BACKUP_AGE_RECIPIENT=age1...
+BACKUP_R2_BUCKET=asciishop-backups
+BACKUP_R2_ACCESS_KEY_ID=
+BACKUP_R2_SECRET_ACCESS_KEY=
+```
+
+`R2_ACCOUNT_ID` wird mitbenutzt. Danach mit `docker compose logs backup` und `/admin/settings/health` prüfen. Ein Backup von Hand, zum Beispiel vor einer riskanten Migration, denn jeder Push auf `main` wendet Migrationen beim Start an:
+
+```
+docker compose run --rm --no-deps backup node scripts/backup-db
+```
+
+Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.env` gehört in den Passwortmanager.
+
+### Wiederherstellung
+
+`scripts/restore-db` spielt eine Datei in eine leere Datenbank ein, liest nur `RESTORE_DATABASE_URL` und bricht ab, sobald die Zieldatenbank Objekte enthält. Die laufende Datenbank kann so nicht überschrieben werden.
+
+Neuer Server: `docker-compose.yml` und `.env` in das Verzeichnis legen, die Backup-Datei im R2-Dashboard herunterladen und mit dem privaten Schlüssel als `restore/backup.dump.age` und `restore/backup.key` daneben legen. Nur die Datenbank starten, weil `web` beim Start Tabellen anlegt:
+
+```
+docker compose up -d --wait db
+docker compose run --rm --no-deps --user root -v "$PWD/restore:/restore:ro" backup \
+  sh -c 'RESTORE_DATABASE_URL="$DATABASE_URL" node scripts/restore-db --file /restore/backup.dump.age --identity /restore/backup.key'
+docker compose up -d --wait
+rm -r restore
+```
+
+Probelauf auf dem eigenen Rechner, ohne den Server zu berühren, mit beiden Dateien im aktuellen Verzeichnis (empfohlen nach der Einrichtung und danach alle paar Monate):
+
+```
+docker run -d --name restore-test -e POSTGRES_PASSWORD=test postgres:17-alpine
+docker exec restore-test sh -c 'until pg_isready -h 127.0.0.1 -q; do sleep 1; done'
+docker run --rm --network container:restore-test --user root -v "$PWD:/restore:ro" \
+  -e RESTORE_DATABASE_URL=postgresql://postgres:test@127.0.0.1:5432/postgres \
+  ghcr.io/jona1502/ascii_shop:latest \
+  node scripts/restore-db --file /restore/backup.dump.age --identity /restore/backup.key
+docker rm -f -v restore-test
+```
+
+Am Ende gibt das Skript die Zeilenzahl je Tabelle aus.
+
+### Überwachung
+
+`/api/health` fragt die Datenbank ab und antwortet nur mit `{"ok":true}` (200) oder `{"ok":false}` (503). Darauf prüft der Docker-Healthcheck. Nach drei Fehlschlägen, also rund 90 Sekunden, gilt `web` als `unhealthy`. Docker startet deshalb nichts neu, kürzere Ausfälle der Datenbank ändern den Status nicht.
+
+Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` alle paar Minuten abruft und bei allem außer Status 200 eine Mail schickt. Er ist nötig, weil der Shop einen Ausfall von Server, Datenbank oder Resend nicht selbst per Mail melden kann.
+
+Mails an den Betreiber gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalten nur IDs:
+
+| Anlass | Höchstens |
+|---|---|
+| Stripe-Webhook nicht verarbeitet | eine pro Stunde |
+| Bestellmail nicht versendet | eine pro Stunde |
+| Backup fehlgeschlagen, älter als 48 Stunden oder unvollständig eingerichtet | eine pro Tag |
+| Neue Bestellung (unter Admin > Settings, ab Werk aus) | eine pro Bestellung |
+
+Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird frühestens nach fünf Minuten beim nächsten Anlass erneut gesendet, der Fehler steht im Log (`[notify]`). Ist Resend kaputt oder die Datenbank weg, kommt keine Mail. Dafür sind der Uptime-Dienst, das Resend-Dashboard und der Filter „Mail not sent“ in den Bestellungen da.
+
+Die Container-Logs sind auf 5 Dateien zu 10 MB je Dienst begrenzt. Den Stand des laufenden Images zeigt die Health-Seite als Commit (`GIT_SHA`, setzt die Deploy-Action).
 
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
@@ -311,6 +469,7 @@ BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
+STRIPE_LIVE_MODE=
 DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
@@ -319,9 +478,17 @@ R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
 RESEND_API_KEY=
 EMAIL_FROM=
+SUPPORT_EMAIL=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
+OPERATOR_EMAIL=
+BACKUP_AGE_RECIPIENT=
+BACKUP_R2_BUCKET=
+BACKUP_R2_ACCESS_KEY_ID=
+BACKUP_R2_SECRET_ACCESS_KEY=
 ```
+
+`SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
@@ -329,19 +496,20 @@ ADMIN_PASSWORD=
 
 `/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt oder teilweise erstattet, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
 
-Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, aktive Download-Links, das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“
+Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, Downloads pro Datei (Anzahl, letzter Zeitpunkt, aktiver Link), das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“ Ein Klick auf einen Link im Admin zählt wie ein Download des Kunden.
 
 Aktionen, jede mit Eintrag im `AuditLog`:
 
 - Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte oder teilweise erstattete Bestellungen und nicht an anonymisierte Adressen.
 - Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte oder teilweise erstattete Bestellungen.
+- Links widerrufen (nach Rückfrage): Alle noch gültigen Links der Bestellung funktionieren sofort nicht mehr, unabhängig vom Status. Danach lassen sich neue erzeugen, auch vom Kunden selbst, solange die Bestellung ladbar ist.
 - Erstatten (ganz oder teilweise): Der Server prüft den Betrag gegen den noch offenen Rest, liest dann bei Stripe die Zahlung und erstattet nur, wenn dort genau so viel erstattet ist wie im Shop. Ist Stripe nicht lesbar, wird nichts erstattet. Der Aufruf trägt einen Idempotency-Key, ein Doppelklick erstattet also nur einmal. Den Status ändert erst der Webhook. Während einer Rückfrage der Bank möglich (nur eine volle Erstattung erledigt sie), während eines Streitfalls nicht.
 - Interne Notiz (höchstens 2000 Zeichen). Sie gehört zum DSGVO-Export und wird beim Anonymisieren gelöscht. Das Audit-Log hält nur die alte und neue Länge fest, nie den Text.
 
 Grenzen:
 
 - Nach einer Erstattung geht die nächste erst, wenn der Webhook die erste eingetragen hat.
-- Bereits verschickte Links bleiben gültig, bis sie ablaufen (7 Tage). Widerrufen lassen sie sich noch nicht.
+- Übergang: Der Widerruf erfasst keine direkten R2-Adressen aus Mails von vor der Download-Route. Sie gelten noch bis zu 7 Tage, der Dialog weist darauf hin.
 
 ### Kundenverwaltung
 
@@ -353,7 +521,7 @@ Grenzen:
 - Gesperrte Konten gelten überall als abgemeldet: `getSession` liefert `null`, solange eine Sperre läuft (ohne Ablaufdatum oder mit Ablauf in der Zukunft). Ein bereits anonymisiertes Konto kann nicht noch einmal gesperrt werden.
 - Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
-  - `DownloadEvent.ipHash` (gehashte IP-Adressen der Downloads)
+  - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
   - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
   - Daten bei Stripe (Kunden, Zahlungen, Belege)
   - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse

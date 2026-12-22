@@ -90,12 +90,14 @@ export function OrderEmail({
   renewed,
   renewUrl,
   installUrl,
+  supportEmail,
 }: {
   orderId: string;
   links: SignedLink[];
   renewed: boolean;
   renewUrl: string;
   installUrl: string;
+  supportEmail?: string;
 }) {
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "long",
@@ -160,6 +162,37 @@ export function OrderEmail({
         </Link>
         .
       </Text>
+      {supportEmail && (
+        <Text>
+          Questions about your order? Write to{" "}
+          <Link
+            href={`mailto:${supportEmail}`}
+            style={{ color: "#111111", textDecoration: "underline" }}
+          >
+            {supportEmail}
+          </Link>
+          .
+        </Text>
+      )}
+    </Frame>
+  );
+}
+
+export function OperatorEmail({
+  title,
+  lines,
+  url,
+}: {
+  title: string;
+  lines: string[];
+  url?: string;
+}) {
+  return (
+    <Frame title={title}>
+      {lines.map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
+      {url && <Link href={url}>Open in the admin</Link>}
     </Frame>
   );
 }

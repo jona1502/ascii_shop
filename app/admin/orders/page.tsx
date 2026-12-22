@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { listOrders } from "@/lib/order-admin";
@@ -182,6 +183,7 @@ export default async function AdminOrdersPage({
                     >
                       {order.id}
                     </Link>
+                    <TestLabel sessionId={order.stripeSessionId} />
                   </td>
                   <td className="min-w-56 py-3 pr-4 break-all">{order.email}</td>
                   <td className="min-w-32 py-3 pr-4">

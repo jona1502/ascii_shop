@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
-import { AuthEmail, OrderEmail } from "@/emails/templates";
+import { AuthEmail, OperatorEmail, OrderEmail } from "@/emails/templates";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -9,7 +9,10 @@ import {
   mailLogError,
   orderMailKind,
 } from "./email-log-rules";
+import { notifyOperator } from "./notify";
+import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
+import { supportEmail } from "./support";
 
 async function send(
   to: string,
@@ -74,9 +77,24 @@ async function logged(
       status: "failed",
       error: mailLogError(error),
     });
+    if (entry.orderId)
+      notifyOperator("order-mail", { orderId: entry.orderId });
     throw error;
   }
   await writeMailLog({ ...entry, status: "sent", providerId });
+}
+
+/** Not written to the mail log, which holds the mails to customers. */
+export async function sendOperatorMail(to: string, mail: OperatorMail) {
+  await send(
+    to,
+    mail.subject,
+    createElement(OperatorEmail, {
+      title: mail.subject,
+      lines: mail.lines,
+      url: mail.url,
+    }),
+  );
 }
 
 const authTitles: Record<AuthMailKind, string> = {
@@ -112,7 +130,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
   await logged(entry, async () => {
     const origin = process.env.BETTER_AUTH_URL;
     if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
-    const renewUrl = new URL("/checkout/success", origin).toString();
+    const renewUrl = new URL("/help#new-links", origin).toString();
     const installUrl = new URL("/install", origin).toString();
     const links = await createSignedLinks(orderId, !renewed);
     const subject = renewed
@@ -127,6 +145,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         renewed,
         renewUrl,
         installUrl,
+        supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
       }),
       renewed ? undefined : `order-confirmation/${orderId}`,
     );

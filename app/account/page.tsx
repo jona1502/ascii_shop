@@ -2,7 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { hasDownloads, statusLabels } from "@/lib/order-status";
+import {
+  canDownload,
+  hasDownloads,
+  statusLabels,
+} from "@/lib/order-status";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ResendLinks } from "./downloads";
@@ -44,7 +48,9 @@ export default async function AccountPage() {
       {orders.length === 0 && <p>You have no orders yet.</p>}
       {await Promise.all(
         orders.map(async (order) => {
-          const downloadable = hasDownloads(order.status);
+          const downloadable = canDownload(order);
+          // Paid, but with a test card before the shop took real payments.
+          const testPurchase = !downloadable && hasDownloads(order.status);
           const links = downloadable
             ? await getActiveSignedLinks(order.id).catch(() => null)
             : [];
@@ -76,6 +82,12 @@ export default async function AccountPage() {
                   );
                 })}
               </ul>
+              {testPurchase && (
+                <p className="text-sm text-ink-mute">
+                  This was a test purchase without a real payment, so it has no
+                  downloads.
+                </p>
+              )}
               {downloadable && (
                 <>
                   {links === null ? (
