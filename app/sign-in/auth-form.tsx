@@ -21,11 +21,14 @@ export function AuthForm({
   mode,
   token,
   next,
+  support,
 }: {
   mode: Mode;
   token?: string;
   /** Path to return to after sign-in. */
   next?: string;
+  /** Contact address shown to suspended accounts. */
+  support?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -79,6 +82,7 @@ export function AuthForm({
               authFailure(
                 error,
                 "Sign-in failed. Check your email address and password.",
+                support,
               ),
             );
           }
