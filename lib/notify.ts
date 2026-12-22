@@ -5,13 +5,17 @@ import { prisma } from "./db";
 import {
   alertMail,
   alertWindowMs,
+  newOrderMail,
   operatorAddress,
   type AlertDetail,
   type AlertKind,
   type OperatorMail,
 } from "./notify-rules";
+import { loadSettings } from "./settings";
 
 const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
+const NEW_ORDER_PREFIX = "notify:order:";
+const NEW_ORDER_AGE_MS = 24 * 60 * 60 * 1000;
 
 function later(task: () => Promise<void>) {
   const safe = () =>
@@ -70,4 +74,31 @@ export function notifyOperator(kind: AlertKind, detail: AlertDetail) {
       alertMail(kind, detail, process.env.BETTER_AUTH_URL),
     ),
   );
+}
+
+/**
+ * One mail per new order, if switched on in the admin. Safe to call again when
+ * Stripe repeats an event.
+ */
+export function notifyNewOrder(orderId: string) {
+  later(async () => {
+    if (!(await loadSettings()).newOrderMail) return;
+    const recent = new Date(Date.now() - NEW_ORDER_AGE_MS);
+    const order = await prisma.order.findFirst({
+      where: { id: orderId, status: "PAID", createdAt: { gte: recent } },
+      select: { id: true },
+    });
+    if (!order) return;
+    await prisma.rateLimit.deleteMany({
+      where: {
+        key: { startsWith: NEW_ORDER_PREFIX },
+        expiresAt: { lte: new Date() },
+      },
+    });
+    await deliver(
+      NEW_ORDER_PREFIX + orderId,
+      2 * NEW_ORDER_AGE_MS,
+      newOrderMail(orderId, process.env.BETTER_AUTH_URL),
+    );
+  });
 }

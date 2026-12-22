@@ -9,6 +9,7 @@ test("defaults keep the shop open", async () => {
     maintenanceMode: false,
     maintenanceMessage: "",
     checkoutEnabled: true,
+    newOrderMail: false,
   });
   assert.equal(checkoutOpen(defaultSettings), true);
 });
@@ -26,6 +27,7 @@ test("parseSettings reads rows and falls back per key", async () => {
     maintenanceMode: true,
     maintenanceMessage: "Back soon",
     checkoutEnabled: true,
+    newOrderMail: false,
   });
 });
 
@@ -86,7 +88,7 @@ test("validateSettingsInput rejects bad types, long text, unknown keys and empty
   );
 });
 
-test("the new order mail is a setting that starts off", { todo: true }, async () => {
+test("the new order mail is a setting that starts off", async () => {
   const { defaultSettings, parseSettings, validateSettingsInput } = await load();
   assert.equal(defaultSettings.newOrderMail, false);
   assert.equal(parseSettings([{ key: "newOrderMail", value: true }]).newOrderMail, true);

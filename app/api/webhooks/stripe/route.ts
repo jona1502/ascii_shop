@@ -7,7 +7,7 @@ import { applyPaymentEvent, isPaymentEvent } from "@/lib/order-payment-events";
 import { hasDownloads } from "@/lib/order-status";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
-import { notifyOperator } from "@/lib/notify";
+import { notifyNewOrder, notifyOperator } from "@/lib/notify";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -115,6 +115,7 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
     }
     return saved;
   });
+  notifyNewOrder(order.id);
 
   // A replay must not mail an order that was refunded or disputed since.
   if (!hasDownloads(order.status) || order.mailedAt) return;

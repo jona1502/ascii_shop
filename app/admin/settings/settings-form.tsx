@@ -82,6 +82,23 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           </span>
         </span>
       </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={values.newOrderMail}
+          onChange={(event) =>
+            setValues({ ...values, newOrderMail: event.target.checked })
+          }
+          className="mt-1 size-4 shrink-0 accent-action"
+        />
+        <span>
+          <span className="form-label">Email me about new orders</span>
+          <span className="text-ink-mute">
+            Sends the operator a short mail with the order number for every paid
+            order.
+          </span>
+        </span>
+      </label>
       <div className="flex items-center gap-4">
         <button type="submit" className="btn" disabled={busy}>
           {busy ? "Saving…" : "Save settings"}
