@@ -152,6 +152,17 @@ export function parseRefundRequest(
 }
 
 /**
+ * True if the `amount_refunded` of the charge is what the shop has recorded.
+ * Lost disputes are part of `refundedAmount` but are no refunds in Stripe.
+ */
+export function stripeAgrees(
+  order: { refundedAmount: number; disputeLostAmount: number },
+  amountRefunded: number,
+) {
+  return amountRefunded === order.refundedAmount - order.disputeLostAmount;
+}
+
+/**
  * Two clicks on the same order state give the same key, so Stripe refunds
  * once. `rejected` counts the refunds Stripe declined for this order: it
  * repeats a rejection for its key, so a new attempt needs a new one.

@@ -308,7 +308,7 @@ test("an inquiry can be refunded, a dispute cannot", { todo: true }, async () =>
   );
 });
 
-test("Stripe and the shop must agree on what was refunded", { todo: true }, async () => {
+test("Stripe and the shop must agree on what was refunded", async () => {
   const { stripeAgrees } = await load();
   const partly = { refundedAmount: 300, disputeLostAmount: 0 };
   assert.equal(stripeAgrees(partly, 300), true);

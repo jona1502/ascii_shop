@@ -113,6 +113,7 @@ export async function resolveOrder(request: Request) {
           mailedAt: true,
           total: true,
           refundedAmount: true,
+          disputeLostAmount: true,
           paymentIntentId: true,
         },
       })

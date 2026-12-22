@@ -1,9 +1,25 @@
 import Stripe from "stripe";
+import { priceText } from "@/components/price-text";
 import { adminRoute } from "@/lib/admin-action";
 import { prisma } from "@/lib/db";
 import { orderError, resolveOrder } from "@/lib/order-admin";
-import { parseRefundRequest, refundIdempotencyKey } from "@/lib/refund-rules";
+import {
+  parseRefundRequest,
+  refundIdempotencyKey,
+  stripeAgrees,
+} from "@/lib/refund-rules";
 import { getStripe } from "@/lib/stripe";
+
+/** The charge of the payment as Stripe has it now. */
+async function loadCharge(paymentIntentId: string) {
+  const payment = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+    expand: ["latest_charge"],
+  });
+  const charge = payment.latest_charge;
+  if (!charge || typeof charge === "string")
+    throw new Error("The payment has no charge.");
+  return charge;
+}
 
 /**
  * Refunds the payment in Stripe. The order itself is not changed here: the
@@ -15,6 +31,29 @@ export const POST = adminRoute(async ({ request, body, audit }) => {
   const input = parseRefundRequest(body, order);
   if (!input.ok) return orderError(input.error, input.status);
   const { amount } = input;
+
+  // The database lags behind Stripe, and misses refunds when the webhook is
+  // not subscribed. Stripe is asked first, and without an answer nothing is
+  // refunded.
+  let charge: Stripe.Charge;
+  try {
+    charge = await loadCharge(order.paymentIntentId!);
+  } catch (error) {
+    console.error("[admin] could not read the payment", {
+      orderId: order.id,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+    return orderError(
+      "Stripe could not be asked about earlier refunds. Nothing was refunded.",
+      503,
+    );
+  }
+  if (!stripeAgrees(order, charge.amount_refunded))
+    return orderError(
+      `Nothing was refunded: Stripe shows ${priceText(charge.amount_refunded)} refunded for this payment, the shop ${priceText(order.refundedAmount - order.disputeLostAmount)}. Reload in a moment, or check the payment and the webhook in Stripe.`,
+      409,
+    );
+
   const target = { targetType: "order", targetId: order.id };
   const rejected = await prisma.auditLog.count({
     where: { ...target, action: "order.refund_rejected" },
