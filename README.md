@@ -103,6 +103,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/install` | Anleitung zum Einrichten der Wallpaper |
 | `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
+| `/withdraw` | Elektronische Widerrufsfunktion, nur wenn unter Admin, Settings eingeschaltet (ab Werk aus), sonst 404. [Entscheidung](docs/decisions/2026-12-22-widerrufsfunktion.md) |
 
 ### Warenkorb und Konto
 
@@ -118,6 +119,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
 - `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, Zeitpunkt einer fehlgeschlagenen Zahlung, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
+- `Withdrawal`: Widerrufserklärungen aus `/withdraw`, ohne Fremdschlüssel zur Bestellung
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
 Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:

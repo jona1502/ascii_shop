@@ -10,6 +10,7 @@ import { getCategoryLinks } from "@/lib/categories";
 import { socialLinks } from "@/lib/social-links";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
+import { withdrawalPath } from "@/lib/withdrawal-rules";
 import {
   defaultDescription,
   defaultShareImage,
@@ -73,6 +74,11 @@ export default async function RootLayout({
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">
             <Brand />
+            {settings.withdrawalFunction && (
+              <Link href={withdrawalPath} className="btn-secondary withdraw-link">
+                Withdraw from contract
+              </Link>
+            )}
             <nav aria-label="Legal information">
               {Object.entries(legalPages).map(([slug, label]) => (
                 <Link key={slug} href={`/${slug}`}>

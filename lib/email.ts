@@ -6,6 +6,7 @@ import {
   OperatorEmail,
   OrderEmail,
   textOptions,
+  WithdrawalEmail,
 } from "@/emails/templates";
 import { legalTexts } from "@/content/legal";
 import { prisma } from "./db";
@@ -85,7 +86,8 @@ async function logged(
       status: "failed",
       error: mailLogError(error),
     });
-    if (entry.orderId)
+    // Withdrawals have an alert of their own, see lib/withdrawal.ts.
+    if (entry.orderId && entry.kind !== "withdrawal")
       notifyOperator("order-mail", { orderId: entry.orderId });
     throw error;
   }
@@ -180,4 +182,34 @@ export async function sendOrderMail(orderId: string, renewed = false) {
       renewed ? undefined : `order-confirmation/${orderId}`,
     );
   });
+}
+
+/**
+ * The confirmation of receipt of a withdrawal declaration, to the address the
+ * sender named. Holds only what the sender typed, never data of an order.
+ */
+export async function sendWithdrawalMail(
+  withdrawal: {
+    id: string;
+    createdAt: Date;
+    name: string;
+    email: string;
+    orderNumber: string;
+    items: string;
+  },
+  orderId?: string,
+) {
+  const entry = { kind: "withdrawal" as const, to: withdrawal.email, orderId };
+  await logged(entry, () =>
+    send(
+      withdrawal.email,
+      "We received your withdrawal declaration",
+      createElement(WithdrawalEmail, {
+        withdrawal,
+        supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+      }),
+      // A retry within a day does not mail twice.
+      `withdrawal/${withdrawal.id}`,
+    ),
+  );
 }

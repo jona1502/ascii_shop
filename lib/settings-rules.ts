@@ -14,6 +14,8 @@ export type Settings = {
   checkoutEnabled: boolean;
   /** Mail to the operator for every new order. */
   newOrderMail: boolean;
+  /** Electronic withdrawal function (§ 356a BGB): footer link and form. */
+  withdrawalFunction: boolean;
   /** Count purchases per campaign name, see lib/campaign-purchases.ts. */
   campaignPurchases: boolean;
   /** Empty: no quantity discount. */
@@ -30,6 +32,7 @@ export const defaultSettings: Settings = {
   maintenanceMessage: "",
   checkoutEnabled: true,
   newOrderMail: false,
+  withdrawalFunction: false,
   campaignPurchases: false,
   quantityDiscounts: [],
   promotionCodes: false,
@@ -39,6 +42,7 @@ const validators: { [K in keyof Settings]: (value: unknown) => value is Settings
   maintenanceMode: (value): value is boolean => typeof value === "boolean",
   checkoutEnabled: (value): value is boolean => typeof value === "boolean",
   newOrderMail: (value): value is boolean => typeof value === "boolean",
+  withdrawalFunction: (value): value is boolean => typeof value === "boolean",
   campaignPurchases: (value): value is boolean => typeof value === "boolean",
   promotionCodes: (value): value is boolean => typeof value === "boolean",
   quantityDiscounts: (value): value is DiscountStep[] =>

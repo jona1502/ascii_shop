@@ -330,6 +330,8 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
 | `[ascii_shop] A payment method is not offered` | eine pro Tag je Art des Problems, bei weggelassenen Methoden je Methode | Ein Eintrag in der Einstellung ist unbekannt, oder ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
 | `[ascii_shop] New order` | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus) |
+| `[ascii_shop] Withdrawal declaration received` | je Bestellung eine pro Stunde, ohne passende Bestellung insgesamt eine pro Stunde | Admin, Withdrawals, siehe [Widerrufsfunktion](#widerrufsfunktion) |
+| `[ascii_shop] Withdrawal confirmation not sent` | eine pro Stunde | Dort die Einträge mit „Not sent“ prüfen |
 
 Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird frühestens nach fünf Minuten beim nächsten Anlass erneut gesendet, der Fehler steht im Log (`[notify]`). Ist Resend kaputt oder die Datenbank weg, kommt keine Mail. Ein abgewiesenes Webhook-Ereignis (Antwort 400 oder 503) löst ebenfalls keine aus. Dafür sind der Uptime-Dienst, die Dashboards von Stripe und Resend und der Filter „Mail not sent“ da.
 
@@ -461,6 +463,16 @@ Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
 Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. Die beiden Ereignisse bleiben abonniert, sonst gehen offene Zahlungen verloren.
 
 Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
+
+## Widerrufsfunktion
+
+Ab Werk aus. Nur nach Rücksprache mit dem Anwalt einschalten, Hintergrund in [der Entscheidung](decisions/2026-12-22-widerrufsfunktion.md). Voraussetzung sind funktionierende [Mails](#mail-resend), sinnvoll ist eine gesetzte `SUPPORT_EMAIL`.
+
+- Einschalten und ausschalten: Admin, Settings, „Withdrawal function“. Wirkt sofort, ohne Neustart. Danach einmal selbst durchspielen und den Eingang der Mail prüfen.
+- Eingegangene Erklärungen: Admin, Withdrawals, außerdem an der Bestellung. Sie bleiben auch nach dem Ausschalten sichtbar.
+- Bearbeiten: Zuordnung prüfen („Order match“), bei „other email address“ oder „No order“ beim Absender nachfragen. Ob ein Widerruf wirksam ist, entscheidet der Betreiber. Erstattet wird nur an der Bestellung, danach „Mark as handled“.
+- „Confirmation: Not sent“: Die Mail ist fehlgeschlagen oder wurde zurückgehalten, weil an nicht zur Bestellung passende Adressen nur wenige gehen. Ursache im Mail-Log und im Log von `web` prüfen, dann „Send confirmation“. Die Bestätigung ist unverzüglich geschuldet, also nicht liegen lassen. Bei erkennbar fremden Adressen nicht nachsenden.
+- Viele unsinnige Einträge: Die Funktion begrenzt selbst. Bei Bedarf in Cloudflare eine Regel für `/withdraw` setzen. Zum Ausschalten den Anwalt einbeziehen, falls die Funktion Pflicht ist.
 
 ## Herkunft messen und Bio-Links
 

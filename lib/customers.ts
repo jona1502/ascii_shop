@@ -196,8 +196,29 @@ export async function buildCustomerExport(id: string, now = new Date()) {
     }),
   ]);
 
+  // By address only: a declaration naming the order may come from a stranger.
+  const withdrawals = await prisma.withdrawal.findMany({
+    where: {
+      // "in", not "equals": that one reads "_" and "%" as wildcards.
+      email: {
+        in: [user.email, ...orders.map((order) => order.email)],
+        mode: "insensitive",
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    select: {
+      createdAt: true,
+      name: true,
+      email: true,
+      orderNumber: true,
+      items: true,
+      confirmationSentAt: true,
+      handledAt: true,
+    },
+  });
+
   return shapeCustomerExport(
-    { user, accounts, sessions, orders, emails, downloads },
+    { user, accounts, sessions, orders, emails, downloads, withdrawals },
     now,
   );
 }

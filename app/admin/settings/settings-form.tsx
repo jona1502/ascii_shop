@@ -132,6 +132,23 @@ export function SettingsForm({ initial }: { initial: Settings }) {
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
+          checked={values.withdrawalFunction}
+          onChange={(event) =>
+            setValues({ ...values, withdrawalFunction: event.target.checked })
+          }
+          className="mt-1 size-4 shrink-0 accent-action"
+        />
+        <span>
+          <span className="form-label">Withdrawal function</span>
+          <span className="text-ink-mute">
+            Adds the &quot;Withdraw from contract&quot; link to the footer and
+            opens its form. Switch it on only after legal advice.
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
           checked={values.campaignPurchases}
           onChange={(event) =>
             setValues({ ...values, campaignPurchases: event.target.checked })

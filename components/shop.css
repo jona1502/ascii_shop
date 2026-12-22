@@ -547,7 +547,8 @@ a .shop-preview {
   height: 100dvh;
 }
 
-.shop-body:has(.auth-shell) .shop-footer {
+/* The withdrawal link has to stay reachable on every page. */
+.shop-body:has(.auth-shell) .shop-footer:not(:has(.withdraw-link)) {
   display: none;
 }
 
