@@ -29,12 +29,12 @@ function configureAuth() {
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: ({ user, url }) =>
-        sendAuthMail(user.email, url, "reset"),
+        sendAuthMail(user.email, url, "reset", user.id),
     },
     emailVerification: {
       sendOnSignUp: true,
       sendVerificationEmail: ({ user, url }) =>
-        sendAuthMail(user.email, url, "verify"),
+        sendAuthMail(user.email, url, "verify", user.id),
       afterEmailVerification: async (user) => {
         await prisma.order.updateMany({
           where: {
@@ -53,12 +53,19 @@ function configureAuth() {
       changeEmail: {
         enabled: true,
         sendChangeEmailConfirmation: ({ user, url }) =>
-          sendAuthMail(user.email, url, "change"),
+          sendAuthMail(user.email, url, "change", user.id),
       },
       deleteUser: {
         enabled: true,
         sendDeleteAccountVerification: ({ user, url }) =>
-          sendAuthMail(user.email, url, "delete"),
+          sendAuthMail(user.email, url, "delete", user.id),
+        // Without the account nobody could find or anonymize these rows. Mails
+        // about orders stay with the order.
+        afterDelete: async (user) => {
+          await prisma.emailLog.deleteMany({
+            where: { userId: user.id, orderId: null },
+          });
+        },
       },
     },
   });
