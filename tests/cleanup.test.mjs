@@ -1,0 +1,257 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fakeDb } from "./helpers/fake-db.mjs";
+
+const load = () => import("../lib/cleanup.ts");
+const rules = () => import("../lib/cleanup-rules.ts");
+
+const DAY = 24 * 60 * 60 * 1000;
+const now = new Date("2026-12-22T12:00:00.000Z");
+const old = new Date("2020-01-01T00:00:00.000Z");
+const recent = new Date(now.getTime() - DAY);
+const later = new Date(now.getTime() + DAY);
+
+const all = {
+  CLEANUP_UNCONFIRMED_ACCOUNT_DAYS: "30",
+  CLEANUP_MAIL_LOG_DAYS: "90",
+  CLEANUP_STRIPE_EVENT_DAYS: "60",
+  CLEANUP_AUDIT_LOG_DAYS: "365",
+  CLEANUP_BAN_REASON_DAYS: "7",
+};
+
+const account = (id, extra = {}) => ({
+  id,
+  email: `${id}@example.com`,
+  emailVerified: false,
+  banned: false,
+  role: "user",
+  createdAt: old,
+  ...extra,
+});
+
+/** One row that is due in every table the run may touch, and an order. */
+const everything = () => ({
+  session: [{ id: "s", expiresAt: old }],
+  verification: [{ id: "v", value: "nobody", identifier: "x", expiresAt: old }],
+  rateLimit: [{ key: "r", expiresAt: old }],
+  downloadLink: [{ id: "l", expiresAt: old }],
+  downloadEvent: [{ id: "e", createdAt: old }],
+  pageView: [{ id: "p", createdAt: old }],
+  analyticsSalt: [{ day: "2020-01-01" }],
+  user: [account("u")],
+  emailLog: [{ id: "m", createdAt: old, userId: "u", orderId: null }],
+  stripeEvent: [{ id: "evt", processedAt: old }],
+  auditLog: [
+    {
+      id: "a1",
+      action: "customer.ban",
+      targetType: "user",
+      targetId: "gone",
+      createdAt: recent,
+      before: { banned: false, banReason: null },
+      after: { banned: true, banReason: "Name in free text" },
+    },
+    {
+      id: "a2",
+      action: "customer.anonymize",
+      targetType: "user",
+      targetId: "gone",
+      createdAt: new Date(now.getTime() - 8 * DAY),
+      before: null,
+      after: {},
+    },
+    { id: "a3", action: "settings.update", createdAt: old },
+  ],
+  order: [{ id: "o", email: "buyer@example.com" }],
+  orderItem: [{ id: "i", orderId: "o" }],
+});
+
+async function run(fake, env = all, extra = {}) {
+  const { runCleanup } = await load();
+  const { cleanupConfig } = await rules();
+  return runCleanup(fake.db, {
+    now,
+    config: cleanupConfig(env),
+    env,
+    pauseMs: 0,
+    ...extra,
+  });
+}
+
+const modelName = (delegate) => delegate[0].toUpperCase() + delegate.slice(1);
+
+test("the run never touches orders or a model that may not be deleted", { todo: true }, async () => {
+  const { modelRetention } = await rules();
+  const fake = fakeDb(everything());
+  const result = await run(fake);
+  assert.deepEqual(result.failed, []);
+
+  const written = new Set();
+  for (const { model, method } of fake.writes()) {
+    // Raw SQL would get past this test.
+    assert.ok(!model.startsWith("$"), method);
+    const entry = modelRetention[modelName(model)];
+    assert.ok(entry, `${model}.${method}: model is not classified`);
+    assert.notEqual(entry.handling, "kept", `${model}.${method}`);
+    written.add(modelName(model));
+  }
+  // The other way round: every table that may be cleaned really is.
+  const deletable = Object.entries(modelRetention)
+    .filter(([, entry]) => ["default", "optional"].includes(entry.handling))
+    .map(([model]) => model);
+  assert.deepEqual([...written].sort(), deletable.sort());
+  assert.equal(fake.table("order").length, 1);
+  assert.equal(fake.table("orderItem").length, 1);
+});
+
+test("no database cascade reaches a kept row except the guarded one", { todo: true }, async () => {
+  const { modelRetention, cleanupRules } = await rules();
+  const schema = readFileSync(new URL("../prisma/schema.prisma", import.meta.url), "utf8");
+  const deleted = new Set(Object.values(cleanupRules).map((rule) => rule.model));
+  const reached = [];
+  for (const [, child, body] of schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm))
+    for (const [, field, parent] of body.matchAll(
+      /^\s+(\w+)\s+(\w+)\??\s+@relation\([^)]*onDelete: (?:Cascade|SetNull)/gm,
+    ))
+      if (deleted.has(parent) && modelRetention[child].handling === "kept")
+        reached.push(`${child}.${field} -> ${parent}`);
+  // Guarded by `orders: { none: {} }` on the accounts.
+  assert.deepEqual(reached, ["Order.user -> User"]);
+});
+
+test("rows are deleted in batches", { todo: true }, async () => {
+  const fake = fakeDb({
+    session: Array.from({ length: 25 }, (_, i) => ({
+      id: `s${String(i).padStart(2, "0")}`,
+      expiresAt: old,
+    })),
+  });
+  let batches = 0;
+  const result = await run(fake, {}, { batchSize: 10, onBatch: () => ++batches > 0 });
+  assert.equal(result.deleted.sessions, 25);
+  assert.equal(fake.table("session").length, 0);
+  const sizes = fake
+    .writes()
+    .filter((call) => call.model === "session")
+    .map((call) => call.args.where.AND[1].id.in.length);
+  assert.deepEqual(sizes, [10, 10, 5]);
+  assert.equal(batches, 3);
+});
+
+test("the run stops when another process took it over", { todo: true }, async () => {
+  const fake = fakeDb({
+    session: [{ id: "a", expiresAt: old }, { id: "b", expiresAt: old }],
+    pageView: [{ id: "p", createdAt: old }],
+  });
+  const result = await run(fake, {}, { batchSize: 1, onBatch: () => false });
+  assert.equal(result.stopped, true);
+  assert.equal(fake.table("session").length, 1);
+  assert.equal(fake.table("pageView").length, 1);
+});
+
+test("rows that are not due and rules that are off stay", { todo: true }, async () => {
+  const tables = everything();
+  tables.session.push({ id: "live", expiresAt: later });
+  const fake = fakeDb(tables);
+  const result = await run(fake, { CLEANUP_STRIPE_EVENT_DAYS: "3" });
+  assert.equal(result.deleted.sessions, 1);
+  assert.equal(fake.table("session").length, 1);
+  for (const table of ["user", "emailLog", "stripeEvent"])
+    assert.equal(fake.table(table).length, 1, table);
+  assert.equal(fake.table("auditLog").length, 3);
+  assert.equal(fake.table("auditLog")[0].after.banReason, "Name in free text");
+  assert.equal("auditLog" in result.deleted, false);
+});
+
+test("a failing table does not stop the others and names no data", { todo: true }, async () => {
+  const fake = fakeDb(everything());
+  const error = Object.assign(new Error("Key (email)=(a@example.com)"), { code: "P2010" });
+  fake.fail.set("session.deleteMany", error);
+  const result = await run(fake);
+  assert.deepEqual(result.failed, [{ rule: "sessions", error: "P2010" }]);
+  assert.equal(fake.table("pageView").length, 0);
+});
+
+test("an account with any trace stays", { todo: true }, async () => {
+  const fake = fakeDb({
+    user: [
+      account("empty"),
+      account("guest-order", { email: "Buyer@example.com" }),
+      account("in-audit"),
+      account("mailed"),
+      account("new", { createdAt: recent }),
+      account("confirmed", { emailVerified: true }),
+    ],
+    order: [{ id: "o", email: "buyer@example.com" }],
+    auditLog: [
+      { id: "a", action: "customer.export", targetType: "user", targetId: "in-audit", createdAt: recent },
+    ],
+    emailLog: [
+      { id: "m1", userId: "mailed", orderId: null, createdAt: recent },
+      { id: "m2", userId: "empty", orderId: null, createdAt: old },
+    ],
+    verification: [
+      { id: "v", value: "empty", identifier: "reset-password:t", expiresAt: later },
+    ],
+  });
+  const result = await run(fake, { CLEANUP_UNCONFIRMED_ACCOUNT_DAYS: "30" });
+  assert.equal(result.deleted.unconfirmedAccounts, 1);
+  assert.deepEqual(
+    fake.table("user").map((user) => user.id),
+    ["guest-order", "in-audit", "mailed", "new", "confirmed"],
+  );
+  // Without the account nobody could find these any more.
+  assert.deepEqual(fake.table("emailLog").map((mail) => mail.id), ["m1"]);
+  assert.equal(fake.table("verification").length, 0);
+});
+
+test("the ban reason of an anonymized customer is removed once", { todo: true }, async () => {
+  const fake = fakeDb(everything());
+  const env = { CLEANUP_BAN_REASON_DAYS: "7" };
+  const first = await run(fake, env);
+  assert.equal(first.deleted.banReasons, 1);
+  const [ban, anonymize] = fake.table("auditLog");
+  assert.deepEqual(ban.after, { banned: true, banReason: null });
+  assert.deepEqual(ban.before, { banned: false, banReason: null });
+  assert.equal(anonymize.action, "customer.anonymize");
+  assert.equal((await run(fake, env)).deleted.banReasons, 0);
+});
+
+test("rejected refunds stay while a newer one of the order is kept", { todo: true }, async () => {
+  const rejected = (id, targetId, createdAt) => ({
+    id,
+    action: "order.refund_rejected",
+    targetType: "order",
+    targetId,
+    createdAt,
+  });
+  const fake = fakeDb({
+    auditLog: [
+      rejected("a", "o1", old),
+      rejected("b", "o1", recent),
+      rejected("c", "o2", old),
+      { id: "d", action: "order.refund", targetType: "order", targetId: "o1", createdAt: old },
+    ],
+  });
+  await run(fake, { CLEANUP_AUDIT_LOG_DAYS: "30" });
+  // The count of rejections is part of the idempotency key of the next refund.
+  assert.deepEqual(fake.table("auditLog").map((row) => row.id), ["a", "b"]);
+});
+
+test("the preview counts and changes nothing", { todo: true }, async () => {
+  const { previewCleanup } = await load();
+  const { cleanupConfig } = await rules();
+  const fake = fakeDb(everything());
+  const env = { CLEANUP_UNCONFIRMED_ACCOUNT_DAYS: "30" };
+  const preview = await previewCleanup(fake.db, {
+    now,
+    config: cleanupConfig(env),
+    env,
+  });
+  const byRule = Object.fromEntries(preview.map((row) => [row.id, row.rows]));
+  assert.equal(byRule.sessions, 1);
+  assert.equal(byRule.unconfirmedAccounts, 1);
+  assert.equal(byRule.auditLog, null, "off");
+  assert.deepEqual(fake.writes(), []);
+});
