@@ -12,6 +12,7 @@ import {
 } from "react-email";
 import type { ReactNode } from "react";
 import type { SignedLink } from "@/lib/types";
+import { declarationText, receiptTime } from "@/lib/withdrawal-rules";
 
 const sans = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 const mono = "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -278,6 +279,51 @@ export function OrderEmail({
           .
         </Text>
       )}
+    </Frame>
+  );
+}
+
+// The text of a retry has to come out the same, see the idempotency key.
+export function WithdrawalEmail({
+  withdrawal,
+  supportEmail,
+}: {
+  withdrawal: {
+    createdAt: Date;
+    name: string;
+    email: string;
+    orderNumber: string;
+    items: string;
+  };
+  supportEmail?: string;
+}) {
+  const { createdAt, name, email, orderNumber, items } = withdrawal;
+  return (
+    <Frame title="We received your withdrawal declaration">
+      <Text>Received on {receiptTime(createdAt)}.</Text>
+      <Text style={{ borderLeft: "3px solid #e5e5e5", paddingLeft: "12px" }}>
+        {declarationText(orderNumber)}
+      </Text>
+      <Text>Name: {name}</Text>
+      <Text>Order number: {orderNumber}</Text>
+      {items && <Text>Only these items: {items}</Text>}
+      <Text>Email for this confirmation: {email}</Text>
+      <Text>
+        This confirms that the declaration arrived. It does not say whether a
+        right of withdrawal applies.
+      </Text>
+      {supportEmail && (
+        <Text>
+          Questions? Write to{" "}
+          <Link href={`mailto:${supportEmail}`} style={link}>
+            {supportEmail}
+          </Link>
+          .
+        </Text>
+      )}
+      <Text style={{ color: "#6b6b6b", fontSize: "14px" }}>
+        If you did not send this, you can ignore this email.
+      </Text>
     </Frame>
   );
 }

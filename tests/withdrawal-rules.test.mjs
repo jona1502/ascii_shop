@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { render } from "react-email";
+import "./helpers/tsx.mjs";
+import { alertKey, alertMail } from "../lib/notify-rules.ts";
 import {
   checkDeclaration,
   matchState,
@@ -85,4 +89,36 @@ test("the time of receipt names date, time and zone", () => {
   const text = receiptTime(new Date("2026-12-22T14:00:05Z")).replace(/\s/g, " ");
   assert.match(text, /December 22, 2026/);
   assert.match(text, /3:00:05 PM GMT\+1/);
+});
+
+test("the confirmation mail states content, date and time of receipt", async () => {
+  const { WithdrawalEmail } = await import("../emails/templates.tsx");
+  const element = createElement(WithdrawalEmail, {
+    withdrawal: {
+      ...good,
+      items: "Cologne by Day",
+      createdAt: new Date("2026-12-22T14:00:05Z"),
+    },
+    supportEmail: "help@example.test",
+  });
+  const text = (await render(element, { plainText: true })).replace(/\s+/g, " ");
+  for (const part of [
+    "Received on December 22, 2026",
+    "3:00:05 PM GMT+1",
+    `I withdraw from the contract for order ${good.orderNumber}.`,
+    "Name: Ada Example",
+    "Only these items: Cologne by Day",
+    "ada@example.test",
+  ])
+    assert.ok(text.includes(part), part);
+});
+
+test("the operator gets one mail per order, one per hour without", () => {
+  assert.equal(
+    alertKey("withdrawal", { orderId: "o1", withdrawalId: "w1" }),
+    "notify:withdrawal:o1",
+  );
+  assert.equal(alertKey("withdrawal", { withdrawalId: "w1" }), "notify:withdrawal");
+  const mail = alertMail("withdrawal", { withdrawalId: "w1" }, "https://shop.example");
+  assert.equal(mail.url, "https://shop.example/admin/withdrawals");
 });
