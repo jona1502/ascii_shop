@@ -58,7 +58,7 @@ test("Categories without a visible scene stay out of the sitemap", async () => {
   assert.deepEqual(sitemapPaths([]), ["/", "/install"]);
 });
 
-test("A public page gets one canonical address and full share tags", { todo: true }, async () => {
+test("A public page gets one canonical address and full share tags", async () => {
   const { pageMetadata, defaultShareImage } = await import("../lib/seo.ts");
   const metadata = pageMetadata({
     path: "/install",
@@ -81,7 +81,7 @@ test("A public page gets one canonical address and full share tags", { todo: tru
   assert.equal(defaultShareImage.height, 630);
 });
 
-test("A page without own title keeps the default title of the layout", { todo: true }, async () => {
+test("A page without own title keeps the default title of the layout", async () => {
   const { pageMetadata, defaultTitle, defaultDescription } = await import("../lib/seo.ts");
   const metadata = pageMetadata({ path: "/" });
   assert.equal("title" in metadata, false);
@@ -89,7 +89,7 @@ test("A page without own title keeps the default title of the layout", { todo: t
   assert.equal(metadata.description, defaultDescription);
 });
 
-test("A scene shares its desktop poster with size and alt text", { todo: true }, async () => {
+test("A scene shares its desktop poster with size and alt text", async () => {
   const { posterImage } = await import("../lib/seo.ts");
   assert.deepEqual(
     posterImage("Northern Lights", "https://assets.example/aurora/desktop.mp4"),

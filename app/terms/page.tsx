@@ -1,4 +1,9 @@
-export const metadata = { title: "Terms and Conditions" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  path: "/terms",
+  title: "Terms and Conditions",
+});
 
 export default function LegalPage() {
   return (

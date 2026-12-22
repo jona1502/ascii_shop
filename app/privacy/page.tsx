@@ -1,4 +1,9 @@
-export const metadata = { title: "Privacy Policy" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  path: "/privacy",
+  title: "Privacy Policy",
+});
 
 export default function LegalPage() {
   return (

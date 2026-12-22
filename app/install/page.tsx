@@ -1,8 +1,11 @@
-export const metadata = {
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  path: "/install",
   title: "How to install",
   description:
     "How to set your animated ASCII wallpapers on Windows, Linux and macOS.",
-};
+});
 
 const link = "underline hover:text-ink";
 

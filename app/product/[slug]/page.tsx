@@ -5,6 +5,7 @@ import { getPreviewSources } from "@/components/preview-source";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { getProduct, getVariants } from "@/lib/catalog";
+import { pageMetadata, posterImage } from "@/lib/seo";
 import { categories } from "@/lib/types";
 import { pickVariant, variantParam } from "@/lib/variants";
 
@@ -38,7 +39,13 @@ async function resolveProduct({ params, searchParams }: Props) {
 export async function generateMetadata(props: Props) {
   const { product, selected } = await resolveProduct(props);
   const shown = selected?.product ?? product;
-  return { title: shown.name, description: shown.description };
+  return pageMetadata({
+    // Every variant of a scene counts as the one page of the primary scene.
+    path: `/product/${product.slug}`,
+    title: shown.name,
+    description: shown.description,
+    image: posterImage(shown.name, getPreviewSources(shown.slug).desktop),
+  });
 }
 
 export default async function ProductPage(props: Props) {
