@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "./db";
+import { deliverOrderMail } from "./order-delivery";
 import {
   afterDisputeClosed,
   afterDisputeOpened,
@@ -27,7 +28,7 @@ export function isPaymentEvent(event: Stripe.Event): event is PaymentEvent {
 /** Dispute states after which Stripe expects no answer any more. */
 const settled = new Set(["won", "lost", "warning_closed", "prevented"]);
 
-/** Applies `apply` to the order of the payment. False if there is none. */
+/** Applies `apply` to the order of the payment. Returns its id, if any. */
 function updateOrder(
   paymentIntentId: string,
   apply: (state: PaymentState) => PaymentChange,
@@ -39,7 +40,7 @@ function updateOrder(
     >`SELECT 1 FROM "Order" WHERE "paymentIntentId" = ${paymentIntentId} FOR UPDATE`;
     // The order can be committed right after this query. Reading it then would
     // write without the lock, so it counts as not stored yet.
-    if (!locked.length) return false;
+    if (!locked.length) return null;
     const order = await tx.order.findUnique({
       where: { paymentIntentId },
       select: {
@@ -50,12 +51,13 @@ function updateOrder(
         disputeLostAmount: true,
       },
     });
-    if (!order) return false;
-    await tx.order.update({
+    if (!order) return null;
+    const { id } = await tx.order.update({
       where: { paymentIntentId },
       data: apply(order),
+      select: { id: true },
     });
-    return true;
+    return id;
   });
 }
 
@@ -85,7 +87,7 @@ export async function applyPaymentEvent(
   const dispute = event.data.object;
   const closed =
     event.type === "charge.dispute.closed" || settled.has(dispute.status);
-  const found = await updateOrder(paymentIntentId, (state) =>
+  const orderId = await updateOrder(paymentIntentId, (state) =>
     closed
       ? afterDisputeClosed(state, {
           disputeId: dispute.id,
@@ -94,7 +96,12 @@ export async function applyPaymentEvent(
         })
       : afterDisputeOpened(state, dispute.id),
   );
-  if (found) return "done";
+  if (orderId) {
+    // A dispute can hold back the confirmation. The change above is committed,
+    // so a failing mail only makes Stripe send the event again.
+    if (closed && dispute.status !== "lost") await deliverOrderMail(orderId);
+    return "done";
+  }
   // A dispute carries no metadata of the payment, so ask Stripe for it.
   const payment = await getStripe().paymentIntents.retrieve(paymentIntentId);
   return payment.metadata?.source === checkoutSource ? "retry" : "done";
