@@ -180,6 +180,13 @@ export type CustomerExportInput = {
     ipHash: string | null;
     createdAt: Date;
   }[];
+  withdrawals?: {
+    createdAt: Date;
+    name: string;
+    email: string;
+    orderNumber: string;
+    items: string;
+  }[];
 };
 
 /**
@@ -250,6 +257,13 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       kind: mail.kind,
       status: mail.status,
       createdAt: iso(mail.createdAt),
+    })),
+    withdrawals: (input.withdrawals ?? []).map((withdrawal) => ({
+      createdAt: iso(withdrawal.createdAt),
+      name: withdrawal.name,
+      email: withdrawal.email,
+      orderNumber: withdrawal.orderNumber,
+      items: withdrawal.items,
     })),
     downloads: input.downloads.map((event) => ({
       orderId: event.orderId,

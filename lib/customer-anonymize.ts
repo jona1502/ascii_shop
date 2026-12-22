@@ -21,6 +21,9 @@ type Audit = AdminContext["audit"];
  *   cleared
  * - download records of those orders: kept as proof of delivery, the IP
  *   hashes cleared
+ * - withdrawal declarations that name those orders or the old address: kept
+ *   with their time and order number, address replaced, name and items
+ *   cleared
  *
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
@@ -83,6 +86,10 @@ export async function anonymizeCustomer(
       where: { orderId: { in: orderIds }, ipHash: { not: null } },
       data: { ipHash: null },
     });
+    const withdrawals = await tx.withdrawal.updateMany({
+      where: { OR: [{ orderKey: { in: orderIds } }, { email: byAddress }] },
+      data: { email: replacement, name: "", items: "" },
+    });
     await tx.user.update({
       where: { id: user.id },
       data: anonymizedUserData(user.id),
@@ -94,6 +101,7 @@ export async function anonymizeCustomer(
       ordersAnonymized: orders.count,
       mailLogsAnonymized: mails.count,
       downloadIpsCleared: downloads.count,
+      withdrawalsAnonymized: withdrawals.count,
     };
     await audit(
       {
