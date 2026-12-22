@@ -42,6 +42,10 @@ export async function recordDownload({
         },
         skipDuplicates: true,
       });
+    }, {
+      // As long as a single query waits for a connection. The default of
+      // 2 seconds lost records in a burst, and nobody waits for this one.
+      maxWait: 10_000,
     });
   } catch (error) {
     // Only the error type: messages of database errors can quote the data.
