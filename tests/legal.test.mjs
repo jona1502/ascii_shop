@@ -12,7 +12,7 @@ const text = (...paragraphs) => ({
   sections: [{ heading: "Invented heading", paragraphs }],
 });
 
-test("seller details need name, address and contact", { todo: true }, async () => {
+test("seller details need name, address and contact", async () => {
   const { sellerDetails } = await import("../lib/seller.ts");
   assert.deepEqual(sellerDetails(seller), {
     name: "Example Studio",
@@ -24,14 +24,14 @@ test("seller details need name, address and contact", { todo: true }, async () =
     assert.equal(sellerDetails({ ...seller, [name]: " | " }), undefined, name);
 });
 
-test("the tax note has no default", { todo: true }, async () => {
+test("the tax note has no default", async () => {
   const { sellerTaxNote } = await import("../lib/seller.ts");
   assert.equal(sellerTaxNote({}), undefined);
   assert.equal(sellerTaxNote({ SELLER_TAX_NOTE: "  " }), undefined);
   assert.equal(sellerTaxNote({ SELLER_TAX_NOTE: " Note " }), "Note");
 });
 
-test("the health page names what is missing", { todo: true }, async () => {
+test("the health page names what is missing", async () => {
   const { sellerStatus } = await import("../lib/seller.ts");
   const missing = sellerStatus({ SELLER_NAME: "Example Studio" });
   assert.equal(missing.status, "error");

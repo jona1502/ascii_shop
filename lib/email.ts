@@ -17,6 +17,7 @@ import {
 import { notifyOperator } from "./notify";
 import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
+import { sellerDetails, sellerTaxNote } from "./seller";
 import { supportEmail } from "./support";
 
 async function send(
@@ -165,6 +166,8 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         renewUrl,
         installUrl,
         supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+        seller: sellerDetails(process.env),
+        taxNote: sellerTaxNote(process.env),
       }),
       renewed ? undefined : `order-confirmation/${orderId}`,
     );

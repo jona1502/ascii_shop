@@ -159,7 +159,7 @@ const seller = {
   contact: ["seller@example.test", "+00 000 000"],
 };
 
-test("the mail names the seller and the tax note when set", { todo: true }, async () => {
+test("the mail names the seller and the tax note when set", async () => {
   const { html, text } = await mail({}, { seller, taxNote: "Invented tax note." });
   for (const part of [
     "1 Example Street",
