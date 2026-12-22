@@ -7,6 +7,7 @@ import { cache } from "react";
 import { adminPluginPaths } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
+import { clientIpOptions } from "@/lib/security-rules";
 import { isBannedUser } from "@/lib/session-rules";
 
 function configureAuth() {
@@ -18,6 +19,7 @@ function configureAuth() {
     disabledPaths: adminPluginPaths,
     plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" })],
     advanced: {
+      ipAddress: clientIpOptions,
       backgroundTasks: { handler: (task) => after(() => task) },
     },
     emailAndPassword: {

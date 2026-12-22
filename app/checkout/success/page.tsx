@@ -5,6 +5,9 @@ import { hasDownloads } from "@/lib/order-status";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ClearGuestCart } from "@/components/ClearGuestCart";
 import { ResendForm } from "./resend-form";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { title: "Order confirmation", robots: noindex };
 
 export const dynamic = "force-dynamic";
 

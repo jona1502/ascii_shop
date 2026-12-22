@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { categories, type Category } from "@/lib/types";
 import { getProducts } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -12,7 +13,12 @@ function getCategory(slug: string): Category {
 }
 
 export async function generateMetadata({ params }: Props) {
-  return { title: categories[getCategory((await params).slug)] };
+  const slug = getCategory((await params).slug);
+  return pageMetadata({
+    path: `/category/${slug}`,
+    title: categories[slug],
+    description: `Animated ASCII wallpapers for your desktop: ${categories[slug]} scenes.`,
+  });
 }
 
 export default async function CategoryPage({ params }: Props) {

@@ -25,3 +25,5 @@ next-env.d.ts
 !public/previews/*/desktop.jpg
 !public/previews/*/handy.jpg
 !public/previews/*/quadrat.jpg
+!app/apple-icon.png
+!public/og-default.png

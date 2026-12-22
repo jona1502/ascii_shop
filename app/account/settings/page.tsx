@@ -2,6 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { AccountForms } from "./forms";
+import { noindex } from "@/lib/seo";
+
+export const metadata = { title: "Account settings", robots: noindex };
 
 export default async function SettingsPage({
   searchParams,

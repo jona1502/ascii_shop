@@ -1,4 +1,9 @@
-export const metadata = { title: "Right of Withdrawal" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  path: "/withdrawal",
+  title: "Right of Withdrawal",
+});
 
 export default function LegalPage() {
   return (
