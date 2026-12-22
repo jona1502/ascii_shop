@@ -7,9 +7,13 @@
 export function authFailure(
   error: { status?: number; code?: string },
   fallback: string,
+  support?: string,
 ) {
   if (error.status === 429) return "Please wait before trying again.";
   if (error.code === "BANNED_USER")
-    return "This account has been suspended and cannot sign in.";
+    return (
+      "This account has been suspended and cannot sign in." +
+      (support ? ` Contact us at ${support}.` : "")
+    );
   return fallback;
 }

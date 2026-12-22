@@ -139,7 +139,7 @@ export async function mergeGuestCart() {
 
 export async function addToCart(entry: CartEntry) {
   if (!(await resolveCartEntry(entry)))
-    throw new CartError("This package is not available.");
+    throw new CartError("This wallpaper pack is not available.");
   const session = await getSession();
   if (session) {
     await mergeGuestCart();
