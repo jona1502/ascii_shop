@@ -27,3 +27,5 @@ next-env.d.ts
 !public/previews/*/quadrat.jpg
 !app/apple-icon.png
 !public/og-default.png
+test-results
+playwright-report

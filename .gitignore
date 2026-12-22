@@ -19,3 +19,5 @@ coverage/
 # Icons are part of the code, unlike the rendered media.
 !/app/apple-icon.png
 !/public/og-default.png
+/test-results/
+/playwright-report/
