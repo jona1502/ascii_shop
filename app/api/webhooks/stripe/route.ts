@@ -55,6 +55,8 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
     email,
     total,
     consentAt,
+    // Missing for checkouts opened before the wording was passed on.
+    consentText: metadata.consent_text || null,
     items,
     ...orderFieldsFromSession(checkout),
   };
@@ -87,6 +89,7 @@ async function fulfillCheckout(checkout: Stripe.Checkout.Session) {
         email: purchase.email,
         total: purchase.total,
         consentAt: purchase.consentAt,
+        consentText: purchase.consentText,
         userId: account?.id,
         paymentIntentId: purchase.paymentIntentId,
         country: purchase.country,

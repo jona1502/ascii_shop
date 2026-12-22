@@ -140,6 +140,7 @@ const sample = () => ({
       paymentIntentId: "pi_1",
       note: "called about the download",
       consentAt: new Date("2026-03-02T10:00:00Z"),
+      consentText: "I agree to immediate delivery.",
       createdAt: new Date("2026-03-02T10:00:00Z"),
       items: [
         {
@@ -186,6 +187,7 @@ test("GDPR export contains the data but no secrets", async () => {
   assert.equal(out.sessions[0].impersonated, false);
   assert.equal(out.orders[0].items[0].downloadLinks[0].file, "aurora-1920x1080.mp4");
   assert.equal(out.orders[0].tax, 48);
+  assert.equal(out.orders[0].consentText, "I agree to immediate delivery.");
   assert.deepEqual(out.emails, [
     { kind: "order", status: "sent", createdAt: "2026-03-02T10:01:00.000Z" },
   ]);
