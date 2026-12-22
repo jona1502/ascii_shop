@@ -261,3 +261,70 @@ test("the same request has the same key until something changes", async () => {
   ])
     assert.notEqual(other, key);
 });
+
+test("an inquiry blocks downloads like a dispute", { todo: true }, async () => {
+  const rules = await load();
+  const state = rules.afterDisputeOpened(paid, "du_1", true);
+  assert.equal(state.status, "DISPUTED");
+  assert.equal(state.disputeState, "inquiry");
+  const won_ = rules.afterDisputeClosed({ ...paid, ...state }, won);
+  assert.equal(won_.status, "PAID");
+});
+
+test("an escalated inquiry never goes back to being one", { todo: true }, async () => {
+  const rules = await load();
+  const inquiry = rules.afterDisputeOpened(paid, "du_1", true);
+  const open = rules.afterDisputeOpened({ ...paid, ...inquiry }, "du_1");
+  assert.equal(open.disputeState, "open");
+  const late = rules.afterDisputeOpened({ ...paid, ...open }, "du_1", true);
+  assert.equal(late.disputeState, "open");
+  const settled = rules.afterDisputeClosed({ ...paid, ...inquiry }, won);
+  const again = rules.afterDisputeOpened(
+    { ...paid, ...settled },
+    "du_1",
+    true,
+  );
+  assert.equal(again.disputeState, "won");
+});
+
+test("an inquiry can be refunded, a dispute cannot", { todo: true }, async () => {
+  const { refundBlocker } = await load();
+  const disputed = { ...order, status: "DISPUTED" };
+  assert.equal(
+    refundBlocker({ ...disputed, disputeState: "inquiry" }),
+    null,
+  );
+  assert.match(
+    refundBlocker({ ...disputed, disputeState: "open" }),
+    /disputed/,
+  );
+  assert.match(
+    refundBlocker({
+      ...disputed,
+      disputeState: "inquiry",
+      refundedAmount: 900,
+    }),
+    /refunded/,
+  );
+});
+
+test("Stripe and the shop must agree on what was refunded", { todo: true }, async () => {
+  const { stripeAgrees } = await load();
+  const partly = { refundedAmount: 300, disputeLostAmount: 0 };
+  assert.equal(stripeAgrees(partly, 300), true);
+  assert.equal(stripeAgrees(partly, 500), false);
+  assert.equal(stripeAgrees(partly, 0), false);
+  // A lost dispute is booked by the shop, but is no refund in Stripe.
+  assert.equal(
+    stripeAgrees({ refundedAmount: 500, disputeLostAmount: 200 }, 300),
+    true,
+  );
+});
+
+test("a failed or cancelled refund returned no money", { todo: true }, async () => {
+  const { refundFailed } = await load();
+  for (const status of ["failed", "canceled"])
+    assert.equal(refundFailed(status), true, status);
+  for (const status of ["succeeded", "pending", "requires_action", null])
+    assert.equal(refundFailed(status), false, String(status));
+});

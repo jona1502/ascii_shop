@@ -282,3 +282,20 @@ test(
     assert.equal(guardTarget("a", gone, "export"), null);
   },
 );
+
+test("customer totals count the same orders as the reports", { todo: true }, async () => {
+  const { spentStatuses } = await load();
+  const { isCounted } = await import("../lib/report.ts");
+  for (const status of [
+    "PENDING",
+    "PAID",
+    "PARTIALLY_REFUNDED",
+    "REFUNDED",
+    "DISPUTED",
+  ])
+    assert.equal(
+      spentStatuses.includes(status),
+      isCounted({ status }),
+      status,
+    );
+});
