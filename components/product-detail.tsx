@@ -41,19 +41,21 @@ export function ProductDetail({
   const [format, setFormat] = useState<PreviewFormat>("desktop");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean }>();
+  // The notice stays while its link is focused.
+  const [reading, setReading] = useState(false);
   const router = useRouter();
   const selected = product.packages[0];
   const note = videoNote(selected.files);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || reading) return;
     // The success notice has a link, which needs more time to reach.
     const timeout = window.setTimeout(
       () => setNotice(undefined),
       notice.success ? 8000 : 4000,
     );
     return () => window.clearTimeout(timeout);
-  }, [notice]);
+  }, [notice, reading]);
 
   function selectVariant(param: string) {
     setVariantId(param);
@@ -65,6 +67,7 @@ export function ProductDetail({
   }
 
   async function add() {
+    if (busy) return;
     setBusy(true);
     setNotice(undefined);
     try {
@@ -162,7 +165,9 @@ export function ProductDetail({
             <button
               type="button"
               className="btn"
-              disabled={busy || Boolean(checkoutClosed)}
+              // Not disabled while busy: that would drop the keyboard focus.
+              aria-disabled={busy || undefined}
+              disabled={Boolean(checkoutClosed)}
               onClick={add}
             >
               {busy ? "Adding…" : "Add to cart"}
@@ -173,7 +178,12 @@ export function ProductDetail({
             Coming soon
           </button>
         )}
-        <div role="status" aria-live="polite">
+        <div
+          role="status"
+          aria-live="polite"
+          onFocus={() => setReading(true)}
+          onBlur={() => setReading(false)}
+        >
           {notice && (
             <p
               className={`toast ${notice.success ? "text-success" : "text-danger"}`}
