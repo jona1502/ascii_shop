@@ -9,7 +9,7 @@ import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import { OwnedNotice } from "./owned-notice";
 import { MotionToggle } from "./motion-toggle";
-import type { VariantEntry } from "@/lib/variants";
+import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
 import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
 
 // Shown instead of the internal pack id, which orders keep.
@@ -121,7 +121,9 @@ export function ProductDetail({
         <h1>{product.name}</h1>
         {variants.length > 1 && (
           <fieldset className="shop-formats shop-variants">
-            <legend className="sr-only">Time of day</legend>
+            <legend className="sr-only">
+              {variantGroupLabel(variants.map(({ label }) => label))}
+            </legend>
             {variants.map(({ param, label }) => (
               <label key={param}>
                 <input
