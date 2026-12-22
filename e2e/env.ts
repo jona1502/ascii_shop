@@ -50,6 +50,7 @@ export const appEnv = {
   STRIPE_SECRET_KEY: "sk_test_e2e_invented",
   STRIPE_WEBHOOK_SECRET: webhookSecret,
   STRIPE_LIVE_MODE: "false",
+  STRIPE_PAYMENT_METHODS: "",
   R2_ACCOUNT_ID: r2.account,
   R2_ACCESS_KEY_ID: "e2e-access-key",
   R2_SECRET_ACCESS_KEY: "e2e-invented-storage-key",

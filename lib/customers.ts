@@ -7,6 +7,7 @@ import {
   shapeCustomerExport,
   spentStatuses,
 } from "@/lib/customer-rules";
+import { countedOrdersWhere } from "@/lib/order-status";
 import { revenueWhere } from "@/lib/stripe-mode";
 
 /** Orders of a customer: linked by user, or guest orders with the same email. */
@@ -45,7 +46,9 @@ export async function listCustomers(query: string, requestedPage: number) {
       emailVerified: true,
       banned: true,
       createdAt: true,
-      _count: { select: { orders: true } },
+      _count: {
+        select: { orders: { where: countedOrdersWhere(process.env) } },
+      },
     },
   });
 
@@ -116,6 +119,7 @@ export async function getCustomer(id: string) {
         createdAt: true,
         stripeSessionId: true,
         status: true,
+        paymentFailedAt: true,
         total: true,
         refundedAmount: true,
         userId: true,

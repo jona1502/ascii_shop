@@ -47,3 +47,50 @@ test("the new order mail names the order only", async () => {
   assert.match(mail.lines.join("\n"), /order123/);
   assert.equal(mail.url, "https://shop.example/admin/orders/order123");
 });
+
+test("a payment method problem is mailed once a day", async () => {
+  const { alertMail, alertWindowMs } = await load();
+  assert.equal(alertWindowMs["payment-methods"], 24 * 60 * 60 * 1000);
+  const mail = alertMail(
+    "payment-methods",
+    { methods: "paypal" },
+    "https://shop.example",
+  );
+  assert.match(mail.subject, /payment method/i);
+  assert.match(mail.lines.join("\n"), /paypal/);
+  assert.match(mail.lines.join("\n"), /STRIPE_PAYMENT_METHODS/);
+  assert.equal(mail.url, "https://shop.example/admin/settings/health");
+});
+
+test("each payment method problem has an alert slot of its own", async () => {
+  const { alertKey } = await load();
+  const key = (problem, methods) =>
+    alertKey("payment-methods", { problem, methods });
+  const slots = [
+    key("unknown", "paypall"),
+    key("refused", "paypal, klarna"),
+    key("not-offered", "paypal"),
+    key("not-offered", "klarna"),
+  ];
+  assert.equal(new Set(slots).size, slots.length);
+  // Bounded: what is typed into the setting makes no new slot.
+  assert.equal(key("unknown", "a"), key("unknown", "b"));
+  assert.equal(key("refused", "paypal"), key("refused", "klarna, link"));
+  assert.equal(key("not-offered", "a"), key("not-offered", "b"));
+  assert.equal(alertKey("webhook", { stripeEventId: "evt_1" }), "notify:webhook");
+});
+
+test("the alert says which kind of payment method problem it is", async () => {
+  const { alertMail } = await load();
+  const text = (detail) =>
+    alertMail("payment-methods", detail, undefined).lines.join("\n");
+  assert.match(text({ problem: "unknown", methods: "paypall" }), /does not know: paypall/);
+  assert.match(text({ problem: "not-offered", methods: "paypal" }), /Activate/);
+  const refused = text({
+    problem: "refused",
+    methods: "paypal",
+    reason: "Error code: parameter_invalid.",
+  });
+  assert.match(refused, /refused/);
+  assert.match(refused, /parameter_invalid/);
+});

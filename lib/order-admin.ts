@@ -31,6 +31,7 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
       email: true,
       userId: true,
       status: true,
+      paymentFailedAt: true,
       country: true,
       total: true,
       refundedAmount: true,

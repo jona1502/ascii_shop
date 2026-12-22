@@ -116,7 +116,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
-- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
+- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, Zeitpunkt einer fehlgeschlagenen Zahlung, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
@@ -178,7 +178,7 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
 2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten). Der Wortlaut steht an einer Stelle (`lib/consent.ts`) und wird mit der Bestellung gespeichert. Eine Warenkorbseite, die noch einen älteren Wortlaut zeigt, muss vor dem Kauf neu geladen werden.
-4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
+4. Stripe meldet den abgeschlossenen Checkout per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres. Ist die Zahlung noch nicht bestätigt, etwa bei einer Lastschrift, bleibt die Bestellung ausstehend, und erst `checkout.session.async_payment_succeeded` löst Schritt 5 aus, siehe [Zahlungsarten](docs/betrieb.md#zahlungsarten).
 5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
 6. Die Links laufen nach 7 Tagen ab. Mit Bestellnummer und E-Mail-Adresse oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
@@ -214,6 +214,8 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 
 | Stand | Status | Downloads, neue Links, Bestellmail |
 |---|---|---|
+| Zahlung ausstehend | `PENDING` | nein |
+| Zahlung fehlgeschlagen | `PENDING` mit `paymentFailedAt` | nein |
 | bezahlt | `PAID` | ja |
 | teilweise erstattet | `PARTIALLY_REFUNDED` | ja |
 | voll erstattet | `REFUNDED` | nein |
@@ -229,6 +231,8 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse abonnieren:
 
 - `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
 - `charge.refunded`
 - `charge.dispute.created`
 - `charge.dispute.closed`
@@ -435,6 +439,7 @@ BETTER_AUTH_URL=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_LIVE_MODE=
+STRIPE_PAYMENT_METHODS=
 DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
