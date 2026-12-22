@@ -111,7 +111,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
-- `Order` (Stripe-Session-ID, E-Mail, optional `User`, Summe, Status), `OrderItem` (Szene, Paket, Preis)
+- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls), `OrderItem` (Szene, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum)
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
@@ -165,6 +165,34 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
 5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
 6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer oder im Konto lassen sich neue Links anfordern.
+7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
+
+## Erstattungen und Streitfälle
+
+Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder im Stripe-Dashboard erstattet wurde.
+
+| Stand | Status | Downloads, neue Links, Bestellmail |
+|---|---|---|
+| bezahlt | `PAID` | ja |
+| teilweise erstattet | `PARTIALLY_REFUNDED` | ja |
+| voll erstattet | `REFUNDED` | nein |
+| Streitfall offen | `DISPUTED` | nein |
+| Streitfall ohne Verlust beendet | wie vor dem Streitfall, nach erstattetem Betrag | je nach Status |
+| Streitfall verloren | `REFUNDED` | nein |
+
+- Ein verlorener Streitfall zählt als erstattetes Geld: Der Betrag kommt zu `refundedAmount` dazu (höchstens bis zur Bestellsumme) und erscheint so in Umsatz und Exporten als Erstattung. Gebühren von Stripe für den Streitfall erfasst der Shop nicht. Deckt der Streitfall nur einen Teil ab, endet der Zugriff trotzdem.
+- Ereignisse dürfen doppelt und in beliebiger Reihenfolge ankommen. Der Betrag stammt aus `amount_refunded` der Zahlung und sinkt nie, ein verlorener Streitfall bleibt verloren. Das heißt auch: Schlägt eine Erstattung bei Stripe nachträglich fehl (`refund.failed`), muss man die Bestellung von Hand korrigieren.
+- Kommt ein Ereignis zu einer Zahlung des Shops an, bevor die Bestellung gespeichert ist, antwortet der Webhook mit 503 und Stripe sendet es erneut. Erkannt werden eigene Zahlungen an `metadata.source` am Payment Intent. Zahlungen anderer Anwendungen im selben Stripe-Konto werden mit 2xx ignoriert.
+- Exporte und Übersicht ordnen Erstattungen dem Zeitraum zu, in dem die Bestellung angelegt wurde, nicht dem Tag der Erstattung. Ob das für die OSS-Meldung genügt, mit dem Steuerberater klären.
+
+Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse abonnieren:
+
+- `checkout.session.completed`
+- `charge.refunded`
+- `charge.dispute.created`
+- `charge.dispute.closed`
+
+Ein eingeschränkter API-Key (`rk_…`) braucht Schreibrecht auf Checkout Sessions und Refunds und Leserecht auf Payment Intents.
 
 ## Verbindung zum ascii_art-Repo
 
@@ -243,19 +271,20 @@ ADMIN_PASSWORD=
 
 ### Bestellungen im Admin
 
-`/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
+`/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt oder teilweise erstattet, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
 
 Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, aktive Download-Links, das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“
 
 Aktionen, jede mit Eintrag im `AuditLog`:
 
-- Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte Bestellungen und nicht an anonymisierte Adressen.
-- Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte Bestellungen.
+- Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte oder teilweise erstattete Bestellungen und nicht an anonymisierte Adressen.
+- Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte oder teilweise erstattete Bestellungen.
+- Erstatten (ganz oder teilweise): Der Server prüft den Betrag gegen den noch offenen Rest und ruft Stripe mit einem Idempotency-Key auf, ein Doppelklick erstattet also nur einmal. Den Status ändert erst der Webhook. Nicht möglich während eines Streitfalls.
 - Interne Notiz (höchstens 2000 Zeichen). Sie gehört zum DSGVO-Export und wird beim Anonymisieren gelöscht. Das Audit-Log hält nur die alte und neue Länge fest, nie den Text.
 
 Grenzen:
 
-- Erstattungen werden weiterhin direkt in Stripe gemacht und noch nicht in den Shop synchronisiert. Status und erstatteter Betrag ändern sich im Admin dadurch nicht. Nach einer Erstattung deshalb keine Links erneuern und keine Mail senden.
+- Zwei gleich hohe Teilerstattungen nacheinander gehen erst, wenn der Webhook die erste eingetragen hat. Vorher meldet der Admin, dass die Erstattung schon eingereicht ist.
 - Bereits verschickte Links bleiben gültig, bis sie ablaufen (7 Tage). Widerrufen lassen sie sich noch nicht.
 
 ### Kundenverwaltung
