@@ -182,7 +182,7 @@ Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet d
 - Setzt ein Browser einen Download nach mehr als 10 Minuten fort, kann R2 die alte Adresse ablehnen. Dann den Link erneut anklicken.
 - Eine schon ausgestellte R2-Adresse lässt sich nicht widerrufen. Nach einer Erstattung oder einem Widerruf bleibt sie höchstens 10 Minuten nutzbar.
 
-Jede Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
+Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
 
 Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert.
 
@@ -407,7 +407,7 @@ Grenzen:
 - Gesperrte Konten gelten überall als abgemeldet: `getSession` liefert `null`, solange eine Sperre läuft (ohne Ablaufdatum oder mit Ablauf in der Zukunft). Ein bereits anonymisiertes Konto kann nicht noch einmal gesperrt werden.
 - Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
-  - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter und protokollieren neue Nutzungen.
+  - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
   - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
   - Daten bei Stripe (Kunden, Zahlungen, Belege)
   - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse

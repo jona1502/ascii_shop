@@ -162,7 +162,7 @@ test("no IP hash is kept for an anonymized customer", async () => {
 });
 
 // The id is the primary key, so the database drops the repeats by itself.
-test("a refusal is recorded once per link, result and hour", { todo: true }, async () => {
+test("a refusal is recorded once per link, result and hour", async () => {
   const { refusalEventId } = await load();
   const at = (time) => new Date(`2026-12-22T${time}Z`);
   const first = refusalEventId(id, "revoked", at("12:00:00.000"));
@@ -176,7 +176,7 @@ test("a refusal is recorded once per link, result and hour", { todo: true }, asy
   );
 });
 
-test("every redirect gets its own record", { todo: true }, async () => {
+test("every redirect gets its own record", async () => {
   const { refusalEventId } = await load();
   assert.equal(refusalEventId(id, "redirected", now), undefined);
 });

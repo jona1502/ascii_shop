@@ -95,6 +95,20 @@ export function ipHash(ip: string | null, secret: string) {
     : null;
 }
 
+/**
+ * The id of the record of a refusal: the same within an hour, so that the
+ * primary key drops repeats, even parallel ones. A redirect has no fixed id,
+ * every one is recorded.
+ */
+export function refusalEventId(
+  linkId: string,
+  result: "redirected" | Refusal,
+  now: Date,
+) {
+  if (result === "redirected") return undefined;
+  return `${linkId}:${result}:${now.toISOString().slice(0, 13)}`;
+}
+
 /** The IP hash of a record: none for an anonymized customer. */
 export function eventIpHash(ip: string | null, email: string, secret: string) {
   return isAnonymizedAddress(email) ? null : ipHash(ip, secret);

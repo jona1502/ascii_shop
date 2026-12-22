@@ -1,11 +1,16 @@
 // Server only: the log of downloads, see lib/download-rules.ts.
 import { prisma } from "./db";
-import { eventIpHash, type Refusal } from "./download-rules";
+import {
+  eventIpHash,
+  refusalEventId,
+  type Refusal,
+} from "./download-rules";
 import { clientIpOptions } from "./security-rules";
 
 /**
- * Records one use of a download link. The address is only kept as a keyed
- * hash. A record that cannot be written never fails the download.
+ * Records one use of a download link, a refusal only once an hour. The address
+ * is only kept as a keyed hash. A record that cannot be written never fails
+ * the download.
  */
 export async function recordDownload({
   headers,
@@ -29,8 +34,13 @@ export async function recordDownload({
       const [order] = await tx.$queryRaw<{ email: string }[]>`
         SELECT "email" FROM "Order" WHERE "id" = ${event.orderId} FOR SHARE`;
       if (!order) return;
-      await tx.downloadEvent.create({
-        data: { ...event, ipHash: eventIpHash(ip ?? null, order.email, secret) },
+      await tx.downloadEvent.createMany({
+        data: {
+          ...event,
+          id: refusalEventId(event.downloadLinkId, event.result, new Date()),
+          ipHash: eventIpHash(ip ?? null, order.email, secret),
+        },
+        skipDuplicates: true,
       });
     });
   } catch (error) {
