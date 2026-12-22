@@ -98,6 +98,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
+| `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
 
 ### Warenkorb und Konto
@@ -106,6 +107,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - Der Warenkorb eines Gastes liegt in einem Cookie. Beim Anmelden wird er mit dem Warenkorb des Kontos zusammengeführt.
 - Registriert sich jemand später mit der E-Mail-Adresse eines Gastkaufs, wird die Bestellung nach der E-Mail-Verifizierung dem Konto zugeordnet.
 - Dieselbe Szene im selben Paket kann nur einmal im Warenkorb liegen.
+- Angemeldete Kunden mit bestätigter Adresse sehen auf der Produktseite und im Warenkorb „You already own this“, wenn eine bezahlte Bestellung die Szene enthält (`lib/ownership.ts`). Erneut kaufen geht trotzdem. Gäste sehen nie einen Hinweis.
 
 ### Datenmodell (Prisma)
 
@@ -250,7 +252,7 @@ Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lese
 
 Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
 
-- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen und `/install`.
+- `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen, `/install` und `/help`.
 - Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
@@ -289,9 +291,12 @@ R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
 RESEND_API_KEY=
 EMAIL_FROM=
+SUPPORT_EMAIL=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
 ```
+
+`SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 

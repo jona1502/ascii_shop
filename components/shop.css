@@ -280,6 +280,10 @@
   padding-block: 32px 96px;
 }
 
+.shop-related {
+  margin-top: 96px;
+}
+
 .shop-breadcrumb {
   display: flex;
   flex-wrap: wrap;
@@ -364,6 +368,11 @@
   padding: 12px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
+}
+
+.shop-pack a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .shop-pack small {

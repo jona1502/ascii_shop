@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getPreviewSources } from "@/components/preview-source";
 import { getSession } from "@/lib/auth";
 import { getCart, resolveCartEntries } from "@/lib/cart";
+import { getOwnedScenes } from "@/lib/ownership";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { CartControls } from "./cart-controls";
@@ -21,7 +22,10 @@ export default async function CartPage() {
     getSession(),
   ]);
   const checkoutClosed = !checkoutOpen(settings);
-  const resolvedEntries = await resolveCartEntries(entries);
+  const [resolvedEntries, owned] = await Promise.all([
+    resolveCartEntries(entries),
+    getOwnedScenes(entries.map((entry) => entry.scene)),
+  ]);
   const items = entries.map((entry, index) => {
     const resolved = resolvedEntries[index];
     return {
@@ -34,6 +38,7 @@ export default async function CartPage() {
       ),
       price: resolved ? formatPrice.format(resolved.plan.price / 100) : null,
       subtotal: resolved?.plan.price ?? 0,
+      owned: owned.has(entry.scene),
     };
   });
 

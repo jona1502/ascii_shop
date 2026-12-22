@@ -18,7 +18,7 @@ async function update(request: Request, mutate: typeof addToCart) {
   const body: unknown = await request.json().catch(() => null);
   const entry = parseCartEntry(body);
   if (!entry)
-    return Response.json({ error: "Invalid package." }, { status: 400 });
+    return Response.json({ error: "Invalid wallpaper pack." }, { status: 400 });
   try {
     await mutate(entry);
     return GET();

@@ -10,6 +10,7 @@ import {
   orderMailKind,
 } from "./email-log-rules";
 import { createSignedLinks } from "./r2";
+import { supportEmail } from "./support";
 
 async function send(
   to: string,
@@ -112,7 +113,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
   await logged(entry, async () => {
     const origin = process.env.BETTER_AUTH_URL;
     if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
-    const renewUrl = new URL("/checkout/success", origin).toString();
+    const renewUrl = new URL("/help#new-links", origin).toString();
     const installUrl = new URL("/install", origin).toString();
     const links = await createSignedLinks(orderId, !renewed);
     const subject = renewed
@@ -127,6 +128,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         renewed,
         renewUrl,
         installUrl,
+        supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
       }),
       renewed ? undefined : `order-confirmation/${orderId}`,
     );

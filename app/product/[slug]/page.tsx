@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { ProductCard } from "@/components/product-card";
 import { ProductDetail } from "@/components/product-detail";
 import { getPreviewSources } from "@/components/preview-source";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
-import { getProduct, getVariants } from "@/lib/catalog";
+import { getCatalog, getProduct, getVariants } from "@/lib/catalog";
+import { getOwnedScenes } from "@/lib/ownership";
+import { relatedScenes } from "@/lib/related";
 import { pageMetadata, posterImage } from "@/lib/seo";
 import { categories } from "@/lib/types";
 import { pickVariant, variantParam } from "@/lib/variants";
@@ -54,6 +57,11 @@ export default async function ProductPage(props: Props) {
   const scenes = variants.length
     ? variants.map((entry) => entry.product)
     : [product];
+  const [owned, catalog] = await Promise.all([
+    getOwnedScenes(scenes.map(({ slug }) => slug)),
+    getCatalog(),
+  ]);
+  const related = relatedScenes(catalog, product.slug);
   return (
     <main className="wrap shop-subpage">
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
@@ -73,10 +81,21 @@ export default async function ProductPage(props: Props) {
         checkoutClosed={
           checkoutOpen(settings) ? undefined : checkoutClosedMessage
         }
+        owned={[...owned]}
         sources={Object.fromEntries(
           scenes.map(({ slug }) => [slug, getPreviewSources(slug)]),
         )}
       />
+      {related.length > 0 && (
+        <section className="shop-section shop-related" aria-labelledby="related">
+          <h2 id="related">More scenes</h2>
+          <div className="shop-card-grid">
+            {related.map((scene) => (
+              <ProductCard key={scene.slug} product={scene} />
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
