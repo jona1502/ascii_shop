@@ -24,8 +24,20 @@ export type Declaration = {
 };
 
 /** One address only: nothing that would let a mail go to a second one. */
-const emailPattern =
-  /^[^\s@<>()[\]"',;:?&#%]+@[^\s@<>()[\]"',;:?&#%]+\.[^\s@<>()[\]"',;:?&#%]+$/;
+const forbiddenInEmail = /[\s@<>()[\]"',;:?&#%]/;
+
+/** Linear: split at the "@", then look at each character once. */
+function isEmail(value: string) {
+  const [local, domain = "", ...more] = value.split("@");
+  return (
+    !more.length &&
+    local !== "" &&
+    !forbiddenInEmail.test(local) &&
+    !forbiddenInEmail.test(domain) &&
+    // A dot with something on both sides.
+    domain.slice(1, -1).includes(".")
+  );
+}
 
 /**
  * Name and items are repeated in a mail to an address the sender chooses, so
@@ -36,47 +48,59 @@ const linkLike =
 
 const orderNumberPattern = /^[\p{L}\p{N} #_\-/]+$/u;
 
-/** One line without control or invisible formatting characters. */
-const clean = (value: unknown) =>
-  typeof value === "string"
-    ? value
-        .replace(/[\s\p{Cc}]+/gu, " ")
-        .replace(/\p{Cf}/gu, "")
-        .trim()
-    : "";
+/**
+ * One line without control or invisible formatting characters. A value over its
+ * limit is only cut, one character past it so that it stays refused: no pattern
+ * runs over what a sender made huge.
+ */
+function clean(value: unknown, maxLength: number) {
+  if (typeof value !== "string") return "";
+  if (value.length > maxLength) return value.slice(0, maxLength + 1);
+  return value
+    .replace(/[\s\p{Cc}]+/gu, " ")
+    .replace(/\p{Cf}/gu, "")
+    .trim();
+}
 
 export function readValues(input: (field: Field) => unknown): Values {
+  const read = (field: Field) => clean(input(field), maxLengths[field]);
   return {
-    name: clean(input("name")),
-    orderNumber: clean(input("orderNumber")),
-    email: clean(input("email")),
-    items: clean(input("items")),
+    name: read("name"),
+    orderNumber: read("orderNumber"),
+    email: read("email"),
+    items: read("items"),
   };
 }
 
+const noLinks = "Please leave out links and web or email addresses.";
+
+/** Only ever called with a value within its limit. */
+const checks: Record<Field, (value: string) => string | undefined> = {
+  name: (value) => {
+    if (!value) return "Enter your name.";
+    if (linkLike.test(value)) return noLinks;
+  },
+  orderNumber: (value) => {
+    if (!/[\p{L}\p{N}]/u.test(value)) return "Enter your order number.";
+    if (!orderNumberPattern.test(value))
+      return "Use letters, digits, spaces and # - _ / only.";
+  },
+  email: (value) => {
+    if (!isEmail(value)) return "Enter an email address.";
+  },
+  items: (value) => {
+    if (linkLike.test(value)) return noLinks;
+  },
+};
+
 export function checkDeclaration(values: Values): Errors {
   const errors: Errors = {};
-  const tooLong = (field: Field) =>
-    values[field].length > maxLengths[field]
-      ? `Please use at most ${maxLengths[field]} characters.`
-      : null;
-  const noLinks = "Please leave out links and web or email addresses.";
-
-  if (!values.name) errors.name = "Enter your name.";
-  else if (linkLike.test(values.name)) errors.name = noLinks;
-
-  if (!/[\p{L}\p{N}]/u.test(values.orderNumber))
-    errors.orderNumber = "Enter your order number.";
-  else if (!orderNumberPattern.test(values.orderNumber))
-    errors.orderNumber = "Use letters, digits, spaces and # - _ / only.";
-
-  if (!emailPattern.test(values.email))
-    errors.email = "Enter an email address.";
-
-  if (linkLike.test(values.items)) errors.items = noLinks;
-
   for (const field of Object.keys(maxLengths) as Field[]) {
-    const error = tooLong(field);
+    const value = values[field];
+    const error =
+      value.length > maxLengths[field]
+        ? `Please use at most ${maxLengths[field]} characters.`
+        : checks[field](value);
     if (error) errors[field] = error;
   }
   return errors;
