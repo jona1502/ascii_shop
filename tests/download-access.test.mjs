@@ -60,8 +60,12 @@ test("test orders are not listed as waiting for a mail when live", async () => {
   const { unsentMailWhere } = await loadAdmin();
   const { downloadableWhere } = await loadStatus();
   for (const env of [testEnv, liveEnv]) {
-    const { AND, ...where } = unsentMailWhere(env);
-    assert.deepEqual(where, { ...downloadableWhere(env), mailedAt: null });
+    const where = unsentMailWhere(env);
+    assert.deepEqual(where, {
+      ...downloadableWhere(env),
+      mailedAt: null,
+      AND: where.AND,
+    });
   }
 });
 
