@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 const load = () => import("../lib/traffic.ts");
 const row = (day, views, visitors) => ({ day, views, visitors });
 
-test("berlinDayOf follows Berlin midnight", { todo: true }, async () => {
+test("berlinDayOf follows Berlin midnight", async () => {
   const { berlinDayOf } = await load();
   assert.equal(berlinDayOf(new Date("2026-12-21T22:59:59Z")), "2026-12-21");
   assert.equal(berlinDayOf(new Date("2026-12-21T23:00:00Z")), "2026-12-22");
   assert.equal(berlinDayOf(new Date("2026-06-30T22:00:00Z")), "2026-07-01");
 });
 
-test("series fills missing days with zeros", { todo: true }, async () => {
+test("series fills missing days with zeros", async () => {
   const { buildSeries } = await load();
   const series = buildSeries([row("2026-12-02", 5, 2)], "2026-12-01", "2026-12-03", "2026-12-20");
   assert.equal(series.unit, "day");
@@ -22,14 +22,14 @@ test("series fills missing days with zeros", { todo: true }, async () => {
   ]);
 });
 
-test("series stops at today and is empty for a future period", { todo: true }, async () => {
+test("series stops at today and is empty for a future period", async () => {
   const { buildSeries } = await load();
   const current = buildSeries([], "2026-12-30", "2027-01-02", "2026-12-31");
   assert.deepEqual(current.points.map((p) => p.key), ["2026-12-30", "2026-12-31"]);
   assert.deepEqual(buildSeries([], "2027-01-01", "2027-01-31", "2026-12-31").points, []);
 });
 
-test("series groups periods longer than 92 days by month", { todo: true }, async () => {
+test("series groups periods longer than 92 days by month", async () => {
   const { buildSeries } = await load();
   assert.equal(buildSeries([], "2026-10-01", "2026-12-31", "2027-02-01").unit, "day");
   const series = buildSeries(
@@ -47,14 +47,14 @@ test("series groups periods longer than 92 days by month", { todo: true }, async
   ]);
 });
 
-test("ratio is null without visitors", { todo: true }, async () => {
+test("ratio is null without visitors", async () => {
   const { ratio } = await load();
   assert.equal(ratio(3, 0), null);
   assert.equal(ratio(0, 4), 0);
   assert.equal(ratio(3, 12), 0.25);
 });
 
-test("labelPath names known pages and keeps unknown paths", { todo: true }, async () => {
+test("labelPath names known pages and keeps unknown paths", async () => {
   const { labelPath } = await load();
   assert.equal(labelPath("/"), "Home");
   assert.equal(labelPath("/cart"), "Cart");
@@ -65,7 +65,7 @@ test("labelPath names known pages and keeps unknown paths", { todo: true }, asyn
   assert.equal(labelPath("/constructor"), "/constructor");
 });
 
-test("niceMax rounds up to an even, clean axis maximum", { todo: true }, async () => {
+test("niceMax rounds up to an even, clean axis maximum", async () => {
   const { niceMax } = await load();
   assert.equal(niceMax(0), 2);
   assert.equal(niceMax(1), 2);
