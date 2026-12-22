@@ -81,3 +81,20 @@ test("all endpoints of the installed two-factor plugin are disabled", async () =
     [],
   );
 });
+
+test("a day allows 20 wrong codes, four short windows", { todo: true }, async () => {
+  const limits = await rules();
+  assert.equal(limits.MAX_DAILY_CODE_ATTEMPTS, 20);
+  assert.equal(limits.DAY_WINDOW_SECONDS, 24 * 60 * 60);
+  assert.ok(limits.MAX_DAILY_CODE_ATTEMPTS > limits.MAX_CODE_ATTEMPTS);
+});
+
+test("the wait is told in minutes, then in hours", { todo: true }, async () => {
+  const { waitText } = await rules();
+  assert.equal(waitText(-5), "1 minute");
+  assert.equal(waitText(1000), "1 minute");
+  assert.equal(waitText(15 * 60_000), "15 minutes");
+  assert.equal(waitText(60 * 60_000), "60 minutes");
+  assert.equal(waitText(61 * 60_000), "2 hours");
+  assert.equal(waitText(23.5 * 60 * 60_000), "24 hours");
+});
