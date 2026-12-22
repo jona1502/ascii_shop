@@ -155,7 +155,12 @@ export default async function AdminCustomerPage({
         {sessions.length === 0 ? (
           <p className="text-ink-mute">No active sessions.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Session list"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>

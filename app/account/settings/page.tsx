@@ -17,7 +17,7 @@ export default async function SettingsPage({
 
   return (
     <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
-      <Link href="/account" className="underline">
+      <Link href="/account" className="inline-block py-1 underline">
         Back to orders
       </Link>
       <h1>Settings</h1>

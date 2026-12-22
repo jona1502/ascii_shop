@@ -16,7 +16,7 @@ export default async function AdminSettingsPage() {
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>Settings</h1>
         <p>
-          <Link href="/admin/settings/health">System health</Link>
+          <Link href="/admin/settings/health" className="inline-block py-1">System health</Link>
         </p>
       </div>
       <SettingsForm initial={settings} />

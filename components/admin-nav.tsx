@@ -19,13 +19,13 @@ function isActive(pathname: string, href: string) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Sidebar on desktop, horizontally scrolling tabs on mobile. */
+/** Sidebar on desktop, wrapping tabs on mobile. */
 export function AdminNav() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Admin"
-      className="flex gap-1 overflow-x-auto p-1 border-b border-line pb-2 md:w-48 md:shrink-0 md:flex-col md:overflow-visible md:border-b-0 md:p-0"
+      className="flex flex-wrap gap-1 p-1 border-b border-line pb-2 md:w-48 md:shrink-0 md:flex-col md:flex-nowrap md:border-b-0 md:p-0"
     >
       {adminLinks.map(({ href, label }) => {
         const active = isActive(pathname, href);

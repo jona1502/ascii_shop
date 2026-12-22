@@ -24,7 +24,10 @@ function Ext({ href, children }: { href: string; children: string }) {
 
 function Code({ children }: { children: string }) {
   return (
-    <pre className="overflow-x-auto rounded-md bg-surface p-4 font-mono text-sm">
+    <pre
+      tabIndex={0}
+      className="overflow-x-auto rounded-md bg-surface p-4 font-mono text-sm"
+    >
       {children}
     </pre>
   );

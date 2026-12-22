@@ -105,7 +105,12 @@ export function AdminTrafficChart({ series }: { series: Series }) {
 
       <details className="text-sm">
         <summary className="cursor-pointer text-ink-mute">Show as table</summary>
-        <div className="mt-3 max-h-80 overflow-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={`${title}, table`}
+          className="mt-3 max-h-80 overflow-auto"
+        >
           <table className="w-full max-w-md text-left">
             <caption className="sr-only">{title}</caption>
             <thead className="border-b border-line text-ink-mute">

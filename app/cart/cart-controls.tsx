@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { CartEntry } from "@/lib/types";
 import { OwnedNotice } from "@/components/owned-notice";
 
@@ -43,13 +43,17 @@ export function CartControls({
   const [checkoutError, setCheckoutError] = useState("");
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
 
   async function remove({ scene, package: packageId }: CartEntry) {
+    if (busy) return;
     setBusy(true);
     setRemoveError("");
     setCheckoutError("");
     try {
       await request("/api/cart", "DELETE", { scene, package: packageId });
+      // The focused button goes away with its row.
+      list.current?.focus();
       router.refresh();
     } catch (failure) {
       setRemoveError(
@@ -79,7 +83,12 @@ export function CartControls({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <div>
-        <ul className="divide-y divide-line border-y border-line">
+        <ul
+          ref={list}
+          tabIndex={-1}
+          aria-label="Cart items"
+          className="divide-y divide-line border-y border-line"
+        >
           {items.map((item) => (
             <li
               key={`${item.scene}:${item.package}`}
@@ -103,7 +112,7 @@ export function CartControls({
               <div className="min-w-0">
                 <Link
                   href={`/product/${item.scene}`}
-                  className="break-words font-medium"
+                  className="inline-block min-h-6 break-words font-medium"
                 >
                   {item.title}
                 </Link>
@@ -111,9 +120,9 @@ export function CartControls({
                 {item.owned && <OwnedNotice />}
                 <button
                   type="button"
-                  disabled={busy}
+                  aria-disabled={busy || undefined}
                   onClick={() => remove(item)}
-                  className="mt-2 text-sm text-ink hover:underline disabled:text-ink-faint"
+                  className="block min-h-11 text-sm text-ink hover:underline aria-disabled:text-ink-faint"
                 >
                   Remove
                   <span className="sr-only">
@@ -165,7 +174,7 @@ export function CartControls({
         </label>
         <Link
           href="/withdrawal"
-          className="w-fit text-sm text-ink underline underline-offset-4"
+          className="inline-block min-h-6 w-fit text-sm text-ink underline underline-offset-4"
         >
           Right of withdrawal
         </Link>
@@ -184,9 +193,10 @@ export function CartControls({
           disabled={
             Boolean(checkoutClosed) ||
             !consent ||
-            busy ||
             items.some((item) => !item.price)
           }
+          // Busy is not disabled, so the focus stays; checkout() ignores it.
+          aria-disabled={busy || undefined}
           className="btn w-full"
         >
           Checkout
