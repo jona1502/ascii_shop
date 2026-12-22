@@ -200,7 +200,9 @@ export async function POST(request: Request) {
     await prisma.stripeEvent.upsert({
       where: { id: event.id },
       create: { id: event.id, type: event.type },
-      update: {},
+      // Accepted now, even if it was refused before: it must not show as
+      // "not applied" when a later step fails.
+      update: { refusedLivemode: null },
     });
     if (event.type === "checkout.session.completed") {
       await fulfillCheckout(event.data.object);
