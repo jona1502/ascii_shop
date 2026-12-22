@@ -295,6 +295,26 @@ ADMIN_PASSWORD=
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
+### Zwei-Faktor-Anmeldung für den Admin
+
+Ohne zweiten Faktor (TOTP-App) gibt es keinen Zugriff auf `/admin` und `/api/admin`. Kunden bekommen die Funktion nicht angeboten.
+
+- Einrichtung: Nach dem ersten Login mit Passwort führt `/admin` zur Seite `/two-factor`. Dort das Passwort eingeben, den QR-Code scannen (oder den Schlüssel abtippen), mit einem Code bestätigen und die zehn Backup-Codes sichern. Sie werden nur einmal angezeigt. Bis zur Bestätigung lehnen alle Admin-Seiten und Admin-APIs ab. Die Einrichtung sollte direkt nach dem Deploy passieren: Bis dahin reicht das Passwort, um ein Gerät zu registrieren.
+- Anmeldung: Nach dem Passwort wird der Code abgefragt, vorher entsteht keine Sitzung. Es gibt keine „vertrauten Geräte“ und keine Codes per Mail oder SMS.
+- Heikle Aktionen (Erstatten, Anonymisieren, DSGVO-Export, CSV-Exporte) verlangen einen Code, der höchstens 15 Minuten alt ist. Neue Routen schalten das mit `adminRoute(handler, { freshCode: true })` ein.
+- Grenzen: Fünf Versuche je Konto in 15 Minuten, unabhängig von der IP-Adresse. Ein App-Code gilt nur einmal. Im `AuditLog` stehen Start und Abschluss der Einrichtung, der erste Fehlversuch und die Sperre je Zeitfenster, jede Nutzung eines Backup-Codes und jeder Reset.
+- Die Endpunkte des Better-Auth-Plugins (`/api/auth/two-factor/*`) sind abgeschaltet. Der Shop ruft sie serverseitig über `/api/two-factor/*` auf.
+- Ein neues `ADMIN_PASSWORD` und ein Neustart lassen den zweiten Faktor unverändert. Geheimnis und Backup-Codes sind mit `BETTER_AUTH_SECRET` verschlüsselt: Wird dieser Wert getauscht, muss der zweite Faktor zurückgesetzt und neu eingerichtet werden.
+
+Handy verloren: Beim Code-Schritt „Use a backup code“ wählen, jeder Code gilt einmal. Sind auch die Codes weg, auf dem Server:
+
+```
+cd /home/jona/apps/asciishop
+docker compose exec web node scripts/reset-admin-2fa.mjs
+```
+
+Lokal heißt der Dienst `app` statt `web`. Das Skript entfernt den zweiten Faktor des Kontos aus `ADMIN_EMAIL`, beendet alle Admin-Sitzungen, hebt eine laufende Sperre auf und schreibt einen Eintrag ins `AuditLog`. Danach sofort anmelden und neu einrichten. Einen Schalter über die Umgebung gibt es bewusst nicht.
+
 ### Bestellungen im Admin
 
 `/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt oder teilweise erstattet, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
