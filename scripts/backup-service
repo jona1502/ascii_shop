@@ -20,14 +20,28 @@ function backup() {
   });
 }
 
-/** Liegt das letzte geplante Backup zurück, etwa nach der Einrichtung? */
+const STATUS_ATTEMPTS = 12;
+const STATUS_RETRY_MS = 5000;
+
+/**
+ * Liegt das letzte geplante Backup zurück, etwa nach der Einrichtung? Nach einem
+ * Neustart des Servers ist die Datenbank oft noch nicht bereit, daher mehrere
+ * Versuche: Sonst fiele das verpasste Backup bis zur nächsten Nacht aus.
+ */
 async function overdue() {
   const db = new PrismaClient();
   try {
-    return catchUpDue(await ensureBackupStatus(db, new Date()), new Date());
-  } catch (error) {
-    console.error(`[backup] Status nicht lesbar (${error.name}), warte auf den nächsten Termin.`);
-    return false;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return catchUpDue(await ensureBackupStatus(db, new Date()), new Date());
+      } catch (error) {
+        if (attempt === STATUS_ATTEMPTS) {
+          console.error(`[backup] Status nicht lesbar (${error.name}), warte auf den nächsten Termin.`);
+          return false;
+        }
+        await new Promise((done) => setTimeout(done, STATUS_RETRY_MS));
+      }
+    }
   } finally {
     await db.$disconnect();
   }
