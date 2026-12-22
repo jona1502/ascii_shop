@@ -81,7 +81,7 @@ async function run(fake, env = all, extra = {}) {
 
 const modelName = (delegate) => delegate[0].toUpperCase() + delegate.slice(1);
 
-test("the run never touches orders or a model that may not be deleted", { todo: true }, async () => {
+test("the run never touches orders or a model that may not be deleted", async () => {
   const { modelRetention } = await rules();
   const fake = fakeDb(everything());
   const result = await run(fake);
@@ -105,7 +105,7 @@ test("the run never touches orders or a model that may not be deleted", { todo: 
   assert.equal(fake.table("orderItem").length, 1);
 });
 
-test("no database cascade reaches a kept row except the guarded one", { todo: true }, async () => {
+test("no database cascade reaches a kept row except the guarded one", async () => {
   const { modelRetention, cleanupRules } = await rules();
   const schema = readFileSync(new URL("../prisma/schema.prisma", import.meta.url), "utf8");
   const deleted = new Set(Object.values(cleanupRules).map((rule) => rule.model));
@@ -120,7 +120,7 @@ test("no database cascade reaches a kept row except the guarded one", { todo: tr
   assert.deepEqual(reached, ["Order.user -> User"]);
 });
 
-test("rows are deleted in batches", { todo: true }, async () => {
+test("rows are deleted in batches", async () => {
   const fake = fakeDb({
     session: Array.from({ length: 25 }, (_, i) => ({
       id: `s${String(i).padStart(2, "0")}`,
@@ -139,7 +139,7 @@ test("rows are deleted in batches", { todo: true }, async () => {
   assert.equal(batches, 3);
 });
 
-test("the run stops when another process took it over", { todo: true }, async () => {
+test("the run stops when another process took it over", async () => {
   const fake = fakeDb({
     session: [{ id: "a", expiresAt: old }, { id: "b", expiresAt: old }],
     pageView: [{ id: "p", createdAt: old }],
@@ -150,7 +150,7 @@ test("the run stops when another process took it over", { todo: true }, async ()
   assert.equal(fake.table("pageView").length, 1);
 });
 
-test("rows that are not due and rules that are off stay", { todo: true }, async () => {
+test("rows that are not due and rules that are off stay", async () => {
   const tables = everything();
   tables.session.push({ id: "live", expiresAt: later });
   const fake = fakeDb(tables);
@@ -164,7 +164,7 @@ test("rows that are not due and rules that are off stay", { todo: true }, async 
   assert.equal("auditLog" in result.deleted, false);
 });
 
-test("a failing table does not stop the others and names no data", { todo: true }, async () => {
+test("a failing table does not stop the others and names no data", async () => {
   const fake = fakeDb(everything());
   const error = Object.assign(new Error("Key (email)=(a@example.com)"), { code: "P2010" });
   fake.fail.set("session.deleteMany", error);
@@ -173,7 +173,7 @@ test("a failing table does not stop the others and names no data", { todo: true 
   assert.equal(fake.table("pageView").length, 0);
 });
 
-test("an account with any trace stays", { todo: true }, async () => {
+test("an account with any trace stays", async () => {
   const fake = fakeDb({
     user: [
       account("empty"),
@@ -206,7 +206,7 @@ test("an account with any trace stays", { todo: true }, async () => {
   assert.equal(fake.table("verification").length, 0);
 });
 
-test("the ban reason of an anonymized customer is removed once", { todo: true }, async () => {
+test("the ban reason of an anonymized customer is removed once", async () => {
   const fake = fakeDb(everything());
   const env = { CLEANUP_BAN_REASON_DAYS: "7" };
   const first = await run(fake, env);
@@ -218,7 +218,7 @@ test("the ban reason of an anonymized customer is removed once", { todo: true },
   assert.equal((await run(fake, env)).deleted.banReasons, 0);
 });
 
-test("rejected refunds stay while a newer one of the order is kept", { todo: true }, async () => {
+test("rejected refunds stay while a newer one of the order is kept", async () => {
   const rejected = (id, targetId, createdAt) => ({
     id,
     action: "order.refund_rejected",
@@ -239,7 +239,7 @@ test("rejected refunds stay while a newer one of the order is kept", { todo: tru
   assert.deepEqual(fake.table("auditLog").map((row) => row.id), ["a", "b"]);
 });
 
-test("the preview counts and changes nothing", { todo: true }, async () => {
+test("the preview counts and changes nothing", async () => {
   const { previewCleanup } = await load();
   const { cleanupConfig } = await rules();
   const fake = fakeDb(everything());

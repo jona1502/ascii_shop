@@ -61,7 +61,9 @@ export function fakeDb(tables = {}) {
     },
     update: ({ where, data }) => {
       const row = rows(model).find((entry) => matches(entry, where));
-      Object.assign(row, data);
+      // As in Prisma, an undefined value leaves the column alone.
+      for (const [field, value] of Object.entries(data))
+        if (value !== undefined) row[field] = value;
       return row;
     },
   });
