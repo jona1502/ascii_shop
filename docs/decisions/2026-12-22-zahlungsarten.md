@@ -49,7 +49,7 @@ Die Karte wird immer angeboten, der Checkout fällt wegen einer Zusatzmethode ni
 - Eine bekannte, aber nicht aktivierte Methode lässt Stripe stillschweigend weg, weil `allowed_payment_method_types` nur filtert. Der Shop vergleicht die Antwort mit der Liste.
 - Lehnt Stripe die Anfrage mit den Zusatzmethoden ab, wird sie einmal nur mit Karte wiederholt.
 
-In allen drei Fällen geht höchstens einmal am Tag eine Mail an den Betreiber. Eine weggelassene Methode kann auch an Betrag oder Währung liegen.
+In allen drei Fällen geht eine Mail an den Betreiber, höchstens einmal am Tag je Art des Problems und bei weggelassenen Methoden je Methode. Eine weggelassene Methode kann auch an Betrag oder Währung liegen.
 
 ## Ausstehende Zahlungen
 

@@ -85,7 +85,7 @@ test("the health line is labelled as the configuration, not the offer", async ()
   assert.match(paymentMethodsLabel, /configured/i);
 });
 
-test("a checkout reports every payment method problem on its own", { todo: true }, async () => {
+test("a checkout reports every payment method problem on its own", async () => {
   const { methodAlerts } = await load();
   assert.deepEqual(methodAlerts({ ignored: [], dropped: [] }), []);
   assert.deepEqual(

@@ -62,7 +62,7 @@ test("a payment method problem is mailed once a day", async () => {
   assert.equal(mail.url, "https://shop.example/admin/settings/health");
 });
 
-test("each payment method problem has an alert slot of its own", { todo: true }, async () => {
+test("each payment method problem has an alert slot of its own", async () => {
   const { alertKey } = await load();
   const key = (problem, methods) =>
     alertKey("payment-methods", { problem, methods });
@@ -80,7 +80,7 @@ test("each payment method problem has an alert slot of its own", { todo: true },
   assert.equal(alertKey("webhook", { stripeEventId: "evt_1" }), "notify:webhook");
 });
 
-test("the alert says which kind of payment method problem it is", { todo: true }, async () => {
+test("the alert says which kind of payment method problem it is", async () => {
   const { alertMail } = await load();
   const text = (detail) =>
     alertMail("payment-methods", detail, undefined).lines.join("\n");

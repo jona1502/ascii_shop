@@ -39,6 +39,43 @@ export function paymentMethods(env: Env) {
   return { methods, ignored };
 }
 
+export function isSupportedMethod(value: string | undefined) {
+  return (supported as readonly string[]).includes(value ?? "");
+}
+
+export type MethodAlert = {
+  problem: "unknown" | "not-offered" | "refused";
+  methods: string;
+  reason?: string;
+};
+
+/**
+ * What went wrong at one checkout, one entry per mail to the operator. Methods
+ * that Stripe left out are listed one by one, so that none hides another.
+ */
+export function methodAlerts({
+  ignored,
+  dropped,
+  refused,
+}: {
+  ignored: readonly string[];
+  dropped: readonly string[];
+  refused?: { methods: readonly string[]; reason?: string };
+}): MethodAlert[] {
+  const alerts: MethodAlert[] = [];
+  if (ignored.length)
+    alerts.push({ problem: "unknown", methods: ignored.join(", ") });
+  for (const method of dropped)
+    alerts.push({ problem: "not-offered", methods: method });
+  if (refused)
+    alerts.push({
+      problem: "refused",
+      methods: refused.methods.join(", "),
+      ...(refused.reason && { reason: refused.reason }),
+    });
+  return alerts;
+}
+
 /**
  * The methods asked for that Stripe left out of the session. It drops those
  * that are not activated in the account, without an error.

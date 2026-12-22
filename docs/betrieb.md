@@ -326,7 +326,7 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | `[ascii_shop] Stripe webhook failed` | eine pro Stunde | Das genannte Ereignis im Stripe-Dashboard und das Log von `web` ansehen (`Stripe event could not be processed`). Stripe wiederholt selbst. Ist die Ursache behoben und die Wiederholung vorbei, das Ereignis erneut senden |
 | `[ascii_shop] Order mail failed` | eine pro Stunde | Die verlinkte Bestellung und den Filter „Mail not sent“ prüfen, siehe [Mail](#mail-resend) |
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
-| `[ascii_shop] A payment method is not offered` | eine pro Tag | Ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
+| `[ascii_shop] A payment method is not offered` | eine pro Tag je Art des Problems, bei weggelassenen Methoden je Methode | Ein Eintrag in der Einstellung ist unbekannt, oder ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
 | `[ascii_shop] New order` | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus) |
 
 Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird frühestens nach fünf Minuten beim nächsten Anlass erneut gesendet, der Fehler steht im Log (`[notify]`). Ist Resend kaputt oder die Datenbank weg, kommt keine Mail. Ein abgewiesenes Webhook-Ereignis (Antwort 400 oder 503) löst ebenfalls keine aus. Dafür sind der Uptime-Dienst, die Dashboards von Stripe und Resend und der Filter „Mail not sent“ da.

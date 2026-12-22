@@ -9,7 +9,11 @@ import {
 } from "@/lib/cart";
 import { consentProblem, consentText } from "@/lib/consent";
 import { notifyOperator } from "@/lib/notify";
-import { notOffered, paymentMethods } from "@/lib/payment-methods";
+import {
+  methodAlerts,
+  notOffered,
+  paymentMethods,
+} from "@/lib/payment-methods";
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
@@ -83,13 +87,11 @@ export async function POST(request: Request) {
 
   try {
     let checkout;
-    let unavailable: string[] = ignored;
+    let dropped: string[] = [];
+    let refused: { methods: string[] } | undefined;
     try {
       checkout = await create(methods);
-      unavailable = [
-        ...ignored,
-        ...notOffered(methods, checkout.payment_method_types),
-      ];
+      dropped = notOffered(methods, checkout.payment_method_types);
     } catch (error) {
       // An extra method that Stripe refuses must not stop card customers.
       if (
@@ -99,12 +101,13 @@ export async function POST(request: Request) {
         throw error;
       console.error("Stripe refused the payment methods", error.message);
       checkout = await create(["card"]);
-      unavailable = [...ignored, ...methods.slice(1)];
+      refused = { methods: methods.slice(1) };
     }
-    if (unavailable.length) {
-      const list = unavailable.join(", ");
-      console.warn(`Payment methods not offered: ${list}`);
-      notifyOperator("payment-methods", { methods: list });
+    for (const alert of methodAlerts({ ignored, dropped, refused })) {
+      console.warn(
+        `Payment methods not offered (${alert.problem}): ${alert.methods}`,
+      );
+      notifyOperator("payment-methods", alert);
     }
     if (!checkout.url) throw new Error("Stripe returned no checkout URL.");
     if (!account) await rememberGuestCheckout(checkout.id);
