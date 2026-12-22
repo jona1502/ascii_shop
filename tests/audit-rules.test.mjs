@@ -155,8 +155,6 @@ test("unknown shapes stay readable and bounded", async () => {
   let deep = "end";
   for (let level = 0; level < 20000; level++) deep = [deep];
   assert.equal(describeChanges("x.y", null, { deep }).rows.length, 1);
-  const long = describeChanges("x.y", null, { text: "a".repeat(5000) }).rows[0];
-  assert.ok(long.after.length <= 301);
   const wide = describeChanges(
     "x.y",
     null,
@@ -184,4 +182,36 @@ test("new actions and targets get a name without a code change", async () => {
   assert.equal(targetPath("order", "../x"), null);
   assert.equal(targetPath("gift_card", "g1"), null);
   assert.equal(targetPath("constructor", "g1"), null);
+});
+
+test("long values keep their full text", { todo: true }, async () => {
+  const { describeChanges } = await load();
+  const start = "a".repeat(1000);
+  const [row] = describeChanges(
+    "catalog.scene.update",
+    { description: `${start} old end` },
+    { description: `${start} new end` },
+  ).rows;
+  assert.equal(row.before, `${start} old end`);
+  assert.equal(row.after, `${start} new end`);
+});
+
+test("the preview of a long value shows where it differs", { todo: true }, async () => {
+  const { preview, previewLength } = await load();
+  assert.equal(preview("short", "other"), "short");
+  const long = "a".repeat(1000);
+  assert.equal(preview(long), `${"a".repeat(previewLength)}…`);
+  const before = `${long}OLD${long}`;
+  const after = `${long}NEW${long}`;
+  for (const [text, other, word] of [
+    [before, after, "OLD"],
+    [after, before, "NEW"],
+  ]) {
+    const shown = preview(text, other);
+    assert.ok(shown.startsWith("…a") && shown.endsWith("a…"), shown);
+    assert.ok(shown.includes(word), shown);
+    assert.ok(shown.length <= previewLength + 2);
+  }
+  // One value continues where the other stops.
+  assert.ok(preview(`${long}MORE`, long).endsWith("aMORE"));
 });
