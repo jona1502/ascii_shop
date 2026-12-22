@@ -138,7 +138,7 @@ export async function buildCustomerExport(id: string, now = new Date()) {
     where: ordersOf(user),
     select: { id: true },
   });
-  const [accounts, sessions, orders, emails] = await Promise.all([
+  const [accounts, sessions, orders, emails, downloads] = await Promise.all([
     prisma.account.findMany({
       where: { userId: id },
       select: { providerId: true, createdAt: true },
@@ -178,7 +178,21 @@ export async function buildCustomerExport(id: string, now = new Date()) {
       orderBy: { createdAt: "asc" },
       select: { kind: true, status: true, createdAt: true },
     }),
+    prisma.downloadEvent.findMany({
+      where: { orderId: { in: ownOrders.map((order) => order.id) } },
+      orderBy: { createdAt: "asc" },
+      select: {
+        orderId: true,
+        file: true,
+        result: true,
+        ipHash: true,
+        createdAt: true,
+      },
+    }),
   ]);
 
-  return shapeCustomerExport({ user, accounts, sessions, orders, emails }, now);
+  return shapeCustomerExport(
+    { user, accounts, sessions, orders, emails, downloads },
+    now,
+  );
 }

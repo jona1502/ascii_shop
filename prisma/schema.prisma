@@ -152,6 +152,10 @@ model DownloadLink {
   file        String
   expiresAt   DateTime
   createdAt   DateTime  @default(now())
+  /// Set by the admin ("Revoke links"): the link no longer works.
+  revokedAt   DateTime?
+  /// Downloads started through this link, see lib/download-rules.ts.
+  useCount    Int       @default(0)
 
   @@index([orderItemId])
 }

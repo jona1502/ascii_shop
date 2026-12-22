@@ -1,6 +1,6 @@
 import { getSession } from "./auth";
 import { prisma } from "./db";
-import { downloadStatuses } from "./order-status";
+import { downloadableWhere } from "./order-status";
 
 /**
  * Which of these scenes the signed-in customer can already download. Empty for
@@ -14,7 +14,7 @@ export async function getOwnedScenes(scenes: string[]): Promise<Set<string>> {
       scene: { in: scenes },
       order: {
         userId: session.user.id,
-        status: { in: [...downloadStatuses] },
+        ...downloadableWhere(),
       },
     },
     select: { scene: true },

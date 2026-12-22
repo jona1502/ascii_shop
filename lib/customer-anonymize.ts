@@ -19,6 +19,8 @@ type Audit = AdminContext["audit"];
  * - orders and mail log entries with the old address: address replaced,
  *   internal order notes and error texts of the rewritten mail log rows
  *   cleared
+ * - download records of those orders: kept as proof of delivery, the IP
+ *   hashes cleared
  *
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
@@ -77,6 +79,10 @@ export async function anonymizeCustomer(
       },
       data: { to: replacement, error: null },
     });
+    const downloads = await tx.downloadEvent.updateMany({
+      where: { orderId: { in: orderIds }, ipHash: { not: null } },
+      data: { ipHash: null },
+    });
     await tx.user.update({
       where: { id: user.id },
       data: anonymizedUserData(user.id),
@@ -87,6 +93,7 @@ export async function anonymizeCustomer(
       accountsDeleted: accounts.count,
       ordersAnonymized: orders.count,
       mailLogsAnonymized: mails.count,
+      downloadIpsCleared: downloads.count,
     };
     await audit(
       {

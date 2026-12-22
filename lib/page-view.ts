@@ -3,6 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { getProduct } from "./catalog";
 import { prisma } from "./db";
+import { eventCutoff } from "./download-rules";
 import {
   berlinDay,
   hourOf,
@@ -43,7 +44,7 @@ async function withinDailyCap(
  * The salt of the day, created on the first view of the day. Concurrent first
  * requests all end up with the same salt: conflicting inserts are ignored and
  * every request reads back the row that won. Whoever created it also removes
- * older salts and expired views.
+ * older salts, expired views and expired download records.
  */
 async function saltOfDay(day: string, now: Date) {
   const existing = await prisma.analyticsSalt.findUnique({ where: { day } });
@@ -57,6 +58,10 @@ async function saltOfDay(day: string, now: Date) {
       prisma.analyticsSalt.deleteMany({ where: { day: { lt: day } } }),
       prisma.pageView.deleteMany({
         where: { createdAt: { lt: retentionCutoff(now) } },
+      }),
+      // This is the shop's one daily job, so it runs without any download.
+      prisma.downloadEvent.deleteMany({
+        where: { createdAt: { lt: eventCutoff(now) } },
       }),
       prisma.rateLimit.deleteMany({
         where: { key: { startsWith: LIMIT_PREFIX }, expiresAt: { lte: now } },

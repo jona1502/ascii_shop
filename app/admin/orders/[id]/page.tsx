@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
+import { eventRetentionDays } from "@/lib/download-rules";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
 import {
   countryLabel,
@@ -180,6 +181,7 @@ export default async function AdminOrderPage({
         mailed={order.mailedAt !== null}
         mailBlocker={mailBlocker(order)}
         linkBlocker={paidBlocker(order)}
+        revocableLinks={downloads.revocable}
         refundedAmount={order.refundedAmount}
         refundable={remainingRefund(order)}
         refundBlocker={
@@ -207,33 +209,62 @@ export default async function AdminOrderPage({
         </Table>
       </Section>
 
-      <Section id="downloads-title" title="Active downloads">
-        {downloads === null ? (
-          <p className="text-ink-mute">Downloads are currently unavailable.</p>
-        ) : downloads.length === 0 ? (
+      <Section id="downloads-title" title="Downloads">
+        {isVoidTestOrder(order.stripeSessionId, process.env) && (
           <p className="text-ink-mute">
-            {isVoidTestOrder(order.stripeSessionId, process.env)
-              ? "Test orders have no downloads while the shop takes live payments."
-              : "No active download links."}
+            Test orders have no downloads while the shop takes live payments.
           </p>
+        )}
+        {downloads.unavailable && (
+          <p className="text-ink-mute">Downloads are currently unavailable.</p>
+        )}
+        {downloads.rows.length === 0 ? (
+          <p className="text-ink-mute">No download links yet.</p>
         ) : (
-          <Table head={["File", "Expires", "Link"]}>
-            {downloads.map((link) => (
-              <tr key={link.file} className={row}>
-                <td className={`${cell} min-w-48 font-mono text-xs break-all`}>
-                  {link.file}
-                </td>
-                <td className={`${cell} whitespace-nowrap`}>
-                  {dateTime.format(link.expiresAt)}
-                </td>
-                <td className={cell}>
-                  <a href={link.url} rel="noreferrer" className="underline">
-                    Download
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            <Table head={["File", "Downloads", "Link"]}>
+              {downloads.rows.map((file) => (
+                <tr key={file.file} className={row}>
+                  <td
+                    className={`${cell} min-w-32 font-mono text-xs break-all`}
+                  >
+                    {file.file}
+                  </td>
+                  <td className={`${cell} tabular-nums`}>
+                    {file.count}
+                    {file.lastAt && (
+                      <span className="block text-ink-mute">
+                        last {dateTime.format(file.lastAt)}
+                      </span>
+                    )}
+                  </td>
+                  <td className={cell}>
+                    {file.url && file.expiresAt ? (
+                      <>
+                        <a
+                          href={file.url}
+                          rel="noreferrer"
+                          className="underline"
+                        >
+                          Download
+                        </a>
+                        <span className="block text-ink-mute">
+                          until {dateTime.format(file.expiresAt)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-ink-mute">Not active</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            <p className="max-w-2xl text-sm text-ink-mute">
+              Counted when the shop passes a file on, which mail scanners can
+              also trigger, and kept for {eventRetentionDays} days. Opening a
+              link here counts too.
+            </p>
+          </>
         )}
       </Section>
 

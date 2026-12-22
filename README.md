@@ -66,7 +66,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 | E-Mail | Resend | Einfache API für die Bestellmails mit den Download-Links |
 | Datenbank | PostgreSQL (Docker-Container auf dem Server) | Bestellungen, Kunden-E-Mails und ausgestellte Download-Links |
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
-| Auslieferung | Signierte, zeitlich begrenzte Download-Links | Dateien sind nicht öffentlich abrufbar |
+| Auslieferung | Eigene Download-Route, Weiterleitung auf kurzlebige R2-Adressen | Dateien sind nicht öffentlich abrufbar, Zugriff lässt sich sofort beenden |
 | Hosting | Eigener Server bei Hetzner, Docker-Container | Volle Kontrolle, feste niedrige Kosten |
 | Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` außer reinen Doku-Änderungen baut ein neues Image, der Server zieht es |
 | DNS und Proxy | Cloudflare | DNS, TLS und Schutz vor dem Server, passt zu R2 |
@@ -114,7 +114,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
 - `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls), `OrderItem` (Szene, Paket, Preis)
-- `DownloadLink` (Bestellposition, Datei, Ablaufdatum)
+- `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
 Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:
@@ -165,9 +165,26 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
 4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
-5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
+5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
 6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
+
+## Downloads
+
+Alle Links in Mail, Konto, Erfolgsseite und Admin zeigen auf den Shop: `/download/<Link-ID>.<Signatur>`. Die Signatur ist ein HMAC über die ID mit einem aus `BETTER_AUTH_SECRET` abgeleiteten Schlüssel. Sie steht nicht in der Datenbank, ein Backup enthält also keine benutzbaren Links. Ein neues `BETTER_AUTH_SECRET` macht alle verschickten Links ungültig, Kunden fordern dann neue an.
+
+Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet dann mit 302 auf eine 10 Minuten gültige R2-Adresse weiter. Die Dateien laufen nie durch den Server.
+
+- Limit: 50 Downloads pro Link, also pro Datei. Großzügig, weil abgebrochene 4K-Downloads neu starten und sich Mail-Scanner mit normalen GET-Aufrufen nicht vom Kunden unterscheiden lassen. Neue Links beginnen bei null.
+- `HEAD`-Anfragen und Vorabrufe von Browsern und Vorschauen zählen nicht und werden nicht protokolliert.
+- Ein abgelehnter Link führt auf `/download/unavailable` mit einem Weg zu neuen Links. Die Seite nennt den Grund nicht, außer beim Ablauf.
+- Ist die Datenbank nicht erreichbar, antwortet die Route mit 503. Der Link wird dabei nicht verbraucht.
+- Setzt ein Browser einen Download nach mehr als 10 Minuten fort, kann R2 die alte Adresse ablehnen. Dann den Link erneut anklicken.
+- Eine schon ausgestellte R2-Adresse lässt sich nicht widerrufen. Nach einer Erstattung oder einem Widerruf bleibt sie höchstens 10 Minuten nutzbar.
+
+Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
+
+Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert. Sieben Tage nach dem Deploy können dieser Absatz, der Punkt „Übergang“ unter „Bestellungen im Admin“ und der zweite Absatz im Widerrufs-Dialog (`order-actions.tsx`) weg.
 
 ## Erstattungen und Streitfälle
 
@@ -200,7 +217,7 @@ Ist eine Bestellung nach der Rückfrage oder dem Streitfall wieder ladbar und wu
 
 ### Bekannte Grenzen
 
-- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie. Verschickte Links bleiben bis zu 7 Tage gültig.
+- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie und damit auch die verschickten Links.
 - Zwei Streitfälle zu einer Zahlung: Verfolgt wird nur einer. Das zuletzt empfangene Ereignis bestimmt, ob die Bestellung als strittig gilt.
 - Fehlgeschlagene Erstattung (`refund.failed`): Schlägt eine Erstattung erst nachträglich fehl, bleibt der Betrag im Shop erstattet. Die Bestellung muss man von Hand korrigieren, bis dahin lehnt der Admin weitere Erstattungen ab. Dann direkt in Stripe erstatten.
 - Ereignisse von vor dem Abonnement werden nicht nachgeladen. Zeigt Stripe mehr erstattet als der Shop, lehnt der Admin die Erstattung ab. Die fehlenden Ereignisse im Stripe-Dashboard erneut senden, solange Stripe das anbietet, sonst die Bestellung von Hand korrigieren.
@@ -237,7 +254,7 @@ Ein Endpunkt im Testmodus, der zusätzlich auf den Live-Shop zeigt, hat ein eige
 
 Der Modus einer Bestellung ergibt sich aus der gespeicherten Session-ID (`cs_test_` oder `cs_live_`). Im Admin tragen Testbestellungen das Etikett „Test“. Sobald ein Live-Key eingetragen ist, zählen sie nicht mehr in Übersicht, Exporten, Kundenumsatz und Besucherstatistik, auch dann nicht, wenn der Schalter aus ist. Im Testmodus zählen alle Bestellungen. Erstatten lässt sich eine Bestellung nur mit einem Key ihres Modus.
 
-Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Bereits verschickte Links lassen sich nicht zurückziehen und bleiben bis zu 7 Tage gültig. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
+Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Auch bereits verschickte Links funktionieren dann nicht mehr. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
 
 ### Checkliste zum Scharfschalten
 
@@ -462,19 +479,20 @@ BACKUP_R2_SECRET_ACCESS_KEY=
 
 `/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt oder teilweise erstattet, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
 
-Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, aktive Download-Links, das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“
+Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, Downloads pro Datei (Anzahl, letzter Zeitpunkt, aktiver Link), das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“ Ein Klick auf einen Link im Admin zählt wie ein Download des Kunden.
 
 Aktionen, jede mit Eintrag im `AuditLog`:
 
 - Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte oder teilweise erstattete Bestellungen und nicht an anonymisierte Adressen.
 - Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte oder teilweise erstattete Bestellungen.
+- Links widerrufen (nach Rückfrage): Alle noch gültigen Links der Bestellung funktionieren sofort nicht mehr, unabhängig vom Status. Danach lassen sich neue erzeugen, auch vom Kunden selbst, solange die Bestellung ladbar ist.
 - Erstatten (ganz oder teilweise): Der Server prüft den Betrag gegen den noch offenen Rest, liest dann bei Stripe die Zahlung und erstattet nur, wenn dort genau so viel erstattet ist wie im Shop. Ist Stripe nicht lesbar, wird nichts erstattet. Der Aufruf trägt einen Idempotency-Key, ein Doppelklick erstattet also nur einmal. Den Status ändert erst der Webhook. Während einer Rückfrage der Bank möglich (nur eine volle Erstattung erledigt sie), während eines Streitfalls nicht.
 - Interne Notiz (höchstens 2000 Zeichen). Sie gehört zum DSGVO-Export und wird beim Anonymisieren gelöscht. Das Audit-Log hält nur die alte und neue Länge fest, nie den Text.
 
 Grenzen:
 
 - Nach einer Erstattung geht die nächste erst, wenn der Webhook die erste eingetragen hat.
-- Bereits verschickte Links bleiben gültig, bis sie ablaufen (7 Tage). Widerrufen lassen sie sich noch nicht.
+- Übergang: Der Widerruf erfasst keine direkten R2-Adressen aus Mails von vor der Download-Route. Sie gelten noch bis zu 7 Tage, der Dialog weist darauf hin.
 
 ### Kundenverwaltung
 
@@ -486,7 +504,7 @@ Grenzen:
 - Gesperrte Konten gelten überall als abgemeldet: `getSession` liefert `null`, solange eine Sperre läuft (ohne Ablaufdatum oder mit Ablauf in der Zukunft). Ein bereits anonymisiertes Konto kann nicht noch einmal gesperrt werden.
 - Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
-  - `DownloadEvent.ipHash` (gehashte IP-Adressen der Downloads)
+  - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
   - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
   - Daten bei Stripe (Kunden, Zahlungen, Belege)
   - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse
