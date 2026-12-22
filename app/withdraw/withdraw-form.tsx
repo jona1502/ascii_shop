@@ -92,8 +92,8 @@ export function WithdrawForm({ support }: { support?: string }) {
         <p>Received on {state.receivedAt}.</p>
         {summary}
         <p className="text-ink-mute">
-          We send a confirmation to {values.email}. Save or print this page. If
-          no email arrives,{" "}
+          A confirmation by email normally follows right away, to{" "}
+          {values.email}. Save or print this page. If no email arrives,{" "}
           {support ? (
             <>
               write to{" "}
@@ -109,7 +109,7 @@ export function WithdrawForm({ support }: { support?: string }) {
               </Link>
             </>
           )}
-          .
+          {" "}and we send it to you.
         </p>
       </section>
     );
