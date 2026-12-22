@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import type { PreviewMedia } from "@/lib/preview-files";
 import type { Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
@@ -32,7 +33,7 @@ export function ProductDetail({
   variants?: VariantEntry[];
   initialVariant?: string;
   /** Preview media per variant (keyed by scene slug). */
-  sources: Record<string, Partial<Record<PreviewFormat, string>>>;
+  sources: Record<string, Partial<Record<PreviewFormat, PreviewMedia>>>;
   /** Notice shown instead of the buy button while checkout is paused. */
   checkoutClosed?: string;
   /** Scenes (or variants) the signed-in customer has bought already. */
@@ -95,8 +96,9 @@ export function ProductDetail({
         <div className="shop-product-media">
           <Preview
             name={product.name}
-            src={sources[product.slug]?.[format]}
+            media={sources[product.slug]?.[format]}
             format={format}
+            priority
           />
         </div>
         <fieldset className="shop-formats">
