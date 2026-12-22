@@ -8,9 +8,12 @@ import { getOrder, getOrderDownloads } from "@/lib/order-admin";
 import {
   countryLabel,
   isOrderId,
+  mailBlocker,
+  paidBlocker,
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
 import { statusLabels } from "@/lib/order-status";
+import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
   title: "Admin · Order",
@@ -156,6 +159,16 @@ export default async function AdminOrderPage({
           ))}
         </dl>
       </Section>
+
+      <OrderActions
+        id={order.id}
+        email={order.email}
+        mailed={order.mailedAt !== null}
+        mailBlocker={mailBlocker(order)}
+        linkBlocker={paidBlocker(order)}
+      />
+
+      <OrderNote id={order.id} note={order.note} />
 
       <Section id="items-title" title="Items">
         <Table head={["Name", "Package", "Price"]}>

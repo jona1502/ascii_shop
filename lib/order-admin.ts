@@ -2,6 +2,7 @@ import { pageCount, pageSize } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
 import {
   buildOrderWhere,
+  orderIdFromPath,
   unsentMailWhere,
   type OrderFilter,
 } from "@/lib/order-admin-rules";
@@ -90,4 +91,23 @@ export async function getOrderDownloads(orderId: string) {
     });
     return null;
   }
+}
+
+export function orderError(message: string, status: number) {
+  return Response.json({ error: message }, { status });
+}
+
+/**
+ * Loads the order of /api/admin/orders/<id>/..., or returns the error
+ * Response to send.
+ */
+export async function resolveOrder(request: Request) {
+  const id = orderIdFromPath(new URL(request.url).pathname);
+  const order = id
+    ? await prisma.order.findUnique({
+        where: { id },
+        select: { id: true, email: true, status: true, mailedAt: true },
+      })
+    : null;
+  return order ?? orderError("Order not found.", 404);
 }
