@@ -165,7 +165,7 @@ test("a run that was taken over writes no result", async () => {
   assert.equal(status.lastResult, undefined);
 });
 
-test("the operator is mailed at most once a day", { todo: true }, async () => {
+test("the operator is mailed at most once a day", async () => {
   const { alertMail, alertWindowMs } = await import("../lib/notify-rules.ts");
   assert.equal(alertWindowMs.cleanup, 24 * HOUR);
   const mail = alertMail(

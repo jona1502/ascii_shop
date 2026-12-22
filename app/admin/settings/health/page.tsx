@@ -58,6 +58,14 @@ const backupState = {
   stale: "error",
 } as const;
 
+const cleanupState = {
+  ok: "ok",
+  pending: "none",
+  invalid: "error",
+  failed: "error",
+  stale: "error",
+} as const;
+
 export default async function AdminHealthPage() {
   await requireAdmin();
   const health = await loadHealth();
@@ -110,6 +118,9 @@ export default async function AdminHealthPage() {
         )}
         <Row label="Last backup" status={backupState[health.backup.level]}>
           {health.backup.detail}
+        </Row>
+        <Row label="Data cleanup" status={cleanupState[health.cleanup.level]}>
+          {health.cleanup.detail}
         </Row>
         <Row label="App">
           Version {health.app.version} · commit {health.app.commit}

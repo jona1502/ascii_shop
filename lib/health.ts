@@ -7,6 +7,9 @@ import {
   type BackupAssessment,
 } from "@/lib/backup-rules";
 import { readBackupStatus } from "@/lib/backup-status";
+import { readCleanupStatus } from "@/lib/cleanup-daily";
+import { cleanupConfig } from "@/lib/cleanup-rules";
+import { assessCleanup, type CleanupAssessment } from "@/lib/cleanup-schedule";
 import { prisma } from "@/lib/db";
 import { settingsFellBack } from "@/lib/settings";
 import {
@@ -39,6 +42,7 @@ export type Health = {
   };
   settingsFallback: boolean;
   backup: BackupAssessment;
+  cleanup: CleanupAssessment;
   app: { version: string; commit: string };
 };
 
@@ -128,6 +132,16 @@ async function loadBackup(): Promise<BackupAssessment> {
   return found ?? { level: "failed", detail: "Could not read the status" };
 }
 
+async function loadCleanup(): Promise<CleanupAssessment> {
+  let found: CleanupAssessment | undefined;
+  await runCheck(async () => {
+    const status = await readCleanupStatus(prisma);
+    found = assessCleanup(cleanupConfig(process.env), status, new Date());
+    return "ok";
+  }, TIMEOUT_MS);
+  return found ?? { level: "failed", detail: "Could not read the status" };
+}
+
 async function loadRefused(): Promise<Health["refused"]> {
   let found: Health["refused"] = null;
   // A failed read shows in the database and webhook rows already.
@@ -151,7 +165,7 @@ export async function loadHealth(): Promise<Health> {
   const refusedLiveKey =
     stripeMode === "live" && shopStripe(env).mode === null;
   const controller = new AbortController();
-  const [database, stripe, r2, resend, webhook, backup, refused] =
+  const [database, stripe, r2, resend, webhook, backup, refused, cleanup] =
     await Promise.all([
     runCheck(checkDatabase, TIMEOUT_MS),
     refusedLiveKey
@@ -186,6 +200,7 @@ export async function loadHealth(): Promise<Health> {
     loadWebhook(),
     loadBackup(),
     loadRefused(),
+    loadCleanup(),
   ]);
   controller.abort();
   return {
@@ -198,6 +213,7 @@ export async function loadHealth(): Promise<Health> {
     webhook,
     settingsFallback: settingsFellBack(),
     backup,
+    cleanup,
     app: {
       version: (pkg as { version?: string }).version ?? "unversioned",
       commit: (env.GIT_SHA ?? env.SOURCE_COMMIT ?? "").slice(0, 12) || "unknown",

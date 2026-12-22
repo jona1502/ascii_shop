@@ -1,7 +1,7 @@
 // Pure rules for the mails to the operator. No app imports, so the tests can
 // load this file directly.
 
-export type AlertKind = "webhook" | "order-mail" | "backup";
+export type AlertKind = "webhook" | "order-mail" | "backup" | "cleanup";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -10,6 +10,7 @@ export const alertWindowMs: Record<AlertKind, number> = {
   webhook: HOUR,
   "order-mail": HOUR,
   backup: 24 * HOUR,
+  cleanup: 24 * HOUR,
 };
 
 export function operatorAddress(env: Record<string, string | undefined>) {
@@ -25,6 +26,7 @@ export type AlertDetail = {
   stripeEventId?: string;
   orderId?: string;
   backup?: string;
+  cleanup?: string;
 };
 
 export type OperatorMail = { subject: string; lines: string[]; url?: string };
@@ -34,7 +36,7 @@ const adminUrl = (shopUrl: string | undefined, path: string) =>
 
 export function alertMail(
   kind: AlertKind,
-  { stripeEventId, orderId, backup }: AlertDetail,
+  { stripeEventId, orderId, backup, cleanup }: AlertDetail,
   shopUrl: string | undefined,
 ): OperatorMail {
   const quiet = "Further failures of this kind are not mailed for an hour.";
@@ -57,6 +59,12 @@ export function alertMail(
         quiet,
       ],
       url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+    };
+  if (kind === "cleanup")
+    return {
+      subject: "[ascii_shop] Data cleanup needs attention",
+      lines: [cleanup ?? "The cleanup did not succeed."],
+      url: adminUrl(shopUrl, "/admin/settings/health"),
     };
   return {
     subject: "[ascii_shop] Database backup needs attention",
