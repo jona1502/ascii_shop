@@ -29,7 +29,7 @@ const endOthers = (client: APIRequestContext) =>
 const sessionsOf = (email: string) =>
   db.session.findMany({ where: { user: { email } } });
 
-test.fail("ending all others logs only the sessions that were live", async () => {
+test("ending all others logs only the sessions that were live", async () => {
   const admin = await createAdmin();
   const current = await signedIn(admin);
   await signedIn(admin);

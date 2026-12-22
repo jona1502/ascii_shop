@@ -55,9 +55,12 @@ export function endOtherAdminSessions(
   audit: Audit,
 ) {
   return prisma.$transaction(async (tx) => {
-    const { count } = await tx.session.deleteMany({
-      where: { userId: admin.id, id: { not: currentId } },
+    const others = { userId: admin.id, id: { not: currentId } };
+    // Expired rows signed nobody in, so they are removed without being counted.
+    await tx.session.deleteMany({
+      where: { ...others, expiresAt: { lte: new Date() } },
     });
+    const { count } = await tx.session.deleteMany({ where: others });
     await audit(
       {
         action: "admin.end_other_sessions",
