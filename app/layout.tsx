@@ -54,6 +54,9 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
+        <a href="#content" className="skip-link">
+          Skip to content
+        </a>
         <Navbar
           signedIn={Boolean(session)}
           admin={isAdmin(session?.user)}
@@ -61,7 +64,9 @@ export default async function RootLayout({
         />
         {!isAdmin(session?.user) && <PageViewTracker />}
         {banner && <MaintenanceBanner text={banner} />}
-        <div className="shop-page">{children}</div>
+        <div id="content" className="shop-page" tabIndex={-1}>
+          {children}
+        </div>
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">
             <Brand />

@@ -83,10 +83,14 @@ export function SceneForm({
     setValues((current) => ({ ...current, [key]: value }));
     setSaved(false);
   };
+  const hinted = new Set(["slug", "status", "sortOrder", "groupName"]);
   const props = (key: string) => ({
     id: key,
     "aria-invalid": fields[key] ? true : undefined,
-    "aria-describedby": `${key}-hint${fields[key] ? ` ${key}-error` : ""}`,
+    "aria-describedby":
+      [hinted.has(key) && `${key}-hint`, fields[key] && `${key}-error`]
+        .filter(Boolean)
+        .join(" ") || undefined,
   });
 
   async function submit(event: FormEvent<HTMLFormElement>) {

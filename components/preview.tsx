@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { previewLabel } from "@/lib/preview-label";
+import { useAnimationsPaused } from "./motion-toggle";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 
 export function Preview({
-  slug,
+  name,
   src,
   format = "desktop",
   hover = false,
 }: {
-  slug: string;
+  /** Scene name. Leave it out where the preview is decoration. */
+  name?: string;
   src?: string;
   format?: PreviewFormat;
   hover?: boolean;
@@ -21,6 +24,7 @@ export function Preview({
   const [touch, setTouch] = useState(false);
   const [failed, setFailed] = useState<string>();
   const [missing, setMissing] = useState<string>();
+  const paused = useAnimationsPaused();
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const mobile = matchMedia("(hover: none), (pointer: coarse)");
@@ -54,8 +58,8 @@ export function Preview({
     };
   }, []);
   const poster = src?.replace(/\.mp4$/, ".jpg");
-  const play = allowed && visible && (!hover || touch || engaged);
-  const label = "Preview " + slug + " · " + previewFormats[format];
+  const play = allowed && !paused && visible && (!hover || touch || engaged);
+  const label = previewLabel(name, previewFormats[format]);
   return (
     <div ref={ref} className={`shop-preview shop-preview-${format} bg-surface`}>
       {src && play && failed !== src ? (
@@ -68,7 +72,8 @@ export function Preview({
           playsInline
           poster={poster}
           src={src}
-          aria-label={label}
+          aria-label={label || undefined}
+          aria-hidden={label ? undefined : true}
           onError={() => setFailed(src)}
         />
       ) : poster && missing !== poster ? (

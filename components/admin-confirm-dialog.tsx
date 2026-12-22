@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   type FormEvent,
   type ReactNode,
@@ -30,6 +31,8 @@ export function ConfirmDialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // A page can hold several of these dialogs, each needs its own title id.
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -45,12 +48,12 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="confirm-title"
+      aria-labelledby={titleId}
       onClose={onClose}
       className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-md border border-line-strong bg-canvas p-6 text-ink backdrop:bg-black/40"
     >
       <form className="space-y-4" onSubmit={submit}>
-        <h2 id="confirm-title" className="text-lg font-semibold">
+        <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>
         {children}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { adminApi } from "./admin-api";
 
 /** Archive (always possible) and delete (only for scenes nobody ordered). */
@@ -19,6 +19,12 @@ export function SceneDanger({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const opener = useRef<HTMLButtonElement>(null);
+
+  function cancel() {
+    setConfirming(false);
+    opener.current?.focus();
+  }
 
   async function archive() {
     setBusy(true);
@@ -66,8 +72,10 @@ export function SceneDanger({
           {archived ? "Archived" : "Archive scene"}
         </button>
         <button
+          ref={opener}
           type="button"
           className="btn-secondary"
+          aria-expanded={confirming && !deleteBlocker}
           disabled={busy || deleteBlocker !== null}
           onClick={() => setConfirming(true)}
         >
@@ -78,7 +86,12 @@ export function SceneDanger({
         <p className="text-sm text-ink-mute">{deleteBlocker}</p>
       )}
       {confirming && !deleteBlocker && (
-        <div className="space-y-3 rounded-md bg-surface p-4 text-sm">
+        <div
+          role="group"
+          aria-label="Confirm deletion"
+          className="space-y-3 rounded-md bg-surface p-4 text-sm"
+          onKeyDown={(event) => event.key === "Escape" && cancel()}
+        >
           <p>
             Delete <span className="font-mono">{slug}</span> permanently? Its
             files stay in storage. This cannot be undone.
@@ -95,7 +108,8 @@ export function SceneDanger({
             <button
               type="button"
               className="btn-secondary h-9 px-4 text-sm"
-              onClick={() => setConfirming(false)}
+              autoFocus
+              onClick={cancel}
             >
               Cancel
             </button>

@@ -107,7 +107,12 @@ export default async function AdminTrafficPage({
 
           <section className="space-y-4">
             <h2 className="text-xl font-semibold">Most viewed pages</h2>
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Most viewed pages"
+              className="overflow-x-auto"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line text-ink-mute">
                   <tr>

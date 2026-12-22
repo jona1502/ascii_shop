@@ -80,10 +80,7 @@ export default async function Home() {
                   href={`/category/${category}`}
                   className="shop-category-card"
                 >
-                  <Preview
-                    slug={scene}
-                    src={getPreviewSources(scene).desktop}
-                  />
+                  <Preview src={getPreviewSources(scene).desktop} />
                   <span>{categories[category]}</span>
                 </Link>
               );

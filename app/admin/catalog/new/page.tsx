@@ -24,7 +24,9 @@ export default async function NewScenePage() {
     <main className="space-y-8">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">
-          <Link href="/admin/catalog">&gt; catalog</Link>
+          <Link href="/admin/catalog" className="inline-block py-1">
+            &gt; catalog
+          </Link>
         </p>
         <h1>New scene</h1>
         <p className="text-ink-mute">
