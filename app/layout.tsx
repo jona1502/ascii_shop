@@ -6,6 +6,7 @@ import { Brand, Navbar } from "@/components/navbar";
 import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
+import { socialLinks } from "@/lib/social-links";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
@@ -61,6 +62,18 @@ export default async function RootLayout({
             </nav>
             <nav aria-label="Help">
               <Link href="/install">How to install</Link>
+            </nav>
+            <nav aria-label="Social media">
+              {socialLinks.map(({ label, href }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                >
+                  {label}
+                </a>
+              ))}
             </nav>
           </div>
         </footer>
