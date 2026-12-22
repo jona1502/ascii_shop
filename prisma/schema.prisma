@@ -107,6 +107,9 @@ model Order {
   user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   total           Int
   status          OrderStatus @default(PENDING)
+  /// Set when a delayed payment failed. The order stays PENDING, so that
+  /// images without this column can still read it.
+  paymentFailedAt DateTime?
   createdAt       DateTime    @default(now())
   consentAt       DateTime
   /// Wording agreed to at `consentAt`, null for orders from before it was kept.
