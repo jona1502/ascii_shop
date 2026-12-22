@@ -1,0 +1,32 @@
+const { HeadObjectCommand } = require("@aws-sdk/client-s3");
+
+/**
+ * Asks the private bucket for every expected file, with HeadObject only.
+ * `expected` is [{ key, size? }]; `size` is the size of the local render, if
+ * there is one. Each entry gets a `state`: "ok", "missing", "size" (stored
+ * size differs or is zero) or "error" (the storage could not be asked).
+ */
+async function checkFiles(client, bucket, expected) {
+  const results = [];
+  for (const { key, size } of expected) {
+    try {
+      const head = await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+      const stored = head.ContentLength;
+      const fits = stored > 0 && (size === undefined || stored === size);
+      results.push({ key, size, stored, state: fits ? "ok" : "size" });
+    } catch (error) {
+      const missing = error.$metadata?.httpStatusCode === 404 || error.name === "NotFound";
+      results.push({ key, size, state: missing ? "missing" : "error", reason: error.name });
+    }
+  }
+  return results;
+}
+
+function describeResult({ key, size, stored, state, reason }) {
+  if (state === "ok") return `ok       ${key}`;
+  if (state === "missing") return `MISSING  ${key}`;
+  if (state === "size") return `SIZE     ${key} (stored ${stored}, local ${size ?? "unknown"})`;
+  return `ERROR    ${key} (${reason})`;
+}
+
+module.exports = { checkFiles, describeResult };
