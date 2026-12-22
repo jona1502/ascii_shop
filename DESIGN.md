@@ -106,7 +106,7 @@ Keine weitere Farbe in der Oberfläche.
 ### Produktkarte
 
 - Keine Rahmen. Vorschau im Format 16:9 mit Radius `md`, darunter Name (16px, 500) und „€3.00“ (14px, `ink-mute`).
-- Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video.
+- Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video. Mobil immer nur eines, bei Datensparmodus oder langsamer Verbindung keines.
 - Hover: Name unterstrichen. Kein Schatten, keine Vergrößerung.
 
 ### Produktseite
@@ -176,7 +176,7 @@ Die einzige Stelle, an der ASCII groß auftritt.
 
 - `ink` und `ink-mute` liegen auf `canvas` und `surface` über 4,5:1 (`ink-mute`: 5,33:1 und 4,98:1). `ink-faint` (2,52:1) nie für lesbaren Text, nur für deaktivierte Elemente und Dekoration. Der Rahmen eines Eingabefelds braucht 3:1, dafür gibt es `line-control`.
 - Fokus immer sichtbar.
-- Videos immer `muted`, `playsinline`, mit `poster`.
+- Videos immer `muted`, `playsinline`, über ihrem Standbild.
 - Alles, was sich endlos bewegt (Vorschauen, Hero, Stadt auf den Login-Seiten), hält der Schalter „Pause animations“ an. Er steht einmal pro Seite, nicht auf jeder Karte, und die Wahl bleibt im Browser gespeichert (`localStorage`, Schlüssel `animations-paused`). Bei reduzierter Bewegung ist er ausgeblendet.
 - Vorschaubilder heißen nach der Szene. Steht der Name direkt daneben (Karten), ist das Bild für Screenreader stumm.
 - Menüs: Enter oder Leertaste öffnen, Pfeiltasten, Pos1 und Ende bewegen, Escape schließt und gibt den Fokus an den Knopf zurück.
