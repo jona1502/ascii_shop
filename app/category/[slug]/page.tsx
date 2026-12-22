@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MotionToggle } from "@/components/motion-toggle";
 import { ProductCard } from "@/components/product-card";
+import { metaDescriptionLength, summaryText } from "@/lib/description";
 import { getListedCategories } from "@/lib/categories";
 import { getProducts } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
@@ -27,7 +28,7 @@ export async function generateMetadata(props: Props) {
     path: `/category/${slug}`,
     title: name,
     description:
-      description ||
+      summaryText(description, metaDescriptionLength) ||
       `Animated ASCII wallpapers for your desktop: ${name} scenes.`,
   });
 }

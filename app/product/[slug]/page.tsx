@@ -6,6 +6,7 @@ import { getPreviewSources } from "@/components/preview-source";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { getCatalog, getProduct, getVariants } from "@/lib/catalog";
+import { metaDescriptionLength, summaryText } from "@/lib/description";
 import { getOwnedScenes } from "@/lib/ownership";
 import { relatedScenes } from "@/lib/related";
 import { pageMetadata, posterImage } from "@/lib/seo";
@@ -46,7 +47,9 @@ export async function generateMetadata(props: Props) {
     // Every variant of a scene counts as the one page of the primary scene.
     path: `/product/${product.slug}`,
     title: shown.name,
-    description: shown.description,
+    // An empty text keeps the default description of the shop.
+    description:
+      summaryText(shown.description, metaDescriptionLength) || undefined,
     image: posterImage(shown.name, getPreviewSources(shown.slug).desktop),
   });
 }
