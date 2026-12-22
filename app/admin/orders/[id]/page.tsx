@@ -135,7 +135,14 @@ export default async function AdminOrderPage({
     ["Tax", amount(order.tax)],
     ...(order.discount
       ? ([
-          [discountText(order)!, priceText(order.discount)],
+          // The explanation goes to the value: a long label squeezes it.
+          [
+            "Discount",
+            <span key="discount" className="break-normal">
+              {priceText(order.discount)}
+              {discountText(order)!.replace(/^Discount/, "")}
+            </span>,
+          ],
         ] satisfies [string, ReactNode][])
       : []),
     ["Gross", priceText(order.total)],
