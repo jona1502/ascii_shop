@@ -1,6 +1,9 @@
 // Pure rules for the quantity discount and for splitting a discount code over
 // the items of an order. No imports, so the tests load this file directly.
 
+export const priceChangedMessage =
+  "The price has changed. Please check the new total and try again.";
+
 /** "From `quantity` scenes on, `percent` off every scene." */
 export type DiscountStep = { quantity: number; percent: number };
 
@@ -35,6 +38,22 @@ export function parseSteps(value: unknown): DiscountStep[] | null {
     steps.push({ quantity, percent });
   }
   return steps;
+}
+
+/** "15% off from 3 scenes", for every place that names a step. */
+export function stepText({ quantity, percent }: DiscountStep) {
+  return `${percent}% off from ${quantity} scenes`;
+}
+
+/** What the cart says about the next step. */
+export function nextStepText({
+  missing,
+  percent,
+}: {
+  missing: number;
+  percent: number;
+}) {
+  return `Add ${missing} more ${missing === 1 ? "scene" : "scenes"} to get ${percent}% off every scene.`;
 }
 
 const add = (values: readonly number[]) =>
