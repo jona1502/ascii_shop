@@ -11,9 +11,11 @@ const MIN_PASSWORD_LENGTH = 12;
  * password hash is only rewritten when the password in the env changed.
  * A ban on the admin account is lifted, so ADMIN_EMAIL always signs in.
  * Any other account that still has the admin role is demoted, so changing
- * ADMIN_EMAIL moves the role instead of adding a second admin.
- * The second factor is never touched here, not even for a new password. Only
- * scripts/reset-admin-2fa.mjs removes it.
+ * ADMIN_EMAIL moves the role instead of adding a second admin. A demoted
+ * account loses its second factor and sessions: as a customer it could not
+ * manage the factor, and nothing else would remove it.
+ * The second factor of the admin is never touched here, not even for a new
+ * password. Only scripts/reset-admin-2fa.mjs removes it.
  */
 export async function ensureAdmin() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -46,10 +48,7 @@ export async function ensureAdmin() {
     },
   });
 
-  await prisma.user.updateMany({
-    where: { role: "admin", id: { not: user.id } },
-    data: { role: "user" },
-  });
+  await demoteOtherAdmins(user.id);
 
   const account = await prisma.account.findFirst({
     where: { userId: user.id, providerId: "credential" },
@@ -78,6 +77,24 @@ export async function ensureAdmin() {
     });
   }
   console.info(`[admin] admin account ready: ${email}`);
+}
+
+/** All or nothing: a demoted account must never keep a factor. */
+async function demoteOtherAdmins(adminId: string) {
+  await prisma.$transaction(async (tx) => {
+    const others = await tx.user.findMany({
+      where: { role: "admin", id: { not: adminId } },
+      select: { id: true },
+    });
+    if (!others.length) return;
+    const ids = others.map((other) => other.id);
+    await tx.twoFactor.deleteMany({ where: { userId: { in: ids } } });
+    await tx.session.deleteMany({ where: { userId: { in: ids } } });
+    await tx.user.updateMany({
+      where: { id: { in: ids } },
+      data: { role: "user", twoFactorEnabled: false },
+    });
+  });
 }
 
 export function isAdmin(user: { role?: string | null } | undefined | null) {
