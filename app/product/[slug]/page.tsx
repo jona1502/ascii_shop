@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetail } from "@/components/product-detail";
 import { getPreviewSources } from "@/components/preview-source";
@@ -9,8 +10,9 @@ import { getCatalog, getProduct, getVariants } from "@/lib/catalog";
 import { metaDescriptionLength, summaryText } from "@/lib/description";
 import { getOwnedScenes } from "@/lib/ownership";
 import { relatedScenes } from "@/lib/related";
-import { pageMetadata, posterImage } from "@/lib/seo";
+import { pageMetadata, posterImage, siteUrl } from "@/lib/seo";
 import { getCategories } from "@/lib/categories";
+import { breadcrumbData, productData } from "@/lib/structured-data";
 import { pickVariant, variantParam } from "@/lib/variants";
 
 type Props = {
@@ -72,8 +74,32 @@ export default async function ProductPage(props: Props) {
     href: category.listed ? `/category/${category.slug}` : undefined,
   };
   const related = relatedScenes(catalog, product.slug);
+  const title = product.groupName ?? product.name;
+  const origin = siteUrl(process.env.BETTER_AUTH_URL);
   return (
     <main className="wrap shop-subpage">
+      <JsonLd
+        data={productData({
+          origin,
+          primary: product,
+          variants,
+          checkoutOpen: checkoutOpen(settings),
+          images: (slug) => {
+            const { desktop, quadrat } = getPreviewSources(slug);
+            return [desktop, quadrat].flatMap((video) => {
+              const poster = posterImage(slug, video);
+              return poster ? [poster.url] : [];
+            });
+          },
+        })}
+      />
+      <JsonLd
+        data={breadcrumbData(origin, [
+          { name: "Home", path: "/" },
+          { name: categoryLink.name, path: categoryLink.href },
+          { name: title, path: `/product/${product.slug}` },
+        ])}
+      />
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
@@ -83,7 +109,7 @@ export default async function ProductPage(props: Props) {
           <span>{categoryLink.name}</span>
         )}
         <span aria-hidden="true">/</span>
-        <span>{product.groupName ?? product.name}</span>
+        <span>{title}</span>
       </nav>
       <ProductDetail
         key={product.slug}
