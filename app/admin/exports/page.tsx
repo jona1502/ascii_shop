@@ -46,8 +46,9 @@ export default async function AdminExportsPage({
         <h1>Exports</h1>
         <p className="text-ink-mute">
           CSV, UTF-8 with BOM. Amounts in EUR with a dot and two decimals. Orders without
-          stored tax have empty net and tax cells and form the unknown row in the OSS summary. Pending orders are left out. Each
-          download is logged.
+          stored tax have empty net and tax cells and form the unknown row in the OSS summary. Pending orders are left out, and so are
+          test orders once the shop takes live payments. Each download is
+          logged.
         </p>
       </header>
 

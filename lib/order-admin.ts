@@ -26,6 +26,7 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
     select: {
       id: true,
       createdAt: true,
+      stripeSessionId: true,
       email: true,
       userId: true,
       status: true,

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
@@ -155,7 +156,10 @@ export default async function AdminOrderPage({
             orders
           </Link>
         </p>
-        <h1 className="break-words">Order {order.id}</h1>
+        <h1 className="break-words">
+          Order {order.id}
+          <TestLabel sessionId={order.stripeSessionId} />
+        </h1>
       </header>
 
       <Section id="details-title" title="Details">
