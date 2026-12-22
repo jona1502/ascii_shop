@@ -439,6 +439,13 @@ Kein Rollback des Images auf eine Version ohne Livebetrieb, solange der Live-Web
 
 Ohne Einstellung bietet der Checkout nur Karte an, mit Apple Pay und Google Pay, soweit Gerät und Stripe-Konto es zulassen. Weitere Arten stehen mit Komma getrennt in `STRIPE_PAYMENT_METHODS`, erlaubt sind `paypal`, `link`, `sepa_debit` und `klarna`. Die Karte bleibt immer dabei. Gebühren, Empfehlung und das Verhalten bei Fehlern stehen in [Zahlungsarten und verzögerte Zahlungen](decisions/2026-12-22-zahlungsarten.md).
 
+**Bekannte Grenzen bei verzögerten Zahlungsarten** (`sepa_debit`), vor dem Einschalten lesen:
+
+- **Bestelldatum:** Bestellmail („Order date“), Konto, Admin und CSV-Export nennen den Tag, an dem das Geld einging, nicht den Tag des Checkouts. Den Zeitpunkt der Zustimmung nennt die Mail weiterhin richtig.
+- **Doppelt kaufen:** Solange eine Zahlung aussteht, hindert nichts daran, dasselbe Paket noch einmal zu kaufen. Gehen beide Zahlungen ein, eine davon erstatten.
+- **Warenkorb von Gästen:** Er wird erst auf der Erfolgsseite geleert, in demselben Browser, innerhalb von 24 Stunden und nur für den letzten Checkout. Ist der Webhook beim Aufruf noch nicht angekommen oder kommt man nicht auf die Seite zurück, bleiben die Pakete im Warenkorb und lassen sich ein zweites Mal bezahlen.
+- **Keine Mail** über eine ausstehende oder fehlgeschlagene Zahlung. Gäste sehen den Stand nur auf der Erfolgsseite.
+
 Eine Zahlungsart einschalten, **in dieser Reihenfolge**:
 
 1. Einen Stand mit dieser Funktion ausspielen. Die Migration läuft beim Start.
