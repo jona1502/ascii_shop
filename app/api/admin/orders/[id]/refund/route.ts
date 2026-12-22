@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { orderError, resolveOrder } from "@/lib/order-admin";
 import {
   parseRefundRequest,
+  refundFailed,
   refundIdempotencyKey,
   stripeAgrees,
 } from "@/lib/refund-rules";
@@ -98,11 +99,22 @@ export const POST = adminRoute(async ({ request, body, audit }) => {
 
   const replayed =
     refund.lastResponse.headers["idempotent-replayed"] === "true";
+  const { status } = refund;
+  const failed = refundFailed(status);
   await audit({
     ...target,
-    action: replayed ? "order.refund_repeated" : "order.refund",
+    action: failed
+      ? "order.refund_rejected"
+      : replayed
+        ? "order.refund_repeated"
+        : "order.refund",
     before: { refundedAmount: order.refundedAmount },
-    after: { amount, refundId: refund.id, status: refund.status },
+    after: { amount, refundId: refund.id, status },
   });
-  return { ok: true, replayed };
+  if (failed)
+    return orderError(
+      `No money was returned: Stripe reports the refund as ${status}.`,
+      409,
+    );
+  return { ok: true, replayed, status };
 });

@@ -321,7 +321,7 @@ test("Stripe and the shop must agree on what was refunded", async () => {
   );
 });
 
-test("a failed or cancelled refund returned no money", { todo: true }, async () => {
+test("a failed or cancelled refund returned no money", async () => {
   const { refundFailed } = await load();
   for (const status of ["failed", "canceled"])
     assert.equal(refundFailed(status), true, status);

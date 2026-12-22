@@ -96,13 +96,16 @@ export function OrderActions({
 
   async function refund() {
     if (!refundValid) return;
-    const data = await run<{ replayed: boolean }>(
+    const data = await run<{ replayed: boolean; status: string | null }>(
       "refund",
       { amount: refundAmount, refundedAmount: refundBase },
-      ({ replayed }) =>
-        replayed
+      ({ replayed, status }) => {
+        if (status === "requires_action")
+          return "Stripe needs further action before this refund is paid. Check the payment in Stripe.";
+        return replayed
           ? "This refund was already submitted. The order updates once Stripe confirms it."
-          : "Refund sent. The order updates once Stripe confirms it.",
+          : "Refund sent. The order updates once Stripe confirms it.";
+      },
     );
     if (data) setRefundBase(null);
   }

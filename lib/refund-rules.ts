@@ -162,10 +162,15 @@ export function stripeAgrees(
   return amountRefunded === order.refundedAmount - order.disputeLostAmount;
 }
 
+/** True if a refund of this status returned no money. */
+export function refundFailed(status: string | null) {
+  return status === "failed" || status === "canceled";
+}
+
 /**
  * Two clicks on the same order state give the same key, so Stripe refunds
- * once. `rejected` counts the refunds Stripe declined for this order: it
- * repeats a rejection for its key, so a new attempt needs a new one.
+ * once. `rejected` counts the refunds Stripe declined or failed for this
+ * order: it repeats that answer for the key, so a new attempt needs a new one.
  */
 export function refundIdempotencyKey(
   orderId: string,
