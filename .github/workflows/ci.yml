@@ -13,8 +13,18 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.changes.outputs.image }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The merge commit and its parents, to list what a pull request changes.
+          fetch-depth: 2
+
+      - name: Detect changes
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: bash .github/scripts/changes.sh >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -33,9 +43,17 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Only if the image job is skipped: it runs "next build" itself, and after
+      # a merge the deploy builds the image anyway.
+      - name: Build
+        if: steps.changes.outputs.code == 'true' && steps.changes.outputs.image == 'false'
+        run: npm run build
+
   image:
-    # Catches a broken Dockerfile in the PR instead of after the merge.
-    if: github.event_name == 'pull_request'
+    # Catches a broken Dockerfile in the PR instead of after the merge. Runs
+    # after "verify", and also if the detection gave no clear "false".
+    needs: verify
+    if: github.event_name == 'pull_request' && needs.verify.outputs.image != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

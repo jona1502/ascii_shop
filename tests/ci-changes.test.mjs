@@ -54,20 +54,20 @@ const nothing = "code=false image=false";
 const codeOnly = "code=true image=false";
 const both = "code=true image=true";
 
-test("documentation needs neither a build nor an image", { todo: true }, () => {
+test("documentation needs neither a build nor an image", () => {
   assert.equal(detect(files("README.md", "docs/decisions/a.md", "docs/plans/b.png")), nothing);
 });
 
-test("application code needs a build but no image", { todo: true }, () => {
+test("application code needs a build but no image", () => {
   assert.equal(detect(files("app/page.tsx", "deploy/docker-compose.yml")), codeOnly);
   assert.equal(detect(files("content/products/about.md")), codeOnly);
 });
 
-test("documentation mixed with code counts as code", { todo: true }, () => {
+test("documentation mixed with code counts as code", () => {
   assert.equal(detect(files("README.md", "lib/seo.ts")), codeOnly);
 });
 
-test("files that shape the image need the image", { todo: true }, () => {
+test("files that shape the image need the image", () => {
   for (const path of [
     "Dockerfile",
     ".dockerignore",
@@ -84,16 +84,16 @@ test("files that shape the image need the image", { todo: true }, () => {
   }
 });
 
-test("moving a file out of the image needs the image", { todo: true }, () => {
+test("moving a file out of the image needs the image", () => {
   assert.equal(detect(({ git }) => git("mv", "scripts/tool", "tool")), both);
 });
 
-test("an unknown base or an empty diff builds everything", { todo: true }, () => {
+test("an unknown base or an empty diff builds everything", () => {
   assert.equal(detect(files("README.md"), ["0".repeat(40)]), both);
   assert.equal(detect(files("app/page.tsx"), ["HEAD", "HEAD"]), both);
 });
 
-test("every script or library file the Dockerfile copies counts for the image", { todo: true }, () => {
+test("every script or library file the Dockerfile copies counts for the image", () => {
   const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
   const copied = [...dockerfile.matchAll(/\/app\/((?:scripts|lib|deploy)\/\S+)/g)].map((m) => m[1]);
   for (const path of copied) assert.equal(detect(files(path)), both, path);
