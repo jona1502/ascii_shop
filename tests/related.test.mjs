@@ -23,7 +23,7 @@ const catalog = [
 ];
 const slugs = (list) => list.map((product) => product.slug);
 
-test("Related scenes come from the same category first, purchasable ones ahead", { todo: true }, async () => {
+test("Related scenes come from the same category first, purchasable ones ahead", async () => {
   const { relatedScenes } = await load();
   assert.deepEqual(slugs(relatedScenes(catalog, "cologne")), [
     "bielefeld",
@@ -37,7 +37,7 @@ test("Related scenes come from the same category first, purchasable ones ahead",
   ]);
 });
 
-test("Related scenes skip the scene itself and folded variants", { todo: true }, async () => {
+test("Related scenes skip the scene itself and folded variants", async () => {
   const { relatedScenes } = await load();
   const all = slugs(relatedScenes(catalog, "bielefeld", 20));
   assert.equal(all.includes("bielefeld"), false);

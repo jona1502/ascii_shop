@@ -280,6 +280,10 @@
   padding-block: 32px 96px;
 }
 
+.shop-related {
+  margin-top: 96px;
+}
+
 .shop-breadcrumb {
   display: flex;
   flex-wrap: wrap;

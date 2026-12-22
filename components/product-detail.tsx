@@ -7,6 +7,7 @@ import { categories, type Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
+import { OwnedNotice } from "./owned-notice";
 import type { VariantEntry } from "@/lib/variants";
 import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
 
@@ -19,6 +20,7 @@ export function ProductDetail({
   initialVariant,
   sources,
   checkoutClosed,
+  owned = [],
 }: {
   product: Product;
   /** Day/night style variants of the primary product; empty if it has none. */
@@ -28,6 +30,8 @@ export function ProductDetail({
   sources: Record<string, Partial<Record<PreviewFormat, string>>>;
   /** Notice shown instead of the buy button while checkout is paused. */
   checkoutClosed?: string;
+  /** Scenes (or variants) the signed-in customer has bought already. */
+  owned?: string[];
 }) {
   const [variantId, setVariantId] = useState(initialVariant);
   const variant = variants.find(({ param }) => param === variantId);
@@ -137,6 +141,7 @@ export function ProductDetail({
             <Link href="/install">How to install</Link>
           </small>
         </div>
+        {owned.includes(product.slug) && <OwnedNotice />}
         {product.available ? (
           <div className="shop-purchase">
             <p>

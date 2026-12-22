@@ -123,6 +123,8 @@ wallpaper-pack/
 └── …
 ```
 
+Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht über dem Kaufbutton und an der Warenkorbposition „You already own this.“ mit Link zu den Downloads. Unter den zwei Spalten folgen bis zu drei weitere Szenen („More scenes“).
+
 ### Warenkorb
 
 - Liste der Positionen: kleines Vorschaubild, Szene, Paket, Preis rechts, „Remove“ als Text-Link.

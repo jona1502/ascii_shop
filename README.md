@@ -107,6 +107,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - Der Warenkorb eines Gastes liegt in einem Cookie. Beim Anmelden wird er mit dem Warenkorb des Kontos zusammengeführt.
 - Registriert sich jemand später mit der E-Mail-Adresse eines Gastkaufs, wird die Bestellung nach der E-Mail-Verifizierung dem Konto zugeordnet.
 - Dieselbe Szene im selben Paket kann nur einmal im Warenkorb liegen.
+- Angemeldete Kunden mit bestätigter Adresse sehen auf der Produktseite und im Warenkorb „You already own this“, wenn eine bezahlte Bestellung die Szene enthält (`lib/ownership.ts`). Erneut kaufen geht trotzdem. Gäste sehen nie einen Hinweis.
 
 ### Datenmodell (Prisma)
 
