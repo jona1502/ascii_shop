@@ -26,7 +26,13 @@ try {
     prisma.session.deleteMany({ where: { userId: user.id } }),
     // Lifts the block after too many wrong codes or passwords.
     prisma.rateLimit.deleteMany({
-      where: { key: { in: [`2fa:${user.id}`, `2fa-password:${user.id}`] } },
+      where: {
+        key: {
+          in: ["2fa", "2fa-day", "2fa-password"].map(
+            (limit) => `${limit}:${user.id}`,
+          ),
+        },
+      },
     }),
     prisma.auditLog.create({
       data: {

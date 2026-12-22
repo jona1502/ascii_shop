@@ -4,13 +4,18 @@ import { prisma } from "@/lib/db";
 import {
   auditTwoFactor,
   claimCode,
-  clearAttempts,
+  clearCodeAttempts,
   fail,
   pendingSignInUser,
-  takeAttempt,
+  takeCodeAttempt,
   twoFactorRoute,
 } from "@/lib/two-factor";
-import { MAX_CODE_ATTEMPTS, normaliseCode } from "@/lib/two-factor-rules";
+import {
+  MAX_CODE_ATTEMPTS,
+  MAX_DAILY_CODE_ATTEMPTS,
+  normaliseCode,
+  waitText,
+} from "@/lib/two-factor-rules";
 
 export const runtime = "nodejs";
 
@@ -53,16 +58,21 @@ export const POST = twoFactorRoute(async (request, body) => {
     return fail("Confirm the setup with a code from your app.", 400);
   }
 
-  const limit = `2fa:${user.id}`;
-  const attempt = await takeAttempt(limit);
-  if (!attempt) {
-    return fail("Too many attempts. Wait 15 minutes and try again.", 429);
+  const attempt = await takeCodeAttempt(user.id);
+  if (!attempt.inWindow) {
+    return fail(
+      `Too many attempts. Wait ${waitText(attempt.waitMs)} and try again.`,
+      429,
+    );
   }
-  // Only the first failure and the block are logged, not every guess.
+  // Only the first failure and the blocks are logged, not every guess.
   async function failed(message: string, status: number) {
-    if (attempt === 1) await auditTwoFactor(request, user!, "failed");
-    if (attempt === MAX_CODE_ATTEMPTS) {
+    if (attempt.inWindow === 1) await auditTwoFactor(request, user!, "failed");
+    if (attempt.inWindow === MAX_CODE_ATTEMPTS) {
       await auditTwoFactor(request, user!, "blocked");
+    }
+    if (attempt.inDay === MAX_DAILY_CODE_ATTEMPTS) {
+      await auditTwoFactor(request, user!, "blocked-day");
     }
     return fail(message, status);
   }
@@ -86,7 +96,7 @@ export const POST = twoFactorRoute(async (request, body) => {
     ];
     return failed(message, status);
   }
-  await clearAttempts(limit);
+  await clearCodeAttempts(user.id);
 
   if (session) {
     // At the setup the plugin replaces this session with a marked one.

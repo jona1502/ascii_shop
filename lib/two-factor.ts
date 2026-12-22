@@ -6,7 +6,9 @@ import { prisma } from "@/lib/db";
 import { hasShopOrigin } from "@/lib/origin";
 import {
   ATTEMPT_WINDOW_SECONDS,
+  DAY_WINDOW_SECONDS,
   MAX_CODE_ATTEMPTS,
+  MAX_DAILY_CODE_ATTEMPTS,
 } from "@/lib/two-factor-rules";
 
 const USED_CODE_PREFIX = "2fa-used:";
@@ -42,22 +44,60 @@ export function twoFactorRoute(
  * Counts one attempt against the account, whatever address it comes from.
  * Returns the number within the window, or 0 when the limit is used up.
  */
-export async function takeAttempt(key: string) {
+export async function takeAttempt(
+  key: string,
+  max = MAX_CODE_ATTEMPTS,
+  windowSeconds = ATTEMPT_WINDOW_SECONDS,
+) {
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + ATTEMPT_WINDOW_SECONDS * 1000);
+  const expiresAt = new Date(now.getTime() + windowSeconds * 1000);
   const [row] = await prisma.$queryRaw<{ count: number }[]>`
     INSERT INTO "RateLimit" ("key", "count", "expiresAt")
     VALUES (${key}, 1, ${expiresAt})
     ON CONFLICT ("key") DO UPDATE SET
       "count" = CASE WHEN "RateLimit"."expiresAt" <= ${now} THEN 1 ELSE "RateLimit"."count" + 1 END,
       "expiresAt" = CASE WHEN "RateLimit"."expiresAt" <= ${now} THEN ${expiresAt} ELSE "RateLimit"."expiresAt" END
-    WHERE "RateLimit"."expiresAt" <= ${now} OR "RateLimit"."count" < ${MAX_CODE_ATTEMPTS}
+    WHERE "RateLimit"."expiresAt" <= ${now} OR "RateLimit"."count" < ${max}
     RETURNING "count"`;
   return row?.count ?? 0;
 }
 
 export async function clearAttempts(key: string) {
   await prisma.rateLimit.deleteMany({ where: { key } });
+}
+
+/** The two counters for app and backup codes alike. */
+function codeKeys(userId: string) {
+  return { short: `2fa:${userId}`, day: `2fa-day:${userId}` };
+}
+
+/**
+ * Counts one code attempt against both limits. Refused attempts do not count
+ * for the day. `waitMs` says how long the account stays blocked.
+ */
+export async function takeCodeAttempt(userId: string) {
+  const { short, day } = codeKeys(userId);
+  const inWindow = await takeAttempt(short);
+  const inDay = inWindow
+    ? await takeAttempt(day, MAX_DAILY_CODE_ATTEMPTS, DAY_WINDOW_SECONDS)
+    : 0;
+  if (inWindow && inDay) return { inWindow, inDay, waitMs: 0 };
+  const rows = await prisma.rateLimit.findMany({
+    where: { key: { in: [short, day] } },
+  });
+  // A used-up day outlasts the short window, so it decides the wait.
+  const block =
+    rows.find(
+      (row) => row.key === day && row.count >= MAX_DAILY_CODE_ATTEMPTS,
+    ) ?? rows.find((row) => row.key === short);
+  const waitMs = block ? block.expiresAt.getTime() - Date.now() : 0;
+  return { inWindow: 0, inDay: 0, waitMs };
+}
+
+/** A right code: both counters start over. */
+export async function clearCodeAttempts(userId: string) {
+  const { short, day } = codeKeys(userId);
+  await prisma.rateLimit.deleteMany({ where: { key: { in: [short, day] } } });
 }
 
 /**

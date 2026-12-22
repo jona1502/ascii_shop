@@ -82,14 +82,14 @@ test("all endpoints of the installed two-factor plugin are disabled", async () =
   );
 });
 
-test("a day allows 20 wrong codes, four short windows", { todo: true }, async () => {
+test("a day allows 20 wrong codes, four short windows", async () => {
   const limits = await rules();
   assert.equal(limits.MAX_DAILY_CODE_ATTEMPTS, 20);
   assert.equal(limits.DAY_WINDOW_SECONDS, 24 * 60 * 60);
   assert.ok(limits.MAX_DAILY_CODE_ATTEMPTS > limits.MAX_CODE_ATTEMPTS);
 });
 
-test("the wait is told in minutes, then in hours", { todo: true }, async () => {
+test("the wait is told in minutes, then in hours", async () => {
   const { waitText } = await rules();
   assert.equal(waitText(-5), "1 minute");
   assert.equal(waitText(1000), "1 minute");

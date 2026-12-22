@@ -5,6 +5,16 @@ export const FRESH_CODE_MS = 15 * 60 * 1000;
 /** Failed or pending code attempts per account and window, from any address. */
 export const MAX_CODE_ATTEMPTS = 5;
 export const ATTEMPT_WINDOW_SECONDS = 15 * 60;
+/** The longer cap: without it the short one allows 480 guesses a day, forever. */
+export const MAX_DAILY_CODE_ATTEMPTS = 20;
+export const DAY_WINDOW_SECONDS = 24 * 60 * 60;
+
+/** How long to wait, rounded up so that waiting that long is enough. */
+export function waitText(milliseconds: number) {
+  const minutes = Math.max(1, Math.ceil(milliseconds / 60_000));
+  if (minutes <= 60) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  return `${Math.ceil(minutes / 60)} hours`;
+}
 
 /**
  * HTTP endpoints of the two-factor plugin, all switched off. The shop calls the
