@@ -2,8 +2,8 @@
 import { createHmac } from "node:crypto";
 
 export const RETENTION_MONTHS = 25;
-/** Views per visitor hash and day; anything above is not recorded. */
-export const MAX_VIEWS_PER_VISITOR_PER_DAY = 500;
+/** Views per client network and day; anything above is not recorded. */
+export const MAX_VIEWS_PER_NETWORK_PER_DAY = 1000;
 export const MAX_PATH_LENGTH = 200;
 export const MAX_BODY_BYTES = 1024;
 
@@ -96,6 +96,24 @@ export function visitorHash(
   return createHmac("sha256", salt)
     .update(`${ip ?? ""}\n${userAgent}`)
     .digest("hex");
+}
+
+/**
+ * What the daily cap counts by: the IPv4 address, or the /64 network of an
+ * IPv6 address, since one client can use every address in it.
+ */
+export function networkOf(ip: string) {
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (mapped) return mapped[1];
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const zeros = Array<string>(Math.max(0, 8 - start.length - end.length)).fill("0");
+  return [...start, ...zeros, ...end]
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ""))
+    .join(":");
 }
 
 /** Views created before this instant are past the retention. */

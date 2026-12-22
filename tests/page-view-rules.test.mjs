@@ -146,11 +146,11 @@ test("the visitor hash depends on salt, IP and user agent", async () => {
   assert.match(visitorHash("salt", null, "agent"), /^[0-9a-f]{64}$/);
 });
 
-test("retention is 25 months and the daily cap 500", async () => {
-  const { RETENTION_MONTHS, MAX_VIEWS_PER_VISITOR_PER_DAY, retentionCutoff } =
+test("retention is 25 months and the daily cap 1000", async () => {
+  const { RETENTION_MONTHS, MAX_VIEWS_PER_NETWORK_PER_DAY, retentionCutoff } =
     await load();
   assert.equal(RETENTION_MONTHS, 25);
-  assert.equal(MAX_VIEWS_PER_VISITOR_PER_DAY, 500);
+  assert.equal(MAX_VIEWS_PER_NETWORK_PER_DAY, 1000);
   assert.equal(
     retentionCutoff(new Date("2026-12-22T10:00:00Z")).toISOString(),
     "2024-11-22T10:00:00.000Z",
@@ -193,7 +193,7 @@ test("the body is read up to the limit only", async () => {
   );
 });
 
-test("an IPv6 address is limited by its /64 network", { todo: true }, async () => {
+test("an IPv6 address is limited by its /64 network", async () => {
   const { networkOf } = await load();
   assert.equal(networkOf("203.0.113.7"), "203.0.113.7");
   assert.equal(networkOf("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2");

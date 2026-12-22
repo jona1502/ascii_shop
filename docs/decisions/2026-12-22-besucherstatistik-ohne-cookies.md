@@ -9,7 +9,7 @@ Das Admin-Dashboard soll zeigen, wie viele Menschen den Shop besuchen und welche
 
 ## Entscheidung
 
-Der Shop zählt selbst, ohne Cookies und ohne Speicher im Browser. Pro Aufruf werden Pfad, Zeit, Produkt und ein Hash aus IP-Adresse, Browser-Kennung und einem zufälligen Salt gespeichert. Das Salt gilt für einen Berliner Kalendertag und wird beim ersten Aufruf eines späteren Tages gelöscht. IP-Adresse und Browser-Kennung werden nicht gespeichert. Nicht gezählt werden Bots, Admins, Browser mit Do Not Track oder Global Privacy Control sowie alles über 500 Aufrufe pro Hash und Tag. Aufrufe werden nach 25 Monaten gelöscht.
+Der Shop zählt selbst, ohne Cookies und ohne Speicher im Browser. Pro Aufruf werden Pfad, Zeit, Produkt und ein Hash aus IP-Adresse, Browser-Kennung und einem zufälligen Salt gespeichert. Das Salt gilt für einen Berliner Kalendertag und wird beim ersten Aufruf eines späteren Tages gelöscht. IP-Adresse und Browser-Kennung werden nicht gespeichert. Nicht gezählt werden Bots, Admins, Browser mit Do Not Track oder Global Privacy Control sowie alles über 1000 Aufrufe pro IP-Adresse (bei IPv6 pro /64-Netz) und Tag. Dieses Limit zählt über einen eigenen Hash mit demselben Salt, der nach spätestens einigen Tagen gelöscht wird. Aufrufe werden nach 25 Monaten gelöscht.
 
 ## Folgen
 

@@ -5,13 +5,38 @@ import { getProduct } from "./catalog";
 import { prisma } from "./db";
 import {
   berlinDay,
-  MAX_VIEWS_PER_VISITOR_PER_DAY,
+  MAX_VIEWS_PER_NETWORK_PER_DAY,
+  networkOf,
   productView,
   retentionCutoff,
   visitorHash,
   type TrackedPath,
 } from "./page-view-rules";
 import { categories } from "./types";
+
+const LIMIT_PREFIX = "page-view:";
+const LIMIT_LIFETIME_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Counts one view against the daily cap. The user agent is chosen by the
+ * client, so it only matters when the address is unknown. The key holds the
+ * salted hash of the day, which makes it start from zero every day.
+ */
+async function withinDailyCap(
+  salt: string,
+  ip: string | null,
+  userAgent: string,
+  now: Date,
+) {
+  const key =
+    LIMIT_PREFIX + visitorHash(salt, ip && networkOf(ip), ip ? "" : userAgent);
+  const { count } = await prisma.rateLimit.upsert({
+    where: { key },
+    create: { key, count: 1, expiresAt: new Date(now.getTime() + LIMIT_LIFETIME_MS) },
+    update: { count: { increment: 1 } },
+  });
+  return count <= MAX_VIEWS_PER_NETWORK_PER_DAY;
+}
 
 /**
  * The salt of the day, created on the first view of the day. Concurrent first
@@ -32,6 +57,9 @@ async function saltOfDay(day: string, now: Date) {
       prisma.pageView.deleteMany({
         where: { createdAt: { lt: retentionCutoff(now) } },
       }),
+      prisma.rateLimit.deleteMany({
+        where: { key: { startsWith: LIMIT_PREFIX }, expiresAt: { lte: now } },
+      }),
     ]);
   }
   const row = await prisma.analyticsSalt.findUniqueOrThrow({ where: { day } });
@@ -40,7 +68,7 @@ async function saltOfDay(day: string, now: Date) {
 
 /**
  * Records one view of a public page. Unknown categories and products the shop
- * does not show are ignored, as is everything above the daily cap of a visitor.
+ * does not show are ignored, as is everything above the daily cap of a network.
  */
 export async function recordPageView({
   view,
@@ -61,9 +89,8 @@ export async function recordPageView({
     ({ path, productSlug } = productView(product));
   }
   const salt = await saltOfDay(berlinDay(now), now);
+  if (!(await withinDailyCap(salt, ip, userAgent, now))) return;
   const hash = visitorHash(salt, ip, userAgent);
-  const views = await prisma.pageView.count({ where: { visitorHash: hash } });
-  if (views >= MAX_VIEWS_PER_VISITOR_PER_DAY) return;
   await prisma.pageView.create({
     data: { createdAt: now, path, productSlug, visitorHash: hash },
   });
