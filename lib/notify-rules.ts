@@ -18,7 +18,7 @@ export const alertWindowMs: Record<AlertKind, number> = {
   "order-mail": HOUR,
   backup: 24 * HOUR,
   "payment-methods": 24 * HOUR,
-  // With an order number one mail per order and day, without one per hour.
+  // One per hour: per named order, and one for all without an order.
   withdrawal: HOUR,
   "withdrawal-mail": HOUR,
 };
