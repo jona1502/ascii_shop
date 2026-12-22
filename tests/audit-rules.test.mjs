@@ -184,7 +184,7 @@ test("new actions and targets get a name without a code change", async () => {
   assert.equal(targetPath("constructor", "g1"), null);
 });
 
-test("long values keep their full text", { todo: true }, async () => {
+test("long values keep their full text", async () => {
   const { describeChanges } = await load();
   const start = "a".repeat(1000);
   const [row] = describeChanges(
@@ -196,7 +196,7 @@ test("long values keep their full text", { todo: true }, async () => {
   assert.equal(row.after, `${start} new end`);
 });
 
-test("the preview of a long value shows where it differs", { todo: true }, async () => {
+test("the preview of a long value shows where it differs", async () => {
   const { preview, previewLength } = await load();
   assert.equal(preview("short", "other"), "short");
   const long = "a".repeat(1000);

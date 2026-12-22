@@ -131,7 +131,6 @@ export type Change =
 
 const maxDepth = 3;
 const maxFields = 50;
-const maxValue = 300;
 const maxKey = 60;
 /** Fields that the writers of these actions fill with cents. */
 const centFields = new Set(["price", "amount", "refundedAmount"]);
@@ -139,6 +138,27 @@ const centActions = /^(order|catalog)\./;
 
 const short = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max)}…` : text;
+
+/** Longer values are folded. */
+export const previewLength = 200;
+const contextLength = 40;
+
+/**
+ * The part of a value shown while it is folded. With the value of the other
+ * side, it starts shortly before the first difference, so a change late in a
+ * long text is visible.
+ */
+export function preview(text: string, other?: string) {
+  if (text.length <= previewLength) return text;
+  let start = 0;
+  if (other !== undefined) {
+    let differs = 0;
+    while (differs < text.length && text[differs] === other[differs]) differs++;
+    start = Math.max(0, differs - contextLength);
+  }
+  const end = start + previewLength;
+  return `${start ? "…" : ""}${text.slice(start, end)}${end < text.length ? "…" : ""}`;
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -235,21 +255,21 @@ export function describeChanges(
       all.push({
         field,
         kind: was.text === is.text ? "same" : "changed",
-        before: short(was.text, maxValue),
-        after: short(is.text, maxValue),
+        before: was.text,
+        after: is.text,
       });
     else if (is)
       all.push({
         field,
         kind: "added",
         before: null,
-        after: short(is.text, maxValue),
+        after: is.text,
       });
     else
       all.push({
         field,
         kind: "removed",
-        before: short(was!.text, maxValue),
+        before: was!.text,
         after: null,
       });
   }

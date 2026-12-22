@@ -8,6 +8,8 @@ import {
   describeChanges,
   isAuditFiltered,
   parseAuditFilter,
+  preview,
+  previewLength,
   targetHistoryHref,
   targetLabel,
   type AuditParams,
@@ -25,30 +27,46 @@ const date = new Intl.DateTimeFormat("en-US", {
   timeZone: "Europe/Berlin",
 });
 
+/** A long value: its preview, and the whole text on demand. */
+function Value({ text, other }: { text: string; other?: string }) {
+  if (text.length <= previewLength) return text;
+  return (
+    <>
+      {preview(text, other)}
+      <details>
+        <summary className="cursor-pointer underline">Full text</summary>
+        <span className="block">{text}</span>
+      </details>
+    </>
+  );
+}
+
 function ChangeValue({ change }: { change: Change }) {
   switch (change.kind) {
     case "changed":
       return (
         <>
-          <span className="text-ink-mute">{change.before}</span>
+          <span className="text-ink-mute">
+            <Value text={change.before} other={change.after} />
+          </span>
           <span aria-hidden="true"> → </span>
           <span className="sr-only"> changed to </span>
-          {change.after}
+          <Value text={change.after} other={change.before} />
         </>
       );
     case "added":
-      return change.after;
+      return <Value text={change.after} />;
     case "removed":
       return (
         <>
           <span className="text-ink-mute">was </span>
-          {change.before}
+          <Value text={change.before} />
         </>
       );
     case "same":
       return (
         <>
-          {change.after}
+          <Value text={change.after} />
           <span className="text-ink-mute"> (unchanged)</span>
         </>
       );
