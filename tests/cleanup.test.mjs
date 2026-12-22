@@ -287,7 +287,7 @@ test("a short mail log period cannot strip an account of its recent mail", async
   assert.deepEqual(ids(fake, "user"), ["mailed"]);
 });
 
-test("a trace that arrives after the read protects the account", { todo: true }, async () => {
+test("a trace that arrives after the read protects the account", async () => {
   const fake = fakeDb({
     user: ["orders", "audited", "mailed", "plain"].map((id) => account(id)),
     emailLog: [oldMail("orders"), oldMail("audited")],

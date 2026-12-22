@@ -1,7 +1,7 @@
 // Deletes what the rules in cleanup-rules.ts call due, in small batches so that
 // a large table does not hold up the shop. The client is passed in, so that the
 // tests can record every call. No `@/` imports.
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import {
   cleanupRules,
   cleanupSettings,
@@ -86,6 +86,45 @@ function deleteRows(
   };
 }
 
+type Account = { id: string; email: string };
+
+/** The accounts that no guest order, audit entry or recent mail points to. */
+async function untraced(
+  db: Prisma.TransactionClient,
+  accounts: Account[],
+  before: Date,
+) {
+  const ids = accounts.map((account) => account.id);
+  const [guestOrders, audited, mailed] = await Promise.all([
+    db.order.findMany({
+      where: {
+        email: {
+          in: accounts.map((account) => account.email),
+          mode: "insensitive",
+        },
+      },
+      select: { email: true },
+    }),
+    db.auditLog.findMany({
+      where: { targetType: "user", targetId: { in: ids } },
+      select: { targetId: true },
+    }),
+    db.emailLog.findMany({
+      where: { userId: { in: ids }, createdAt: { gte: before } },
+      select: { userId: true },
+    }),
+  ]);
+  const ordered = new Set(guestOrders.map((o) => o.email.toLowerCase()));
+  const traced = new Set([
+    ...audited.map((entry) => entry.targetId),
+    ...mailed.map((mail) => mail.userId),
+  ]);
+  return accounts
+    .filter((account) => !ordered.has(account.email.toLowerCase()))
+    .map((account) => account.id)
+    .filter((id) => !traced.has(id));
+}
+
 /** Accounts, minus those with a trace the condition cannot express. */
 function deleteAccounts(db: PrismaClient, where: Where, take: number): Step {
   const before = (where.createdAt as { lt: Date }).lt;
@@ -100,34 +139,7 @@ function deleteAccounts(db: PrismaClient, where: Where, take: number): Step {
         take,
       );
       if (!keys.length) return { next, due: [] };
-      const [guestOrders, audited, mailed] = await Promise.all([
-        db.order.findMany({
-          where: {
-            email: {
-              in: rows.map((row) => row.email as string),
-              mode: "insensitive",
-            },
-          },
-          select: { email: true },
-        }),
-        db.auditLog.findMany({
-          where: { targetType: "user", targetId: { in: keys } },
-          select: { targetId: true },
-        }),
-        db.emailLog.findMany({
-          where: { userId: { in: keys }, createdAt: { gte: before } },
-          select: { userId: true },
-        }),
-      ]);
-      const ordered = new Set(guestOrders.map((o) => o.email.toLowerCase()));
-      const traced = new Set([
-        ...audited.map((entry) => entry.targetId),
-        ...mailed.map((mail) => mail.userId),
-      ]);
-      const due = rows
-        .filter((row) => !ordered.has((row.email as string).toLowerCase()))
-        .map((row) => row.id as string)
-        .filter((id) => !traced.has(id));
+      const due = await untraced(db, rows as Account[], before);
       return { next, due };
     },
     remove(ids) {
@@ -136,8 +148,10 @@ function deleteAccounts(db: PrismaClient, where: Where, take: number): Step {
           where: { id: { in: ids } },
           select: { id: true, email: true },
         });
+        // Again: a trace may have arrived since the page was read.
+        const due = await untraced(tx, found, before);
         const { count } = await tx.user.deleteMany({
-          where: { AND: [where, { id: { in: ids } }] },
+          where: { AND: [where, { id: { in: due } }] },
         });
         const left = await tx.user.findMany({
           where: { id: { in: ids } },
