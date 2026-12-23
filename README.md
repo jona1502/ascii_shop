@@ -24,7 +24,7 @@ Jede Szene aus `ascii_art` ist ein Produkt. Jede Szene liegt in diesen Formaten 
 | Quadrat | `<szene>-art.mp4` | 1080x1080 |
 | Standbilder | `<szene>-art.png`, `<szene>-1920x1080.png` | wie oben |
 
-Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
+Alle Videos: H.264, 60 fps, nahtloser Loop. Die Länge hängt von der Szene ab.
 
 ### Pakete
 

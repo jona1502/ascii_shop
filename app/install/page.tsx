@@ -67,8 +67,8 @@ export default function InstallPage() {
           </li>
         </ul>
         <p>
-          The videos are 12 second seamless loops at 60 fps (H.264). The PNG
-          is a still of the same scene.
+          The videos are seamless loops at 60 fps (H.264). The PNG is a still
+          of the same scene.
         </p>
       </section>
 
