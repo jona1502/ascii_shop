@@ -439,7 +439,7 @@ Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lese
 Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
 
 - `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen, `/install` und `/help`.
-- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
+- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch ungeprüfte Entwürfe und stehen deshalb nicht in der Sitemap. Nach der Freigabe in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
 - Meta-Beschreibungen sind auf 160 Zeichen gekürzt, möglichst am Satzende (`lib/description.ts`).
@@ -467,7 +467,7 @@ Was wann gelöscht wird, macht ein täglicher [Aufräumlauf](docs/betrieb.md#auf
 - Widerrufsbelehrung mit dem Hinweis auf das Erlöschen des Widerrufsrechts bei digitalen Inhalten
 - Preisangaben inklusive Umsatzsteuer
 
-Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formuliert sein. Die Seiten enthalten noch Platzhalter ([#35](https://github.com/jona1502/ascii_shop/issues/35)).
+Die Texte sind Entwürfe vom 23.12.2026, aus dem Verhalten des Shops abgeleitet und noch nicht anwaltlich geprüft ([#35](https://github.com/jona1502/ascii_shop/issues/35)). AGB, Widerruf und Impressum zeigen den Platzhalter, bis die `SELLER_…`-Variablen gesetzt sind.
 
 ## Umgebungsvariablen
 
