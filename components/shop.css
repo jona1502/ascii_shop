@@ -256,6 +256,22 @@
   font-size: 14px;
 }
 
+/* Name and price on one line, the contents of the pack below. */
+.shop-card-meta-large {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+}
+.shop-card-meta-large span {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.shop-card-meta-large p {
+  grid-column: 1 / -1;
+  color: var(--color-ink-mute);
+  font-size: 14px;
+}
+
 .shop-preview {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -331,6 +347,11 @@
 }
 
 .shop-catalog-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
   margin-bottom: 24px;
 }
 .shop-catalog-header p {
@@ -349,17 +370,18 @@
   margin-inline: auto;
 }
 
+.shop-preview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 .shop-formats {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 4px;
-  margin: 16px auto 0;
-}
-
-.shop-formats.shop-variants {
-  justify-content: flex-start;
-  margin: 0;
 }
 
 .shop-formats label span {
@@ -400,21 +422,47 @@
 
 .shop-pack {
   display: grid;
-  gap: 2px;
-  margin-block: 12px;
-  padding: 12px;
+  gap: 4px;
+  margin-top: 24px;
+}
+.shop-pack h2 {
+  font-size: 16px;
+}
+.shop-pack > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--color-line);
+}
+.shop-pack h3 {
+  font-size: 16px;
+  font-weight: 500;
+}
+.shop-pack p {
+  color: var(--color-ink-mute);
+  font-size: 14px;
+}
+.shop-pack-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.shop-pack-sizes li {
+  padding: 2px 8px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
+  font-size: 14px;
 }
 
 .shop-pack a {
+  justify-self: start;
+  margin-top: 8px;
+  font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.shop-pack small {
-  color: var(--color-ink-mute);
-  font-size: 14px;
 }
 
 .shop-purchase {
@@ -422,11 +470,11 @@
   gap: 12px;
 }
 
-.shop-files {
-  margin-top: 12px;
-}
-.shop-files h2 {
-  font-size: 16px;
+.shop-files summary {
+  width: fit-content;
+  min-height: 24px;
+  font-size: 14px;
+  cursor: pointer;
 }
 .shop-file-tree {
   margin-top: 8px;
@@ -467,6 +515,26 @@
 @media (width >= 1920px) {
   .shop-card-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Fewer, larger cards where the scenes are the whole page. */
+@media (width >= 640px) {
+  .shop-card-grid-large {
+    gap: 40px 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1024px) {
+  .shop-card-grid-related {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1440px) {
+  .shop-card-grid-large {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -547,7 +615,8 @@ a .shop-preview {
   height: 100dvh;
 }
 
-.shop-body:has(.auth-shell) .shop-footer {
+/* The withdrawal link has to stay reachable on every page. */
+.shop-body:has(.auth-shell) .shop-footer:not(:has(.withdraw-link)) {
   display: none;
 }
 

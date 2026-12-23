@@ -353,3 +353,28 @@ model AnalyticsSalt {
   day  String @id
   salt String
 }
+
+/// A withdrawal declaration from /withdraw. Nothing here refunds anything.
+/// The order is looked up by `orderKey` when it is read, so the public
+/// endpoint never has to know whether one exists.
+model Withdrawal {
+  id                 String    @id @default(cuid())
+  /// Time of receipt.
+  createdAt          DateTime  @default(now())
+  name               String
+  email              String
+  /// As typed by the sender.
+  orderNumber        String
+  /// `orderNumber` without spaces and "#", lower case.
+  orderKey           String
+  /// Named items, empty for the whole order.
+  items              String    @default("")
+  /// Set once the mail provider accepted the confirmation of receipt.
+  confirmationSentAt DateTime?
+  /// Set by the admin; null means open.
+  handledAt          DateTime?
+
+  @@index([createdAt])
+  @@index([orderKey])
+  @@index([handledAt, createdAt])
+}

@@ -290,6 +290,10 @@ export const modelRetention: Record<
     handling: "optional",
     reason: "Prevents double processing of payments.",
   },
+  Withdrawal: {
+    handling: "kept",
+    reason: "Legal declaration of a customer, its period is a legal decision.",
+  },
   Category: { handling: "kept", reason: "Catalog, no personal data." },
   Product: { handling: "kept", reason: "Catalog, no personal data." },
   ProductFile: { handling: "kept", reason: "Catalog, no personal data." },

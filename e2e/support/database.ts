@@ -81,6 +81,7 @@ export async function createAdmin() {
 export async function setShopSettings(settings: {
   maintenanceMode?: boolean;
   checkoutEnabled?: boolean;
+  withdrawalFunction?: boolean;
   quantityDiscounts?: { quantity: number; percent: number }[];
   promotionCodes?: boolean;
 }) {
@@ -96,6 +97,7 @@ export const openShop = () =>
   setShopSettings({
     maintenanceMode: false,
     checkoutEnabled: true,
+    withdrawalFunction: false,
     quantityDiscounts: [],
     promotionCodes: false,
   });

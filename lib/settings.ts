@@ -12,10 +12,10 @@ let lastLoadUsedFallback = false;
 export const settingsFellBack = () => lastLoadUsedFallback;
 
 /**
- * Reads the settings straight from the database. If the database is down the
- * safe defaults (shop open, no banner) apply and the failure is logged.
+ * Reads the settings straight from the database, or returns null and logs if it
+ * cannot. For callers to whom "unknown" is not the same as a default.
  */
-export async function loadSettings(): Promise<Settings> {
+export async function readSettings(): Promise<Settings | null> {
   try {
     const settings = parseSettings(await prisma.setting.findMany());
     lastLoadUsedFallback = false;
@@ -25,12 +25,19 @@ export async function loadSettings(): Promise<Settings> {
       error: error instanceof Error ? error.message : "Unknown error",
     });
     lastLoadUsedFallback = true;
-    return defaultSettings;
+    return null;
   }
 }
 
+/** As `readSettings`, with the safe defaults (shop open, no banner) instead. */
+export async function loadSettings(): Promise<Settings> {
+  return (await readSettings()) ?? defaultSettings;
+}
+
 /** Once per request in server components (React cache). Route handlers call `loadSettings`. */
-export const getSettings = cache(loadSettings);
+export const getReadableSettings = cache(readSettings);
+export const getSettings = async () =>
+  (await getReadableSettings()) ?? defaultSettings;
 
 /** Upserts the given keys in one transaction; returns the settings before and after. */
 export async function saveSettings(
