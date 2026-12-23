@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
@@ -22,6 +23,7 @@ import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
 import { sellerDetails, sellerTaxNote } from "./seller";
 import { supportEmail } from "./support";
+import type { SignedLink } from "./types";
 
 async function send(
   to: string,
@@ -126,6 +128,16 @@ export async function sendAuthMail(
   );
 }
 
+/**
+ * The same for a retry of one mail. A corrected address or new links make it
+ * another mail, which Resend would refuse under the key of the first.
+ */
+function confirmationKey(orderId: string, to: string, links: SignedLink[]) {
+  const content = JSON.stringify([to, links.map(({ url }) => url)]);
+  const hash = createHash("sha256").update(content).digest("base64url");
+  return `order-confirmation/${orderId}/${hash}`;
+}
+
 export async function sendOrderMail(orderId: string, renewed = false) {
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },
@@ -161,6 +173,14 @@ export async function sendOrderMail(orderId: string, renewed = false) {
     const renewUrl = new URL("/help#new-links", origin).toString();
     const installUrl = new URL("/install", origin).toString();
     const links = await createSignedLinks(orderId, !renewed);
+    // An admin may have corrected the address since it was read, and these
+    // links must not reach the old one.
+    const current = await prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { email: true },
+    });
+    if (current.email !== order.email)
+      throw new Error("The email address of the order has changed.");
     const subject = renewed
       ? "New download links for your order"
       : "Order confirmation and downloads";
@@ -179,7 +199,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         // A later mail must not pass off newer texts as those of the purchase.
         legal: renewed ? [] : mailTexts(process.env, legalTexts),
       }),
-      renewed ? undefined : `order-confirmation/${orderId}`,
+      renewed ? undefined : confirmationKey(orderId, order.email, links),
     );
   });
 }
