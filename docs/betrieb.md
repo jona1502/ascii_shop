@@ -12,6 +12,7 @@ Inhalt:
 - [Backups](#backups)
 - [Wiederherstellung](#wiederherstellung)
 - [Überwachung](#überwachung)
+- [Aufräumlauf](#aufräumlauf)
 - [Störungen](#störungen)
 - [Kunde bekommt keine Dateien](#kunde-bekommt-keine-dateien)
 - [Stripe scharfschalten und zurück](#stripe-scharfschalten-und-zurück)
@@ -317,6 +318,7 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 | Last webhook | Letztes Stripe-Ereignis mit Empfangs- und Verarbeitungszeit. „processed never“ heißt: noch nicht verarbeitet | Log von `web`, Zustellungen im Stripe-Dashboard |
 | Refused webhook | Ein Ereignis der letzten sieben Tage passte nicht zum Modus und wurde nicht angewendet. Erscheint nur dann | README, [Webhook und Modus](../README.md#webhook-und-modus) |
 | Last backup | Aus, unvollständig eingerichtet, fehlgeschlagen oder älter als 48 Stunden | `docker compose logs backup`, [Backup von Hand](#backups) |
+| Data cleanup | Lauf fehlgeschlagen, seit 48 Stunden keiner gelungen oder eine `CLEANUP_`-Variable nicht angewendet | [Aufräumlauf](#aufräumlauf) |
 | App | Version und Commit des laufenden Images | nur Anzeige |
 
 ### Mails an den Betreiber
@@ -328,6 +330,7 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | `[ascii_shop] Stripe webhook failed` | eine pro Stunde | Das genannte Ereignis im Stripe-Dashboard und das Log von `web` ansehen (`Stripe event could not be processed`). Stripe wiederholt selbst. Ist die Ursache behoben und die Wiederholung vorbei, das Ereignis erneut senden |
 | `[ascii_shop] Order mail failed` | eine pro Stunde | Die verlinkte Bestellung und den Filter „Mail not sent“ prüfen, siehe [Mail](#mail-resend) |
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
+| `[ascii_shop] Data cleanup needs attention` | eine pro Tag | Zeile „Data cleanup“, `docker compose logs web` (`[cleanup]`), siehe [Aufräumlauf](#aufräumlauf) |
 | `[ascii_shop] A payment method is not offered` | eine pro Tag je Art des Problems, bei weggelassenen Methoden je Methode | Ein Eintrag in der Einstellung ist unbekannt, oder ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
 | `[ascii_shop] New order` | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus) |
 | `[ascii_shop] Withdrawal declaration received` | je Bestellung eine pro Stunde, ohne passende Bestellung insgesamt eine pro Stunde | Admin, Withdrawals, siehe [Widerrufsfunktion](#widerrufsfunktion) |
@@ -338,6 +341,56 @@ Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird 
 ### Logs
 
 `docker compose logs --tail=200 web` (oder `backup`, `db`). Die Logs sind auf 5 Dateien zu 10 MB je Dienst begrenzt.
+
+## Aufräumlauf
+
+`web` löscht einmal am Tag, was fällig ist, unabhängig von Besuchern. Was je Tabelle gilt und was rechtlich offen ist, steht im [Löschkonzept](loeschkonzept.md).
+
+### Ablauf
+
+- `web` sieht 15 Sekunden nach dem Start und dann alle 5 Minuten nach. Fällig ist ein Lauf pro Kalendertag in Europe/Berlin, also in der Regel kurz nach Mitternacht. Nach einer Ausfallzeit wird er einmal nachgeholt.
+- Auch mehrere Prozesse ergeben nur einen Lauf: Der Tag wird in der Tabelle `Setting` belegt.
+- Stirbt der Prozess mittendrin, übernimmt ein anderer, sobald der alte 5 Minuten nichts gemeldet hat. Doppelt Löschen ist unmöglich, es wird nur gelöscht, was noch fällig ist.
+- Vor dem Löschen vergleicht `web` die eigene Uhr mit der Uhr der Datenbank. Weichen sie um mehr als 5 Minuten ab, wird nichts gelöscht, und der Lauf gilt als fehlgeschlagen.
+- Schlägt eine Tabelle fehl, laufen die anderen weiter. Der Lauf gilt als fehlgeschlagen und wird nach einer Stunde wiederholt.
+- Gelöscht wird in Blöcken zu 1000 Zeilen mit kurzen Pausen. Im Log stehen nur Anzahlen.
+
+Immer gelöscht werden: abgelaufene Sitzungen, Prüf-Tokens und Zähler für Limits, Download-Links 180 Tage nach Ablauf, Download-Protokoll nach 180 Tagen, Seitenaufrufe nach 25 Monaten und alte Tages-Schlüssel der Statistik. Bestellungen nie.
+
+### Fristen einschalten
+
+Ohne diese Variablen bleiben die Daten. Werte sind ganze Tage von 1 bis 36500.
+
+| Variable | Löscht |
+|---|---|
+| `CLEANUP_UNCONFIRMED_ACCOUNT_DAYS` | Nie bestätigte Konten ohne jede Spur, älter als die Frist |
+| `CLEANUP_MAIL_LOG_DAYS` | Einträge im Mail-Log |
+| `CLEANUP_STRIPE_EVENT_DAYS` | Verarbeitete Stripe-Ereignisse, mindestens 30, weil sie doppelte Verarbeitung verhindern |
+| `CLEANUP_AUDIT_LOG_DAYS` | Einträge im Audit-Log |
+| `CLEANUP_BAN_REASON_DAYS` | Den Text des Sperrgrunds im Audit-Log, so viele Tage nach dem Anonymisieren |
+
+Vorgehen, weil sich Gelöschtes nur aus einem Backup zurückholen lässt:
+
+1. Unter `/admin/settings/cleanup` („Preview“ auf der Health-Seite) die Frist im Formular ausprobieren. Die Seite zählt nur.
+2. Ein [Backup von Hand](#backups) anstoßen.
+3. Variable in die `.env` eintragen, [Konfiguration ändern](#konfiguration-ändern).
+4. Health-Seite prüfen: Die Zeile „Data cleanup“ nennt die eingeschalteten Regeln.
+
+Die Kontenregel braucht Fristen, die zusammenpassen: Ist `CLEANUP_MAIL_LOG_DAYS` oder `CLEANUP_AUDIT_LOG_DAYS` gesetzt und kürzer als `CLEANUP_UNCONFIRMED_ACCOUNT_DAYS`, wird kein Konto gelöscht. Sonst verschwände erst die Spur, die ein Konto schützt, und beim nächsten Lauf das Konto. Die Health-Seite und die Vorschau nennen den Widerspruch, die Log-Fristen selbst gelten weiter.
+
+Mit `CLEANUP_STRIPE_EVENT_DAYS` verliert ein ruhiger Shop die Angabe in „Last webhook“ auf der Health-Seite: Kommt länger als die Frist kein Ereignis, steht dort „No events received yet“, bis das nächste eintrifft. Das ist dann kein Fehler.
+
+Die neue Frist wirkt beim nächsten Lauf. War der Lauf des Tages schon da, ist das nach Mitternacht, sonst wenige Sekunden nach dem Neustart.
+
+Ein ungültiger Wert oder ein unbekannter Name mit `CLEANUP_` löscht für diese Regel nichts, steht auf der Health-Seite und wird gemailt. Die anderen Regeln laufen weiter.
+
+### Wenn er fehlschlägt
+
+1. Die Zeile „Data cleanup“ nennt Regel und Fehlercode, zum Beispiel `sessions (P2010)`.
+2. `docker compose logs --tail=200 web` und nach `[cleanup]` suchen. Ist die Datenbank nicht erreichbar, steht dort `could not run`, eine Mail kommt dann nicht.
+3. Nach der Behebung läuft er von selbst, spätestens nach einer Stunde.
+
+Bei `clock (CLOCK_SKEW)` geht eine der beiden Uhren falsch. Auf dem Server mit `timedatectl` prüfen, ob die Zeit synchronisiert ist.
 
 ## Störungen
 
@@ -533,3 +586,4 @@ Das weiß nur der Betreiber oder ist noch nicht entschieden:
 - Backups auf dem Server einrichten und einmal mit einer echten Datei aus R2 wiederherstellen ([#42](https://github.com/jona1502/ascii_shop/issues/42)).
 - Uptime-Dienst einrichten ([#43](https://github.com/jona1502/ascii_shop/issues/43)).
 - Vorgehen bei falsch eingegebener E-Mail-Adresse.
+- Fristen für Konten, Mail-Log, Stripe-Ereignisse und Audit-Log ([#58](https://github.com/jona1502/ascii_shop/issues/58), [Löschkonzept](loeschkonzept.md)).

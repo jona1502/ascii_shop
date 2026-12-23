@@ -7,6 +7,7 @@ export type AlertKind =
   | "order-mail"
   | "backup"
   | "payment-methods"
+  | "cleanup"
   | "withdrawal"
   | "withdrawal-mail";
 
@@ -18,6 +19,7 @@ export const alertWindowMs: Record<AlertKind, number> = {
   "order-mail": HOUR,
   backup: 24 * HOUR,
   "payment-methods": 24 * HOUR,
+  cleanup: 24 * HOUR,
   // One per hour: per named order, and one for all without an order.
   withdrawal: HOUR,
   "withdrawal-mail": HOUR,
@@ -39,6 +41,7 @@ export type AlertDetail = {
   methods?: string;
   problem?: MethodAlert["problem"];
   reason?: string;
+  cleanup?: string;
   withdrawalId?: string;
 };
 
@@ -90,6 +93,7 @@ export function alertMail(
     methods,
     problem,
     reason,
+    cleanup,
     withdrawalId,
   }: AlertDetail,
   shopUrl: string | undefined,
@@ -142,6 +146,12 @@ export function alertMail(
         ...paymentMethodLines({ methods, problem, reason }),
         "The same problem is not mailed again for a day.",
       ],
+      url: adminUrl(shopUrl, "/admin/settings/health"),
+    };
+  if (kind === "cleanup")
+    return {
+      subject: "[ascii_shop] Data cleanup needs attention",
+      lines: [cleanup ?? "The cleanup did not succeed."],
       url: adminUrl(shopUrl, "/admin/settings/health"),
     };
   return {
