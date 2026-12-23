@@ -231,7 +231,7 @@ const paidOrder = {
   userId: null,
 };
 
-test("an address can be corrected on a paid guest order only", { todo: true }, async () => {
+test("an address can be corrected on a paid guest order only", async () => {
   const { changeEmailBlocker } = await load();
   assert.equal(changeEmailBlocker(paidOrder, {}), null);
   for (const [changes, reason] of [
@@ -249,7 +249,7 @@ test("an address can be corrected on a paid guest order only", { todo: true }, a
     );
 });
 
-test("a corrected address is one plain address, stored in lower case", { todo: true }, async () => {
+test("a corrected address is one plain address, stored in lower case", async () => {
   const { parseEmailChange } = await load();
   const parse = (email) =>
     parseEmailChange({ email, confirmed: true }, "Old@example.com");
@@ -274,7 +274,7 @@ test("a corrected address is one plain address, stored in lower case", { todo: t
     assert.equal(parse(email).ok, false, String(email));
 });
 
-test("the admin has to confirm having checked the buyer", { todo: true }, async () => {
+test("the admin has to confirm having checked the buyer", async () => {
   const { parseEmailChange } = await load();
   for (const confirmed of [undefined, false, "true", 1])
     assert.equal(

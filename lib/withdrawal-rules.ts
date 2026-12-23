@@ -36,7 +36,7 @@ const unsafeLocalPart =
   /=\?|(^|[^\p{L}\p{N}])www\.|\.\p{L}{2,}[/?#]/iu;
 
 /** Linear: split at the "@", then look at each character once. */
-function isEmail(value: string) {
+export function isEmail(value: string) {
   const [local, domain = "", ...more] = value.split("@");
   return (
     !more.length &&
