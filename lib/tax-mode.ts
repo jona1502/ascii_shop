@@ -37,7 +37,7 @@ export function taxStatus(env: Env) {
       detail: "SHOP_TAX_MODE is neither stripe nor none, checkout is refused",
     };
   if (mode === "stripe")
-    return { status: "ok" as const, detail: "stripe · Stripe Tax adds VAT" };
+    return { status: "ok" as const, detail: "stripe · Stripe Tax calculates the VAT" };
   return sellerTaxNote(env)
     ? { status: "ok" as const, detail: "none · No VAT is charged" }
     : {
