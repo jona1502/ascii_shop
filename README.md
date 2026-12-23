@@ -94,7 +94,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 |---|---|
 | `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro sichtbarer Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung (Leerzeilen trennen Absätze), Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung (Leerzeilen trennen Absätze), Preis, Button „Add to cart“, Paketinhalt nach Verwendung, ausklappbare Dateiliste |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |

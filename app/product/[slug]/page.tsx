@@ -134,11 +134,14 @@ export default async function ProductPage(props: Props) {
         )}
       />
       {related.length > 0 && (
-        <section className="shop-section shop-related" aria-labelledby="related">
+        <section
+          className="shop-section shop-related"
+          aria-labelledby="related"
+        >
           <h2 id="related">More scenes</h2>
-          <div className="shop-card-grid">
+          <div className="shop-card-grid shop-card-grid-related">
             {related.map((scene) => (
-              <ProductCard key={scene.slug} product={scene} />
+              <ProductCard key={scene.slug} product={scene} large />
             ))}
           </div>
         </section>

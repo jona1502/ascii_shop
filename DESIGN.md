@@ -83,7 +83,7 @@ Keine weitere Farbe in der Oberfläche.
 - Inhalt nutzt 90 % der Bildschirmbreite (`width: 90vw`), zentriert. Obergrenze 2400px, damit es auf sehr breiten Monitoren nicht zerfließt. Unter 640px volle Breite mit 16px Seitenabstand.
 - Fließtext (Beschreibungen, Rechtstexte) bleibt trotzdem maximal 70 Zeichen breit, damit er lesbar bleibt.
 - Abstände in 4px-Schritten. Zwischen Seitenbereichen 96px.
-- Produktraster: 5 Spalten ab 1920px, 4 ab 1440px, 3 ab 1024px, 2 ab 640px, darunter 1.
+- Produktraster (Startseite): 5 Spalten ab 1920px, 4 ab 1440px, 3 ab 1024px, 2 ab 640px, darunter 1.
 
 ## Komponenten
 
@@ -107,16 +107,17 @@ Keine weitere Farbe in der Oberfläche.
 
 - Keine Rahmen. Vorschau im Format 16:9 mit Radius `md`, darunter Name (16px, 500) und „€3.00“ (14px, `ink-mute`).
 - Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video. Mobil immer nur eines, bei Datensparmodus oder langsamer Verbindung keines.
+- Große Karte auf Kategorieseiten und unter „More scenes“ (höchstens 3 Spalten): Name links, Preis rechts in `ink`, darunter der Inhalt in Kurzform, z. B. „Video and still · up to 4K · Night / Day“. Die Startseite behält die kleine Karte.
 - Hover: Name unterstrichen. Kein Schatten, keine Vergrößerung.
 
 ### Produktseite
 
 Zwei Spalten ab 1024px, darunter gestapelt.
 
-- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift.
-- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, Beschreibung in ein bis drei Absätzen, Paketname mit Inhalt, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
-- **Paket:** keine Auswahl, ein Kasten mit Rahmen `line`, Radius `sm`. Er zeigt den Namen „Wallpaper pack“, den aus den Dateien abgeleiteten Inhalt, Bildrate und Schleifenlänge in `ink-mute` und den Link „How to install“. Der Preis „€3.00 incl. VAT“ steht darunter beim Button.
-- **Dateiliste:** in JetBrains Mono, 13px, als Baum. Der Ordner heißt `wallpaper-pack/` (die interne ID bleibt `komplett`), hinter jeder Datei stehen Auflösung und Format in `ink-mute`:
+- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter links Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift, rechts „Pause animations“.
+- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, Beschreibung in ein bis drei Absätzen, Preis, Primärbutton „Add to cart“, darunter der Paketinhalt und die Dateiliste.
+- **Paket:** keine Auswahl. „What you get“ listet den aus den Dateien abgeleiteten Inhalt, eine Zeile pro Verwendung („Live wallpaper“, „Still wallpaper“, „Square version“) mit den Größen als kleine Rahmen-Etiketten, getrennt durch `line`. Darunter der Link „How to install“.
+- **Dateiliste:** eingeklappt hinter „Show 6 files“, in JetBrains Mono, 13px, als Baum. Der Ordner heißt `wallpaper-pack/` (die interne ID bleibt `komplett`), hinter jeder Datei stehen Auflösung und Format in `ink-mute`:
 
 ```
 wallpaper-pack/
