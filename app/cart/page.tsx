@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { CartControls } from "./cart-controls";
 import { noindex } from "@/lib/seo";
+import { priceNote } from "@/lib/tax-mode";
 
 export const metadata = { title: "Cart", robots: noindex };
 
@@ -58,6 +59,7 @@ export default async function CartPage() {
           countCampaign={settings.campaignPurchases}
           checkoutClosed={checkoutClosed ? checkoutClosedMessage : undefined}
           total={money(price.total)}
+          priceNote={priceNote(process.env)}
           totalCents={price.total}
           discount={
             price.discount

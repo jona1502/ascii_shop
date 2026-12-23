@@ -38,6 +38,7 @@ export function CartControls({
   items,
   total,
   totalCents,
+  priceNote,
   discount,
   discountHint,
   promotionCodes,
@@ -49,6 +50,8 @@ export function CartControls({
   total: string;
   /** What the customer sees; the checkout never charges more. */
   totalCents: number;
+  /** What the total says about VAT, if anything. */
+  priceNote?: string;
   discount?: { before: string; label: string; amount: string };
   /** How far the next discount step is. */
   discountHint?: string;
@@ -196,7 +199,9 @@ export function CartControls({
         <div className="flex items-start justify-between gap-4">
           <div>
             <span className="font-medium">Total</span>
-            <p className="text-sm text-ink-mute">incl. VAT</p>
+            {priceNote && (
+              <p className="text-sm text-ink-mute">{priceNote}</p>
+            )}
           </div>
           <strong className="price whitespace-nowrap">{total}</strong>
         </div>

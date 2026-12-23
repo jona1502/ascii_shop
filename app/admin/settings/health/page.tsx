@@ -102,6 +102,9 @@ export default async function AdminHealthPage() {
         <Row label="Seller details" status={health.seller.status}>
           {health.seller.detail}
         </Row>
+        <Row label="Tax mode" status={health.tax.status}>
+          {health.tax.detail}
+        </Row>
         <Row label="Legal texts in mail" status={health.legalMail.status}>
           {health.legalMail.detail}
         </Row>

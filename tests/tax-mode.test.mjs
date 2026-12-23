@@ -2,9 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/tax-mode.ts");
-const todo = { todo: true };
 
-test("SHOP_TAX_MODE defaults to stripe and knows none", todo, async () => {
+test("SHOP_TAX_MODE defaults to stripe and knows none", async () => {
   const { taxMode } = await load();
   assert.equal(taxMode({}), "stripe");
   assert.equal(taxMode({ SHOP_TAX_MODE: " " }), "stripe");
@@ -13,7 +12,7 @@ test("SHOP_TAX_MODE defaults to stripe and knows none", todo, async () => {
   assert.equal(taxMode({ SHOP_TAX_MODE: "off" }), undefined);
 });
 
-test("only stripe mode sends tax parameters to checkout", todo, async () => {
+test("only stripe mode sends tax parameters to checkout", async () => {
   const { checkoutTax } = await load();
   assert.deepEqual(checkoutTax("stripe"), {
     automaticTax: { enabled: true },
@@ -25,7 +24,7 @@ test("only stripe mode sends tax parameters to checkout", todo, async () => {
   });
 });
 
-test("the price note claims VAT only when it is charged", todo, async () => {
+test("the price note claims VAT only when it is charged", async () => {
   const { priceNote } = await load();
   const note = { SELLER_TAX_NOTE: " Invented tax note. " };
   assert.equal(priceNote(note), "incl. VAT");
@@ -37,7 +36,7 @@ test("the price note claims VAT only when it is charged", todo, async () => {
   assert.equal(priceNote({ SHOP_TAX_MODE: "none" }), undefined);
 });
 
-test("the health page shows the mode and its problems", todo, async () => {
+test("the health page shows the mode and its problems", async () => {
   const { taxStatus } = await load();
   assert.equal(taxStatus({}).status, "ok");
   assert.match(taxStatus({}).detail, /^stripe\b/);

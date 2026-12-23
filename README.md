@@ -494,6 +494,7 @@ SELLER_NAME=
 SELLER_ADDRESS=
 SELLER_CONTACT=
 SELLER_TAX_NOTE=
+SHOP_TAX_MODE=
 ORDER_MAIL_LEGAL_TEXTS=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
@@ -514,7 +515,7 @@ POSTGRES_PASSWORD=
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
 
-Die `SELLER_…`-Variablen und `ORDER_MAIL_LEGAL_TEXTS` sind ab Werk leer, siehe [Verkäufer und Rechtstexte](docs/betrieb.md#verkäufer-und-rechtstexte).
+Die `SELLER_…`-Variablen und `ORDER_MAIL_LEGAL_TEXTS` sind ab Werk leer, siehe [Verkäufer und Rechtstexte](docs/betrieb.md#verkäufer-und-rechtstexte). `SHOP_TAX_MODE` schaltet zwischen Stripe Tax (`stripe`, auch leer) und keiner Umsatzsteuer (`none`), siehe [Umsatzsteuer](docs/betrieb.md#umsatzsteuer).
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 

@@ -63,6 +63,7 @@ export const appEnv = {
   SELLER_ADDRESS: "",
   SELLER_CONTACT: "",
   SELLER_TAX_NOTE: "",
+  SHOP_TAX_MODE: "",
   ORDER_MAIL_LEGAL_TEXTS: "",
   ADMIN_EMAIL: "",
   ADMIN_PASSWORD: "",

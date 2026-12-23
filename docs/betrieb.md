@@ -470,7 +470,7 @@ Wie der Shop den Modus bestimmt und was der Webhook in welchem Fall antwortet, s
 Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Server muss eine Version mit dieser Funktion ausführen.
 
 1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung bei Stripe einschalten.
-2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
+2. Nur bei `SHOP_TAX_MODE=stripe` (siehe [Umsatzsteuer](#umsatzsteuer)): Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
 3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen), für Rabattcodes zusätzlich Coupons und Promotion Codes (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
 4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen sechs Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
 5. Im Admin unter Einstellungen den Checkout ausschalten.
@@ -576,6 +576,15 @@ Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do n
 **Verkäuferangaben** stehen in der `.env` und haben keinen Standardwert: `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_CONTACT` und freiwillig `SELLER_TAX_NOTE` (eine Zeile unter der Summe der Mail, Wortlaut mit dem Steuerberater klären). `|` trennt Zeilen, zum Beispiel `SELLER_ADDRESS=Straße 1|PLZ Ort|Land`, mit den eigenen Daten. Erst wenn Name, Anschrift und Kontakt gesetzt sind, erscheinen sie in der Bestellmail und auf `/imprint`. Danach `docker compose up -d --wait web` und die Health-Seite sowie `/imprint` prüfen.
 
 **Rechtstexte** (nur vom Anwalt freigegebene) kommen als `terms` und `withdrawal` in `content/legal.ts`, mit `version` und Abschnitten. Nach dem Ausspielen zeigen `/terms` und `/withdrawal` sie statt des Platzhalters. Sollen sie auch in der Bestellbestätigung stehen, `ORDER_MAIL_LEGAL_TEXTS=true` setzen, den Container neu anlegen und mit einer Testbestellung die Mail ansehen. Datenschutz und Impressumstext pflegt man weiter in den Seiten. Grenzen: [Bestellbutton, Rechtstexte und Verkäuferangaben](decisions/2026-12-22-bestellbutton-und-rechtstexte.md).
+
+### Umsatzsteuer
+
+Welcher Modus gilt, entscheidet der Steuerberater, nicht der Shop. Eingestellt wird er mit `SHOP_TAX_MODE` in der `.env`:
+
+- `stripe` oder leer (Standard): Stripe Tax berechnet die Umsatzsteuer, die Preise enthalten sie, Produktseite und Warenkorb zeigen „incl. VAT“.
+- `none`: Es wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung). Statt „incl. VAT“ steht dort `SELLER_TAX_NOTE`, deshalb auch diese setzen, mit dem Wortlaut vom Steuerberater.
+
+Danach den Container mit `docker compose up -d --wait web` neu anlegen (ein bloßer Neustart liest die `.env` nicht neu ein) und auf der Health-Seite „Tax mode“ prüfen. Bereits offene Zahlungsseiten behalten den alten Modus, bis zu 24 Stunden lang. Bei jedem anderen Wert lehnt der Checkout ab.
 
 ## Offene Punkte
 

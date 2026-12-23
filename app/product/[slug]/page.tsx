@@ -14,6 +14,7 @@ import { relatedScenes } from "@/lib/related";
 import { pageMetadata, posterImage, siteUrl } from "@/lib/seo";
 import { getCategories } from "@/lib/categories";
 import { breadcrumbData, productData } from "@/lib/structured-data";
+import { priceNote } from "@/lib/tax-mode";
 import { pickVariant, variantParam } from "@/lib/variants";
 
 type Props = {
@@ -123,6 +124,7 @@ export default async function ProductPage(props: Props) {
           checkoutOpen(settings) ? undefined : checkoutClosedMessage
         }
         owned={[...owned]}
+        priceNote={priceNote(process.env)}
         sources={Object.fromEntries(
           scenes.map(({ slug }) => [
             slug,
