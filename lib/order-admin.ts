@@ -152,6 +152,7 @@ export async function resolveOrder(request: Request) {
           id: true,
           stripeSessionId: true,
           email: true,
+          userId: true,
           status: true,
           mailedAt: true,
           total: true,
