@@ -10,6 +10,7 @@ import { requireAdmin } from "@/lib/admin";
 import { eventRetentionDays } from "@/lib/download-rules";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
 import {
+  changeEmailBlocker,
   countryLabel,
   isOrderId,
   mailBlocker,
@@ -225,6 +226,7 @@ export default async function AdminOrderPage({
         email={order.email}
         mailed={order.mailedAt !== null}
         mailBlocker={mailBlocker(order)}
+        emailBlocker={changeEmailBlocker(order)}
         linkBlocker={paidBlocker(order)}
         revocableLinks={downloads.revocable}
         refundedAmount={order.refundedAmount}
