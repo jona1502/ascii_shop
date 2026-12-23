@@ -62,9 +62,9 @@ test("orders csv uses Berlin dates, EUR amounts and blanks for unknown tax", asy
     order({ id: "o3", status: "PENDING" }),
   ]);
   const lines = csv.slice(1).split("\r\n");
-  assert.equal(lines[0], "date,order_id,payment_intent,email,country,net,tax,gross,refunded,currency,status");
-  assert.equal(lines[1], "2026-12-02,o1,pi_123,a@example.com,DE,10.00,1.90,11.90,1.90,EUR,PAID");
-  assert.equal(lines[2], "2026-12-02,o2,,a@example.com,,,,11.90,0.00,EUR,PAID");
+  assert.equal(lines[0], "date,order_id,payment_intent,email,country,net,tax,gross,refunded,currency,status,discount,discount_code");
+  assert.equal(lines[1], "2026-12-02,o1,pi_123,a@example.com,DE,10.00,1.90,11.90,1.90,EUR,PAID,0.00,");
+  assert.equal(lines[2], "2026-12-02,o2,,a@example.com,,,,11.90,0.00,EUR,PAID,0.00,");
   assert.equal(lines[3], "");
   assert.equal(lines.length, 4);
 });
@@ -85,4 +85,29 @@ test("oss csv has refund tax columns and blanks for the unknown bucket", async (
   assert.equal(lines[0], "country,tax_rate_percent,net,tax,gross,refunded,tax_refunded,net_after_refunds,orders");
   assert.equal(lines[1], "DE,19,10.00,1.90,11.90,11.90,1.90,0.00,1");
   assert.equal(lines[2], "unknown,unknown,,,15.00,1.00,,,2");
+});
+
+test("discounts and list prices are exported, revenue is what was paid", async () => {
+  const { ordersCsv, itemsCsv } = await load();
+  const { summarize, ossRows } = await import("../lib/report.ts");
+  const discounted = order({
+    total: 700,
+    subtotal: 588,
+    tax: 112,
+    discount: 200,
+    discountCode: "=EVIL",
+    items: [
+      { scene: "a", package: "pack", name: "A", price: 350, listPrice: 450 },
+      { scene: "b", package: "pack", name: "B", price: 350, listPrice: 450 },
+    ],
+  });
+  const free = order({ id: "o2", total: 0, subtotal: 0, tax: 0, discount: 900, items: [] });
+  assert.ok(ordersCsv([discounted]).includes(",2.00,'=EVIL\r\n"));
+  assert.ok(itemsCsv([discounted]).includes(",3.50,EUR,PAID,4.50\r\n"));
+  const summary = summarize([discounted, free]);
+  assert.equal(summary.gross, 700);
+  assert.equal(summary.discounts, 1100);
+  assert.equal(summary.scenes[0].revenue, 350);
+  assert.equal(summary.byRate.length, 1);
+  assert.equal(ossRows([discounted, free]).length, 1);
 });

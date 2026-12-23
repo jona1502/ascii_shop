@@ -8,6 +8,7 @@ colors:
   surface: "#f7f7f7"
   line: "#e5e5e5"
   line-strong: "#d4d4d4"
+  line-control: "#8f8f8f"
   ink: "#111111"
   ink-mute: "#6b6b6b"
   ink-faint: "#a3a3a3"
@@ -59,7 +60,8 @@ Ein ruhiger, weißer Shop, der sich zurücknimmt. Die animierten Wallpaper sind 
 | `canvas` | `#ffffff` | Seitenhintergrund |
 | `surface` | `#f7f7f7` | Hinterlegte Bereiche, Hover von Karten, Footer |
 | `line` | `#e5e5e5` | Rahmen und Trennlinien |
-| `line-strong` | `#d4d4d4` | Rahmen beim Hover, Eingabefelder |
+| `line-strong` | `#d4d4d4` | Rahmen beim Hover, Sekundärknöpfe |
+| `line-control` | `#8f8f8f` | Rahmen von Eingabefeldern (3:1) |
 | `ink` | `#111111` | Text, Überschriften, Preise |
 | `ink-mute` | `#6b6b6b` | Nebentext, inaktive Navigation |
 | `ink-faint` | `#a3a3a3` | Platzhalter, Hintergrundzeichen in der Hero |
@@ -81,7 +83,7 @@ Keine weitere Farbe in der Oberfläche.
 - Inhalt nutzt 90 % der Bildschirmbreite (`width: 90vw`), zentriert. Obergrenze 2400px, damit es auf sehr breiten Monitoren nicht zerfließt. Unter 640px volle Breite mit 16px Seitenabstand.
 - Fließtext (Beschreibungen, Rechtstexte) bleibt trotzdem maximal 70 Zeichen breit, damit er lesbar bleibt.
 - Abstände in 4px-Schritten. Zwischen Seitenbereichen 96px.
-- Produktraster: 5 Spalten ab 1920px, 4 ab 1440px, 3 ab 1024px, 2 ab 640px, darunter 1.
+- Produktraster (Startseite): 5 Spalten ab 1920px, 4 ab 1440px, 3 ab 1024px, 2 ab 640px, darunter 1.
 
 ## Komponenten
 
@@ -90,7 +92,7 @@ Keine weitere Farbe in der Oberfläche.
 Über die volle Inhaltsbreite (90 %), weiß, Höhe 64px, Unterkante 1px `line`, bleibt beim Scrollen oben.
 
 - Links: Logo `ascii_shop` in JetBrains Mono, 16px, fett.
-- Mitte: Kategorien (Natur, Städte, Fußball) in 14px `ink-mute`. Aktive Kategorie in `ink` mit 2px Unterstrich.
+- Mitte: die sichtbaren Kategorien aus der Datenbank in 14px `ink-mute`. Aktive Kategorie in `ink` mit 2px Unterstrich.
 - Rechts: Warenkorb-Symbol mit Zähler als kleiner schwarzer Kreis, daneben „Sign in“ als Text-Link und „Sign up“ als Sekundärbutton. Eingeloggt ersetzt ein Konto-Menü beide.
 - Mobil: Kategorien hinter einem Menü-Symbol, Warenkorb bleibt sichtbar.
 
@@ -104,17 +106,18 @@ Keine weitere Farbe in der Oberfläche.
 ### Produktkarte
 
 - Keine Rahmen. Vorschau im Format 16:9 mit Radius `md`, darunter Name (16px, 500) und „€3.00“ (14px, `ink-mute`).
-- Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video.
+- Ruhezustand Standbild, beim Hover (Desktop) oder im Sichtbereich (Mobil) läuft das Video. Mobil immer nur eines, bei Datensparmodus oder langsamer Verbindung keines.
+- Große Karte auf Kategorieseiten und unter „More scenes“ (höchstens 3 Spalten): Name links, Preis rechts in `ink`, darunter der Inhalt in Kurzform, z. B. „Video and still · up to 4K · Night / Day“. Die Startseite behält die kleine Karte.
 - Hover: Name unterstrichen. Kein Schatten, keine Vergrößerung.
 
 ### Produktseite
 
 Zwei Spalten ab 1024px, darunter gestapelt.
 
-- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift.
-- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, kurze Beschreibung, Paketname mit Inhalt, Preis, Primärbutton „Add to cart“, darunter die Dateiliste.
-- **Paket:** keine Auswahl, ein Kasten mit Rahmen `line`, Radius `sm`. Er zeigt den Namen „Wallpaper pack“, den aus den Dateien abgeleiteten Inhalt, Bildrate und Schleifenlänge in `ink-mute` und den Link „How to install“. Der Preis „€3.00 incl. VAT“ steht darunter beim Button.
-- **Dateiliste:** in JetBrains Mono, 13px, als Baum. Der Ordner heißt `wallpaper-pack/` (die interne ID bleibt `komplett`), hinter jeder Datei stehen Auflösung und Format in `ink-mute`:
+- **Links (7 von 12 Spalten):** Vorschau groß mit Radius `md`. Darunter links Umschalter Desktop / Quadrat als Pill-Gruppe, aktive Pill schwarz mit weißer Schrift, rechts „Pause animations“.
+- **Rechts (5 von 12, beim Scrollen fixiert):** Kategorie klein in `ink-mute`, Titel 28px, Beschreibung in ein bis drei Absätzen, Preis, Primärbutton „Add to cart“, darunter der Paketinhalt und die Dateiliste.
+- **Paket:** keine Auswahl. „What you get“ listet den aus den Dateien abgeleiteten Inhalt, eine Zeile pro Verwendung („Live wallpaper“, „Still wallpaper“, „Square version“) mit den Größen als kleine Rahmen-Etiketten, getrennt durch `line`. Darunter der Link „How to install“.
+- **Dateiliste:** eingeklappt hinter „Show 6 files“, in JetBrains Mono, 13px, als Baum. Der Ordner heißt `wallpaper-pack/` (die interne ID bleibt `komplett`), hinter jeder Datei stehen Auflösung und Format in `ink-mute`:
 
 ```
 wallpaper-pack/
@@ -135,7 +138,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 
 - Formular zentriert, maximal 400px breit.
 - Label über dem Feld, 14px, Gewicht 500.
-- Eingabefeld: Höhe 44px, Rahmen `line-strong`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
+- Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
 - Fehler unter dem Feld in `danger`, 14px.
 - Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Delete account“ als Text-Button in `danger`.
 
@@ -172,9 +175,15 @@ Die einzige Stelle, an der ASCII groß auftritt.
 
 ## Barrierefreiheit
 
-- `ink` und `ink-mute` auf Weiß liegen über WCAG AA. `ink-faint` nie für lesbaren Text.
+- `ink` und `ink-mute` liegen auf `canvas` und `surface` über 4,5:1 (`ink-mute`: 5,33:1 und 4,98:1). `ink-faint` (2,52:1) nie für lesbaren Text, nur für deaktivierte Elemente und Dekoration. Der Rahmen eines Eingabefelds braucht 3:1, dafür gibt es `line-control`.
 - Fokus immer sichtbar.
-- Videos immer `muted`, `playsinline`, mit `poster`.
+- Videos immer `muted`, `playsinline`, über ihrem Standbild.
+- Alles, was sich endlos bewegt (Vorschauen, Hero, Stadt auf den Login-Seiten), hält der Schalter „Pause animations“ an. Er steht einmal pro Seite, nicht auf jeder Karte, und die Wahl bleibt im Browser gespeichert (`localStorage`, Schlüssel `animations-paused`). Bei reduzierter Bewegung ist er ausgeblendet.
+- Vorschaubilder heißen nach der Szene. Steht der Name direkt daneben (Karten), ist das Bild für Screenreader stumm.
+- Menüs: Enter oder Leertaste öffnen, Pfeiltasten, Pos1 und Ende bewegen, Escape schließt und gibt den Fokus an den Knopf zurück.
+- Erster Tab-Stopp jeder Seite ist „Skip to content“.
+- Einzeln stehende Links und Knöpfe sind mindestens 24px hoch, Hauptaktionen 44px. Links im Fließtext sind ausgenommen.
+- Knöpfe, die gerade arbeiten, bekommen `aria-disabled` statt `disabled`, damit der Fokus bleibt.
 
 ## Nicht tun
 

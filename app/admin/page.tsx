@@ -4,7 +4,7 @@ import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { TestLabel } from "@/components/admin-test-label";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel } from "@/lib/order-status";
 import { MAX_REPORT_ORDERS, summarize, type Group } from "@/lib/report";
 import { loadReportOrders } from "@/lib/report-data";
 import { parsePeriod } from "@/lib/report-period";
@@ -54,7 +54,12 @@ function GroupTable<K>({
       {rows.length === 0 ? (
         <p className="text-ink-mute">No orders in this period.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={title}
+          className="overflow-x-auto"
+        >
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-ink-mute">
               <tr>
@@ -107,6 +112,9 @@ export default async function AdminPage({
     ["Net revenue", priceText(summary.net)],
     ["Tax", priceText(summary.tax)],
     ["Refunds", priceText(summary.refunds)],
+    ...(summary.discounts
+      ? [["Discounts given", priceText(summary.discounts)]]
+      : []),
     ["Net after refunds", priceText(summary.netAfterRefunds)],
     ["Orders", String(summary.orders)],
     ["Customers", String(customers)],
@@ -156,7 +164,12 @@ export default async function AdminPage({
         {summary.scenes.length === 0 ? (
           <p className="text-ink-mute">No sales in this period.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Top scenes"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>
@@ -222,7 +235,7 @@ export default async function AdminPage({
                         .map((item) => `${item.scene}/${item.package}`)
                         .join(", ")}
                     </td>
-                    <td className="py-3 pr-4">{statusLabels[order.status]}</td>
+                    <td className="py-3 pr-4">{statusLabel(order)}</td>
                     <td className="py-3 text-right tabular-nums">
                       {priceText(order.total)}
                     </td>

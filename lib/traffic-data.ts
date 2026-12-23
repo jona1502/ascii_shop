@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import type { Period } from "@/lib/report-period";
-import type { DayRow } from "@/lib/traffic";
+import type { ChannelCount, DayRow } from "@/lib/traffic";
 import { stripeKeyMode } from "@/lib/stripe-mode";
 
 /** Rows per top list. */
@@ -27,6 +27,12 @@ export type Traffic = {
   days: DayRow[];
   pages: TopPage[];
   products: TopProduct[];
+  /** Visitors who came through a campaign link; keys are Berlin days. */
+  channelDays: ChannelCount[];
+  /** The same per product; keys are product slugs. */
+  channelProducts: (ChannelCount & { name: string | null })[];
+  /** Purchases per campaign; keys are channel names. */
+  channelPurchases: ChannelCount[];
 };
 
 /**
@@ -49,7 +55,21 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
       ? Prisma.sql`AND NOT starts_with("stripeSessionId", 'cs_test_')`
       : Prisma.empty;
 
-  const [totals, days, pages, products, orders] = await Promise.all([
+  const noTestPurchases =
+    stripeKeyMode(process.env.STRIPE_SECRET_KEY) === "live"
+      ? Prisma.sql`AND NOT "test"`
+      : Prisma.empty;
+
+  const [
+    totals,
+    days,
+    pages,
+    products,
+    orders,
+    channelDays,
+    channelProducts,
+    channelPurchases,
+  ] = await Promise.all([
     prisma.$queryRaw<{ views: bigint; visitors: bigint }[]>`
       SELECT count(*) AS views, count(DISTINCT "visitorHash") AS visitors
       FROM "PageView"
@@ -106,6 +126,40 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
       WHERE ${inPeriod} AND "status" <> 'PENDING'
         AND ${sinceRecording}
         ${noTestOrders}`,
+    prisma.$queryRaw<{ day: string; channel: string; visitors: bigint }[]>`
+      SELECT
+        to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Europe/Berlin', 'YYYY-MM-DD') AS day,
+        "channel",
+        count(DISTINCT "visitorHash") AS visitors
+      FROM "PageView"
+      WHERE ${inPeriod} AND "channel" IS NOT NULL
+      GROUP BY 1, 2`,
+    // The name is kept on the first view of a visit only. The hash of the day
+    // links the other views of that visitor to it.
+    prisma.$queryRaw<
+      { slug: string; name: string | null; channel: string; visitors: bigint }[]
+    >`
+      WITH came AS (
+        SELECT DISTINCT "visitorHash", "channel"
+        FROM "PageView"
+        WHERE ${inPeriod} AND "channel" IS NOT NULL
+      )
+      SELECT view."productSlug" AS slug,
+        COALESCE(product."groupName", product."name") AS name,
+        came."channel", count(DISTINCT view."visitorHash") AS visitors
+      FROM (
+        SELECT "productSlug", "visitorHash" FROM "PageView"
+        WHERE ${inPeriod} AND "productSlug" IS NOT NULL
+      ) view
+      JOIN came ON came."visitorHash" = view."visitorHash"
+      LEFT JOIN "Product" product ON product."slug" = view."productSlug"
+      GROUP BY 1, 2, 3`,
+    prisma.$queryRaw<{ channel: string; purchases: bigint }[]>`
+      SELECT "channel", sum("count") AS purchases
+      FROM "CampaignPurchase"
+      WHERE "day" >= ${period.fromDay} AND "day" <= ${period.toDay}
+        ${noTestPurchases}
+      GROUP BY "channel"`,
   ]);
 
   return {
@@ -128,6 +182,22 @@ export async function loadTraffic(period: Period): Promise<Traffic> {
       views: Number(row.views),
       visitors: Number(row.visitors),
       sold: Number(row.sold),
+    })),
+    channelDays: channelDays.map((row) => ({
+      key: row.day,
+      channel: row.channel,
+      count: Number(row.visitors),
+    })),
+    channelProducts: channelProducts.map((row) => ({
+      key: row.slug,
+      name: row.name,
+      channel: row.channel,
+      count: Number(row.visitors),
+    })),
+    channelPurchases: channelPurchases.map((row) => ({
+      key: row.channel,
+      channel: row.channel,
+      count: Number(row.purchases),
     })),
   };
 }

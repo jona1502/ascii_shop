@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
+import { targetHistoryHref } from "@/lib/audit-rules";
 import { isAnonymizedEmail } from "@/lib/customer-rules";
 import { getCustomer } from "@/lib/customers";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel } from "@/lib/order-status";
 import { CustomerActions } from "./customer-actions";
 
 export const metadata: Metadata = {
@@ -62,6 +63,11 @@ export default async function AdminCustomerPage({
         {anonymized && (
           <p className="text-ink-mute">This account has been anonymized.</p>
         )}
+        <p className="text-sm">
+          <Link href={targetHistoryHref("user", user.id)} className="inline-block py-1 underline">
+            Audit log of this account
+          </Link>
+        </p>
       </header>
 
       <section aria-labelledby="profile-title" className="space-y-4">
@@ -131,7 +137,7 @@ export default async function AdminCustomerPage({
                         .map((item) => item.name ?? `${item.scene}/${item.package}`)
                         .join(", ")}
                     </td>
-                    <td className="py-3 pr-4">{statusLabels[order.status]}</td>
+                    <td className="py-3 pr-4">{statusLabel(order)}</td>
                     <td className="py-3 text-right tabular-nums">
                       {priceText(order.total)}
                       {order.refundedAmount > 0 && (
@@ -155,7 +161,12 @@ export default async function AdminCustomerPage({
         {sessions.length === 0 ? (
           <p className="text-ink-mute">No active sessions.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Session list"
+            className="overflow-x-auto"
+          >
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-ink-mute">
                 <tr>

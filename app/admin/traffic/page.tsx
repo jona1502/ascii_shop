@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPeriodFilter } from "@/components/admin-period-filter";
+import { AdminTrafficChannels } from "@/components/admin-traffic-channels";
 import { AdminTrafficChart } from "@/components/admin-traffic-chart";
 import { requireAdmin } from "@/lib/admin";
 import { parsePeriod } from "@/lib/report-period";
+import { loadSettings } from "@/lib/settings";
 import { berlinDayOf, buildSeries, labelPath, ratio } from "@/lib/traffic";
 import { loadTraffic } from "@/lib/traffic-data";
 
@@ -31,7 +33,7 @@ export default async function AdminTrafficPage({
   await requireAdmin();
 
   const period = parsePeriod(await searchParams);
-  const traffic = await loadTraffic(period);
+  const [traffic, settings] = await Promise.all([loadTraffic(period), loadSettings()]);
   const series = buildSeries(traffic.days, period.fromDay, period.toDay, berlinDayOf(new Date()));
 
   const stats = [
@@ -107,7 +109,12 @@ export default async function AdminTrafficPage({
 
           <section className="space-y-4">
             <h2 className="text-xl font-semibold">Most viewed pages</h2>
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Most viewed pages"
+              className="overflow-x-auto"
+            >
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-line text-ink-mute">
                   <tr>
@@ -130,6 +137,12 @@ export default async function AdminTrafficPage({
           </section>
         </>
       )}
+
+      <AdminTrafficChannels
+        traffic={traffic}
+        unit={series.unit}
+        countsPurchases={settings.campaignPurchases}
+      />
     </main>
   );
 }

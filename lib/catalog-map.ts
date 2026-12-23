@@ -1,6 +1,6 @@
 // Pure mapping from database rows to the domain Product the shop renders.
 // Type imports only, so the tests can load this file directly.
-import type { Category, Product, Variant } from "./types";
+import type { Product, Variant } from "./types";
 
 /** The part of a Product row (with relations) that the shop reads. */
 export type CatalogRow = {
@@ -51,7 +51,7 @@ export function buildProducts(
       slug: row.slug,
       name: row.name,
       description: row.description,
-      category: row.category.slug as Category,
+      category: row.category.slug,
       available: row.status === "LIVE",
       packages: [
         {

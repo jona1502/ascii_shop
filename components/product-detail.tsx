@@ -3,19 +3,23 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { categories, type Product } from "@/lib/types";
+import type { PreviewMedia } from "@/lib/preview-files";
+import type { Product } from "@/lib/types";
 import { Preview } from "./preview";
 import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import { OwnedNotice } from "./owned-notice";
-import type { VariantEntry } from "@/lib/variants";
-import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
+import { MotionToggle } from "./motion-toggle";
+import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
+import { describeFile, packGroups } from "@/lib/pack-files";
+import { descriptionParagraphs } from "@/lib/description";
 
 // Shown instead of the internal pack id, which orders keep.
 const packFolder = "wallpaper-pack";
 
 export function ProductDetail({
   product: primary,
+  category,
   variants = [],
   initialVariant,
   sources,
@@ -23,11 +27,13 @@ export function ProductDetail({
   owned = [],
 }: {
   product: Product;
+  /** Name of its category, with a link while the shop offers it. */
+  category: { name: string; href?: string };
   /** Day/night style variants of the primary product; empty if it has none. */
   variants?: VariantEntry[];
   initialVariant?: string;
   /** Preview media per variant (keyed by scene slug). */
-  sources: Record<string, Partial<Record<PreviewFormat, string>>>;
+  sources: Record<string, Partial<Record<PreviewFormat, PreviewMedia>>>;
   /** Notice shown instead of the buy button while checkout is paused. */
   checkoutClosed?: string;
   /** Scenes (or variants) the signed-in customer has bought already. */
@@ -40,19 +46,20 @@ export function ProductDetail({
   const [format, setFormat] = useState<PreviewFormat>("desktop");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean }>();
+  // The notice stays while its link is focused.
+  const [reading, setReading] = useState(false);
   const router = useRouter();
   const selected = product.packages[0];
-  const note = videoNote(selected.files);
 
   useEffect(() => {
-    if (!notice) return;
+    if (!notice || reading) return;
     // The success notice has a link, which needs more time to reach.
     const timeout = window.setTimeout(
       () => setNotice(undefined),
       notice.success ? 8000 : 4000,
     );
     return () => window.clearTimeout(timeout);
-  }, [notice]);
+  }, [notice, reading]);
 
   function selectVariant(param: string) {
     setVariantId(param);
@@ -64,6 +71,7 @@ export function ProductDetail({
   }
 
   async function add() {
+    if (busy) return;
     setBusy(true);
     setNotice(undefined);
     try {
@@ -86,38 +94,50 @@ export function ProductDetail({
       <section aria-label="Preview">
         <div className="shop-product-media">
           <Preview
-            slug={product.slug}
-            src={sources[product.slug]?.[format]}
+            name={product.name}
+            media={sources[product.slug]?.[format]}
             format={format}
+            priority
           />
         </div>
-        <fieldset className="shop-formats">
-          <legend className="sr-only">Preview format</legend>
-          {(Object.keys(previewFormats) as PreviewFormat[]).map((key) => (
-            <label key={key}>
-              <input
-                className="sr-only"
-                type="radio"
-                name="preview-format"
-                checked={key === format}
-                onChange={() => setFormat(key)}
-              />
-              <span>{previewFormats[key]}</span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="shop-preview-controls">
+          <fieldset className="shop-formats">
+            <legend className="sr-only">Preview format</legend>
+            {(Object.keys(previewFormats) as PreviewFormat[]).map((key) => (
+              <label key={key}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="preview-format"
+                  checked={key === format}
+                  onChange={() => setFormat(key)}
+                />
+                <span>{previewFormats[key]}</span>
+              </label>
+            ))}
+          </fieldset>
+          <MotionToggle />
+        </div>
       </section>
       <section className="shop-product-info">
-        <Link
-          className="shop-muted shop-product-category"
-          href={`/category/${product.category}`}
-        >
-          {categories[product.category]}
-        </Link>
+        {category.href ? (
+          <Link
+            className="shop-muted shop-product-category"
+            href={category.href}
+          >
+            {category.name}
+          </Link>
+        ) : (
+          <span className="shop-muted shop-product-category">
+            {category.name}
+          </span>
+        )}
         <h1>{product.name}</h1>
         {variants.length > 1 && (
           <fieldset className="shop-formats shop-variants">
-            <legend className="sr-only">Time of day</legend>
+            <legend className="sr-only">
+              {variantGroupLabel(variants.map(({ label }) => label))}
+            </legend>
             {variants.map(({ param, label }) => (
               <label key={param}>
                 <input
@@ -132,15 +152,11 @@ export function ProductDetail({
             ))}
           </fieldset>
         )}
-        <p className="text-ink-mute">{product.description}</p>
-        <div className="shop-pack">
-          <span className="font-medium">{selected.name}</span>
-          <small>{packSummary(selected.files)}</small>
-          {note && <small>{note}</small>}
-          <small>
-            <Link href="/install">How to install</Link>
-          </small>
-        </div>
+        {descriptionParagraphs(product.description).map((paragraph, index) => (
+          <p key={index} className="whitespace-pre-line text-ink-mute">
+            {paragraph}
+          </p>
+        ))}
         {owned.includes(product.slug) && <OwnedNotice />}
         {product.available ? (
           <div className="shop-purchase">
@@ -156,7 +172,9 @@ export function ProductDetail({
             <button
               type="button"
               className="btn"
-              disabled={busy || Boolean(checkoutClosed)}
+              // Not disabled while busy: that would drop the keyboard focus.
+              aria-disabled={busy || undefined}
+              disabled={Boolean(checkoutClosed)}
               onClick={add}
             >
               {busy ? "Adding…" : "Add to cart"}
@@ -167,7 +185,12 @@ export function ProductDetail({
             Coming soon
           </button>
         )}
-        <div role="status" aria-live="polite">
+        <div
+          role="status"
+          aria-live="polite"
+          onFocus={() => setReading(true)}
+          onBlur={() => setReading(false)}
+        >
           {notice && (
             <p
               className={`toast ${notice.success ? "text-success" : "text-danger"}`}
@@ -185,8 +208,35 @@ export function ProductDetail({
             </p>
           )}
         </div>
-        <div className="shop-files">
-          <h2>Included files</h2>
+        <div className="shop-pack">
+          <h2>What you get</h2>
+          <ul>
+            {packGroups(selected.files).map(({ title, detail, sizes }) => (
+              <li key={title}>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                </div>
+                {sizes.length > 0 && (
+                  <ul
+                    className="shop-pack-sizes"
+                    aria-label={`${title}: sizes`}
+                  >
+                    {sizes.map((size) => (
+                      <li key={size}>{size}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Link href="/install">How to install</Link>
+        </div>
+        <details className="shop-files">
+          <summary>
+            Show {selected.files.length}{" "}
+            {selected.files.length === 1 ? "file" : "files"}
+          </summary>
           <div className="shop-file-tree">
             <p>{packFolder}/</p>
             <ul>
@@ -208,7 +258,7 @@ export function ProductDetail({
               ))}
             </ul>
           </div>
-        </div>
+        </details>
       </section>
     </div>
   );

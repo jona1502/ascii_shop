@@ -1,5 +1,5 @@
-import { categories } from "@/lib/types";
-import type { Product, Package, Category } from "@/lib/types";
+import type { Product, Package } from "@/lib/types";
+import categories from "../categories.json";
 import aurora from "./aurora.json";
 import campfire from "./campfire.json";
 import underwater from "./underwater.json";
@@ -26,8 +26,8 @@ const catalog = order.map((slug) => {
   if (!scene) throw new Error("Scene missing in order.json: " + slug);
   return scene;
 }).map((product): Product => {
-  const category = product.category;
-  if (!isCategory(category)) throw new Error("Unknown category: " + category);
+  if (!Object.hasOwn(categories, product.category))
+    throw new Error("Unknown category: " + product.category);
   if (product.packages.length !== 1)
     throw new Error("Exactly one package required: " + product.slug);
   const packages = product.packages.map((option): Package => {
@@ -38,7 +38,7 @@ const catalog = order.map((slug) => {
       throw new Error("Invalid price: " + product.slug);
     return { ...option, id };
   });
-  return { ...product, category, packages };
+  return { ...product, packages };
 });
 for (const product of catalog) {
   for (const { slug } of product.variants ?? [])
@@ -48,6 +48,3 @@ for (const product of catalog) {
     throw new Error("Unknown variant group: " + product.variantOf);
 }
 export default catalog;
-function isCategory(value: string): value is Category {
-  return Object.hasOwn(categories, value);
-}

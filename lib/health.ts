@@ -1,6 +1,12 @@
 import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import Stripe from "stripe";
 import pkg from "../package.json";
+import {
+  assessBackup,
+  backupConfig,
+  type BackupAssessment,
+} from "@/lib/backup-rules";
+import { readBackupStatus } from "@/lib/backup-status";
 import { prisma } from "@/lib/db";
 import { settingsFellBack } from "@/lib/settings";
 import {
@@ -9,17 +15,23 @@ import {
   stripeKeyMode,
   type CheckResult,
 } from "@/lib/health-rules";
+import { paymentMethodStatus } from "@/lib/payment-methods";
 import {
   paymentStatus,
   refusedEventQuery,
+  revenueWhere,
   shopStripe,
 } from "@/lib/stripe-mode";
+import { sellerStatus } from "@/lib/seller";
+import { legalTexts } from "@/content/legal";
+import { mailTextsStatus } from "@/lib/legal-rules";
 
 const TIMEOUT_MS = 3000;
 
 export type Health = {
   database: CheckResult;
   payments: ReturnType<typeof paymentStatus>;
+  methods: ReturnType<typeof paymentMethodStatus>;
   /** An event of the past week refused for the shop's mode, live ones first. */
   refused: { type: string; livemode: boolean; receivedAt: Date } | null;
   stripe: CheckResult;
@@ -32,7 +44,9 @@ export type Health = {
     error: boolean;
   };
   settingsFallback: boolean;
-  backup: string;
+  seller: ReturnType<typeof sellerStatus>;
+  legalMail: ReturnType<typeof mailTextsStatus>;
+  backup: BackupAssessment;
   app: { version: string; commit: string };
 };
 
@@ -112,6 +126,16 @@ async function loadWebhook(): Promise<Health["webhook"]> {
   return result.status === "ok" && found ? found : { ...empty, error: true };
 }
 
+async function loadBackup(): Promise<BackupAssessment> {
+  let found: BackupAssessment | undefined;
+  await runCheck(async () => {
+    const status = await readBackupStatus(prisma);
+    found = assessBackup(backupConfig(process.env), status, new Date());
+    return "ok";
+  }, TIMEOUT_MS);
+  return found ?? { level: "failed", detail: "Could not read the status" };
+}
+
 async function loadRefused(): Promise<Health["refused"]> {
   let found: Health["refused"] = null;
   // A failed read shows in the database and webhook rows already.
@@ -128,6 +152,25 @@ async function loadRefused(): Promise<Health["refused"]> {
   return found;
 }
 
+async function loadMethods(): Promise<Health["methods"]> {
+  // A failed read shows in the database row already.
+  let pending = { count: 0, oldest: null as Date | null };
+  await runCheck(async () => {
+    const found = await prisma.order.aggregate({
+      where: {
+        status: "PENDING",
+        paymentFailedAt: null,
+        ...revenueWhere(process.env),
+      },
+      _count: true,
+      _min: { createdAt: true },
+    });
+    pending = { count: found._count, oldest: found._min.createdAt };
+    return "ok";
+  }, TIMEOUT_MS);
+  return paymentMethodStatus(process.env, pending);
+}
+
 export async function loadHealth(): Promise<Health> {
   const env = process.env;
   const stripeMode = stripeKeyMode(env.STRIPE_SECRET_KEY);
@@ -135,7 +178,8 @@ export async function loadHealth(): Promise<Health> {
   const refusedLiveKey =
     stripeMode === "live" && shopStripe(env).mode === null;
   const controller = new AbortController();
-  const [database, stripe, r2, resend, webhook, refused] = await Promise.all([
+  const [database, stripe, r2, resend, webhook, backup, refused, methods] =
+    await Promise.all([
     runCheck(checkDatabase, TIMEOUT_MS),
     refusedLiveKey
       ? Promise.resolve<CheckResult>({
@@ -167,19 +211,24 @@ export async function loadHealth(): Promise<Health> {
       missingVars(env, ["RESEND_API_KEY", "EMAIL_FROM"]),
     ),
     loadWebhook(),
+    loadBackup(),
     loadRefused(),
+    loadMethods(),
   ]);
   controller.abort();
   return {
     database,
     payments: paymentStatus(env),
+    methods,
     refused,
     stripe,
     r2,
     resend,
     webhook,
     settingsFallback: settingsFellBack(),
-    backup: "Not configured (planned for phase 3)",
+    seller: sellerStatus(env),
+    legalMail: mailTextsStatus(env, legalTexts),
+    backup,
     app: {
       version: (pkg as { version?: string }).version ?? "unversioned",
       commit: (env.GIT_SHA ?? env.SOURCE_COMMIT ?? "").slice(0, 12) || "unknown",

@@ -1,7 +1,14 @@
 import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
-import { AuthEmail, OrderEmail } from "@/emails/templates";
+import {
+  AuthEmail,
+  OperatorEmail,
+  OrderEmail,
+  textOptions,
+  WithdrawalEmail,
+} from "@/emails/templates";
+import { legalTexts } from "@/content/legal";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -9,7 +16,11 @@ import {
   mailLogError,
   orderMailKind,
 } from "./email-log-rules";
+import { mailTexts } from "./legal-rules";
+import { notifyOperator } from "./notify";
+import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
+import { sellerDetails, sellerTaxNote } from "./seller";
 import { supportEmail } from "./support";
 
 async function send(
@@ -23,7 +34,7 @@ async function send(
     throw new Error("Resend is not configured.");
   const [html, text] = await Promise.all([
     render(template),
-    render(template, { plainText: true }),
+    render(template, { plainText: true, htmlToTextOptions: textOptions }),
   ]);
   const result = await new Resend(RESEND_API_KEY).emails.send(
     { from: EMAIL_FROM, to, subject, html, text },
@@ -75,9 +86,25 @@ async function logged(
       status: "failed",
       error: mailLogError(error),
     });
+    // Withdrawals have an alert of their own, see lib/withdrawal.ts.
+    if (entry.orderId && entry.kind !== "withdrawal")
+      notifyOperator("order-mail", { orderId: entry.orderId });
     throw error;
   }
   await writeMailLog({ ...entry, status: "sent", providerId });
+}
+
+/** Not written to the mail log, which holds the mails to customers. */
+export async function sendOperatorMail(to: string, mail: OperatorMail) {
+  await send(
+    to,
+    mail.subject,
+    createElement(OperatorEmail, {
+      title: mail.subject,
+      lines: mail.lines,
+      url: mail.url,
+    }),
+  );
 }
 
 const authTitles: Record<AuthMailKind, string> = {
@@ -102,7 +129,25 @@ export async function sendAuthMail(
 export async function sendOrderMail(orderId: string, renewed = false) {
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },
-    select: { email: true, userId: true },
+    select: {
+      id: true,
+      email: true,
+      userId: true,
+      createdAt: true,
+      consentAt: true,
+      consentText: true,
+      currency: true,
+      total: true,
+      refundedAmount: true,
+      discount: true,
+      codeDiscount: true,
+      discountCode: true,
+      discountPercent: true,
+      items: {
+        select: { scene: true, name: true, price: true },
+        orderBy: { id: "asc" },
+      },
+    },
   });
   const entry = {
     kind: orderMailKind(renewed),
@@ -123,14 +168,48 @@ export async function sendOrderMail(orderId: string, renewed = false) {
       order.email,
       subject,
       createElement(OrderEmail, {
-        orderId,
+        order,
         links,
         renewed,
         renewUrl,
         installUrl,
         supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+        seller: sellerDetails(process.env),
+        taxNote: sellerTaxNote(process.env),
+        // A later mail must not pass off newer texts as those of the purchase.
+        legal: renewed ? [] : mailTexts(process.env, legalTexts),
       }),
       renewed ? undefined : `order-confirmation/${orderId}`,
     );
   });
+}
+
+/**
+ * The confirmation of receipt of a withdrawal declaration, to the address the
+ * sender named. Holds only what the sender typed, never data of an order.
+ */
+export async function sendWithdrawalMail(
+  withdrawal: {
+    id: string;
+    createdAt: Date;
+    name: string;
+    email: string;
+    orderNumber: string;
+    items: string;
+  },
+  orderId?: string,
+) {
+  const entry = { kind: "withdrawal" as const, to: withdrawal.email, orderId };
+  await logged(entry, () =>
+    send(
+      withdrawal.email,
+      "We received your withdrawal declaration",
+      createElement(WithdrawalEmail, {
+        withdrawal,
+        supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+      }),
+      // A retry within a day does not mail twice.
+      `withdrawal/${withdrawal.id}`,
+    ),
+  );
 }

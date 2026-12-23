@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { discountText } from "@/lib/discount-rules";
 import { canDownload } from "@/lib/order-status";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ClearGuestCart } from "@/components/ClearGuestCart";
@@ -22,7 +23,19 @@ export default async function CheckoutSuccessPage({
   const order = validSessionId
     ? await prisma.order.findUnique({
         where: { stripeSessionId: sessionId },
-        select: { status: true, id: true, userId: true, mailedAt: true },
+        select: {
+          status: true,
+          paymentFailedAt: true,
+          id: true,
+          userId: true,
+          mailedAt: true,
+          total: true,
+          currency: true,
+          discount: true,
+          codeDiscount: true,
+          discountCode: true,
+          discountPercent: true,
+        },
       })
     : null;
   const session = order?.userId ? await getSession() : null;
@@ -33,10 +46,19 @@ export default async function CheckoutSuccessPage({
     validSessionId &&
     order !== null &&
     canDownload({ status: order.status, stripeSessionId: sessionId });
+  const unpaid = order?.status === "PENDING";
+  const failed = unpaid && Boolean(order.paymentFailedAt);
+  const pending = unpaid && !failed;
   const links =
     paid && ownsOrder
       ? await getActiveSignedLinks(order.id).catch(() => null)
       : [];
+  const discount = order && (paid || pending) ? discountText(order) : null;
+  const money = (cents: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: order?.currency.toUpperCase() ?? "EUR",
+    }).format(cents / 100);
   const date = new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -45,11 +67,19 @@ export default async function CheckoutSuccessPage({
 
   return (
     <main className="wrap py-12 lg:py-16">
-      {validSessionId && paid && <ClearGuestCart sessionId={sessionId} />}
+      {validSessionId && (paid || pending) && (
+        <ClearGuestCart sessionId={sessionId} />
+      )}
       {validSessionId && (
         <section className="mx-auto max-w-[640px] space-y-4">
           <h1>
-            {paid ? "Thank you for your order" : "Payment status"}
+            {paid
+              ? "Thank you for your order"
+              : pending
+                ? "Payment pending"
+                : failed
+                  ? "Payment failed"
+                  : "Payment status"}
           </h1>
           {paid ? (
             <p>
@@ -61,11 +91,23 @@ export default async function CheckoutSuccessPage({
             <p>This order has been refunded.</p>
           ) : order?.status === "DISPUTED" ? (
             <p>This payment is disputed. Downloads are paused.</p>
+          ) : failed ? (
+            <>
+              <p>
+                The payment did not go through, so this order has no downloads.
+                You can add the wallpapers to your cart again and choose another
+                way to pay.
+              </p>
+              <Link className="btn-secondary" href="/">
+                Browse wallpapers
+              </Link>
+            </>
           ) : (
             <>
               <p>
-                Your payment has not been confirmed yet. Reload this page in a
-                moment.
+                {pending
+                  ? "Your order is placed, but the payment is not confirmed yet. Bank debits, for example, can take several business days. We will email your download links once it is confirmed, so you do not need to pay again."
+                  : "Your payment has not been confirmed yet. Reload this page in a moment."}
               </p>
               <Link
                 className="btn-secondary"
@@ -74,6 +116,12 @@ export default async function CheckoutSuccessPage({
                 Refresh status
               </Link>
             </>
+          )}
+          {discount && (
+            <p className="break-words text-sm text-ink-mute">
+              Total {money(order!.total)}. {discount}, already included:{" "}
+              {money(order!.discount!)}.
+            </p>
           )}
           {ownsOrder && paid && (
             <>

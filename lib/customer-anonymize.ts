@@ -3,8 +3,10 @@ import {
   anonymizedEmail,
   anonymizedUserData,
   isAnonymizedEmail,
+  ownDeclarationAddresses,
 } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
+import { sameEmail } from "@/lib/email-match";
 
 type Audit = AdminContext["audit"];
 
@@ -18,6 +20,14 @@ type Audit = AdminContext["audit"];
  * - pending verification and reset tokens for the old address: deleted
  * - orders and mail log entries with the old address: address replaced,
  *   internal order notes and error texts of the rewritten mail log rows
+ *   cleared
+ * - download records of those orders: kept as proof of delivery, the IP
+ *   hashes cleared
+ * - withdrawal declarations that name those orders or the old address: kept
+ *   with their time and order number, address replaced, name and items
+ *   cleared
+ * - mail log entries of declarations sent from another address of the
+ *   customer (see `ownDeclarationAddresses`): address replaced, error text
  *   cleared
  *
  * The user is read again inside the transaction, so the confirmation and
@@ -35,7 +45,7 @@ export async function anonymizeCustomer(
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true },
+      select: { id: true, email: true, name: true },
     });
     if (!user) return "notfound" as const;
     if (isAnonymizedEmail(user.email, user.id)) return "already" as const;
@@ -43,7 +53,7 @@ export async function anonymizeCustomer(
 
     const oldEmail = user.email;
     const replacement = anonymizedEmail(user.id);
-    const byAddress = { equals: oldEmail, mode: "insensitive" as const };
+    const byAddress = sameEmail(oldEmail);
 
     const sessions = await tx.session.deleteMany({
       where: { userId: user.id },
@@ -59,7 +69,7 @@ export async function anonymizeCustomer(
     // address the customer has changed since, so they match by order only.
     const ownOrders = await tx.order.findMany({
       where: { OR: [{ userId: user.id }, { email: byAddress }] },
-      select: { id: true },
+      select: { id: true, email: true },
     });
     const orderIds = ownOrders.map((order) => order.id);
     const orders = await tx.order.updateMany({
@@ -67,15 +77,45 @@ export async function anonymizeCustomer(
       // Notes are free text and may name the person.
       data: { email: replacement, note: null },
     });
+    // Before the declarations are rewritten. Their mails to another address
+    // were logged without order and user, so only the address finds them.
+    const declarations = await tx.withdrawal.findMany({
+      where: { orderKey: { in: orderIds } },
+      select: { name: true, email: true },
+    });
+    const otherAddresses = ownDeclarationAddresses(declarations, {
+      name: user.name,
+      emails: [oldEmail, ...ownOrders.map((order) => order.email)],
+    });
     const mails = await tx.emailLog.updateMany({
       where: {
         OR: [
           { userId: user.id },
           { to: byAddress },
           { orderId: { in: orderIds } },
+          {
+            kind: "withdrawal",
+            orderId: null,
+            userId: null,
+            to: { in: otherAddresses },
+          },
         ],
       },
       data: { to: replacement, error: null },
+    });
+    const downloads = await tx.downloadEvent.updateMany({
+      where: { orderId: { in: orderIds }, ipHash: { not: null } },
+      data: { ipHash: null },
+    });
+    const withdrawals = await tx.withdrawal.updateMany({
+      where: {
+        OR: [
+          { orderKey: { in: orderIds } },
+          // "in", not "equals": that one reads "_" and "%" as wildcards.
+          { email: { in: [oldEmail], mode: "insensitive" } },
+        ],
+      },
+      data: { email: replacement, name: "", items: "" },
     });
     await tx.user.update({
       where: { id: user.id },
@@ -87,6 +127,8 @@ export async function anonymizeCustomer(
       accountsDeleted: accounts.count,
       ordersAnonymized: orders.count,
       mailLogsAnonymized: mails.count,
+      downloadIpsCleared: downloads.count,
+      withdrawalsAnonymized: withdrawals.count,
     };
     await audit(
       {

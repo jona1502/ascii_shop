@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AsciiCity } from "@/components/ascii-city";
+import { MotionToggle } from "@/components/motion-toggle";
 
 /**
  * Two-column layout for sign-in, sign-up and password pages:
@@ -32,7 +33,7 @@ export function AuthShell({
         className="relative order-first h-28 shrink-0 sm:h-36 overflow-hidden border-b border-line bg-surface lg:order-last lg:h-auto lg:w-[54%] lg:border-b-0 lg:border-l"
       >
         <AsciiCity className="absolute inset-0" />
-        <span className="absolute bottom-3 right-4 bg-surface px-1 font-mono text-xs text-ink-faint">
+        <span className="absolute bottom-3 right-4 bg-surface px-1 font-mono text-xs text-ink-mute">
           night_city.txt
         </span>
       </div>
@@ -47,12 +48,13 @@ export function AuthShell({
           </div>
           {children}
         </div>
+        <MotionToggle className="mx-auto mt-6" />
         <nav
           aria-label="Legal information"
-          className="mx-auto mt-8 flex w-full max-w-[400px] gap-4 text-xs text-ink-faint"
+          className="mx-auto mt-8 flex w-full max-w-[400px] gap-4 text-xs text-ink-mute"
         >
           {legalLinks.map(([slug, label]) => (
-            <Link key={slug} href={`/${slug}`} className="hover:text-ink">
+            <Link key={slug} href={`/${slug}`} className="inline-flex min-h-6 items-center hover:text-ink">
               {label}
             </Link>
           ))}

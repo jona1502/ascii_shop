@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ascii404 } from "@/components/ascii-404";
+import { getCategoryLinks } from "@/lib/categories";
 
 export const metadata: Metadata = { title: "Page not found" };
 
-const categories = [
-  ["nature", "Nature"],
-  ["cities", "Cities"],
-  ["football", "Football"],
-] as const;
-
-export default function NotFound() {
+export default async function NotFound() {
+  const categories = await getCategoryLinks();
   return (
     <main className="notfound wrap">
       <Ascii404 />
@@ -22,9 +18,9 @@ export default function NotFound() {
         <Link href="/" className="btn">
           Back to the shop
         </Link>
-        {categories.map(([slug, label]) => (
+        {categories.map(({ slug, name }) => (
           <Link key={slug} href={`/category/${slug}`} className="btn-secondary">
-            {label}
+            {name}
           </Link>
         ))}
       </div>

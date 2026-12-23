@@ -2,7 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { productStatuses, statusLabels, type SceneStatus } from "@/lib/catalog-admin";
+import {
+  productStatuses,
+  sceneLimits,
+  statusLabels,
+  type SceneStatus,
+} from "@/lib/catalog-admin";
+import { metaDescriptionLength } from "@/lib/description";
 import { adminApi } from "./admin-api";
 import type { SceneFormValues } from "./admin-scene-values";
 
@@ -83,10 +89,14 @@ export function SceneForm({
     setValues((current) => ({ ...current, [key]: value }));
     setSaved(false);
   };
+  const hinted = new Set(["slug", "description", "status", "sortOrder", "groupName"]);
   const props = (key: string) => ({
     id: key,
     "aria-invalid": fields[key] ? true : undefined,
-    "aria-describedby": `${key}-hint${fields[key] ? ` ${key}-error` : ""}`,
+    "aria-describedby":
+      [hinted.has(key) && `${key}-hint`, fields[key] && `${key}-error`]
+        .filter(Boolean)
+        .join(" ") || undefined,
   });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -166,13 +176,18 @@ export function SceneForm({
         />
       </Field>
 
-      <Field label="Description" id="description" error={fields.description}>
+      <Field
+        label="Description"
+        id="description"
+        error={fields.description}
+        hint={`A blank line starts a new paragraph. Up to ${sceneLimits.description} characters; search results show about the first ${metaDescriptionLength}.`}
+      >
         <textarea
           {...props("description")}
           className="field h-auto min-h-28 py-2"
           value={values.description}
           onChange={(event) => set("description", event.target.value)}
-          maxLength={2000}
+          maxLength={sceneLimits.description}
         />
       </Field>
 

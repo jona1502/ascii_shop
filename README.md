@@ -2,7 +2,11 @@
 
 Webshop für animierte ASCII-Art-Wallpaper aus dem Repo [ascii_art](https://github.com/jona1502/ascii_art).
 
-Dieses Dokument beschreibt Ziel, Aufbau und offene Entscheidungen. Es ist der Ausgangspunkt für die Umsetzung und wird mit dem Projekt aktualisiert.
+Dieses Dokument beschreibt, was der Shop tut und wie er aufgebaut ist.
+
+- Lokal starten: [Lokale Entwicklung](#lokale-entwicklung)
+- Betreiben, zurückrollen, wiederherstellen: [Betriebshandbuch](docs/betrieb.md)
+- Design: [DESIGN.md](DESIGN.md), Arbeitsweise: [ORCHESTRA.md](ORCHESTRA.md), Entscheidungen: [docs/decisions](docs/decisions/)
 
 ## Ziel
 
@@ -34,15 +38,13 @@ Hochformat (1080x1920) wird nicht verkauft. Die Hochformat-Videos entstehen nur 
 
 ### Kategorien
 
-Jede Szene gehört zu einer Kategorie. Die Kategorien erscheinen in der Navbar.
+Jede Szene gehört zu einer Kategorie. Die Kategorien liegen in der Datenbank und werden im Admin verwaltet (siehe „Kategorien im Admin“). Der erste Import legt diese an (`content/categories.json`):
 
 | Kategorie | Slug | Szenen |
 |---|---|---|
 | Natur | `nature` | `aurora`, `campfire`, `underwater` |
 | Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
 | Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
-
-Weitere Kategorien kommen mit neuen Szenen dazu.
 
 Mögliche Erweiterungen, später zu entscheiden:
 
@@ -54,11 +56,11 @@ Mögliche Erweiterungen, später zu entscheiden:
 
 `fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Coming soon“.
 
-## Empfohlener Stack
+## Stack
 
 | Teil | Wahl | Begründung |
 |---|---|---|
-| Frontend | Next.js (App Router) mit TypeScript | Statische Produktseiten, schnelle Vorschauen, einfaches Hosting |
+| Frontend | Next.js (App Router) mit TypeScript | Seiten rendern zur Laufzeit auf dem Server, API-Routen im selben Projekt |
 | Styling | Tailwind CSS mit den Tokens aus [DESIGN.md](DESIGN.md) | Schlichter weißer Shop, ASCII nur in der Hero |
 | Zahlung | Stripe Checkout mit Stripe Tax | Volle Kontrolle über Checkout und Daten, Stripe Tax berechnet die Umsatzsteuer je Kundenland |
 | ORM | Prisma | Schema, Migrationen und typsicherer Zugriff auf Postgres |
@@ -66,14 +68,14 @@ Mögliche Erweiterungen, später zu entscheiden:
 | E-Mail | Resend | Einfache API für die Bestellmails mit den Download-Links |
 | Datenbank | PostgreSQL (Docker-Container auf dem Server) | Bestellungen, Kunden-E-Mails und ausgestellte Download-Links |
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
-| Auslieferung | Signierte, zeitlich begrenzte Download-Links | Dateien sind nicht öffentlich abrufbar |
+| Auslieferung | Eigene Download-Route, Weiterleitung auf kurzlebige R2-Adressen | Dateien sind nicht öffentlich abrufbar, Zugriff lässt sich sofort beenden |
 | Hosting | Eigener Server bei Hetzner, Docker-Container | Volle Kontrolle, feste niedrige Kosten |
 | Build und Deploy | GitHub Actions, Image in GitHub Container Registry (ghcr.io) | Jeder Push auf `main` außer reinen Doku-Änderungen baut ein neues Image, der Server zieht es |
 | DNS und Proxy | Cloudflare | DNS, TLS und Schutz vor dem Server, passt zu R2 |
 
 Stripe ist kein Merchant of Record. Beim Verkauf digitaler Güter an Privatkunden in der EU gilt die Umsatzsteuer des Kundenlandes. Stripe Tax berechnet sie und weist sie aus, abführen muss sie der Shop-Betreiber selbst, in der Regel über das OSS-Verfahren beim Bundeszentralamt für Steuern. Bei Kleinunternehmerregelung und unter 10.000 € EU-Auslandsumsatz pro Jahr gelten Ausnahmen. Das vor dem Launch mit einem Steuerberater klären.
 
-Die Datenbank braucht regelmäßige Backups außerhalb des Servers, zum Beispiel ein täglicher `pg_dump` nach R2.
+Die Datenbank lässt sich täglich verschlüsselt nach R2 sichern, siehe [Backups](docs/betrieb.md#backups).
 
 ## Seiten und Navigation
 
@@ -82,7 +84,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 ### Navbar (auf allen Seiten)
 
 - Links: Logo, führt zur Startseite.
-- Mitte: Kategorien (Natur, Städte, Fußball, weitere).
+- Mitte: die sichtbaren Kategorien aus der Datenbank.
 - Rechts: Warenkorb-Symbol mit Anzahl der Positionen, daneben „Sign in“ und „Sign up“. Eingeloggt ersetzt ein Konto-Menü die beiden Links (Bestellungen, Kontoeinstellungen, Abmelden).
 - Mobil: Kategorien im Menü hinter einem Burger-Symbol, Warenkorb bleibt sichtbar.
 
@@ -90,16 +92,18 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 | Route | Inhalt |
 |---|---|
-| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
+| `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro sichtbarer Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung, Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung (Leerzeilen trennen Absätze), Preis, Button „Add to cart“, Paketinhalt nach Verwendung, ausklappbare Dateiliste |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
+| `/install` | Anleitung zum Einrichten der Wallpaper |
 | `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
+| `/withdraw` | Elektronische Widerrufsfunktion, nur wenn unter Admin, Settings eingeschaltet (ab Werk aus), sonst 404. [Entscheidung](docs/decisions/2026-12-22-widerrufsfunktion.md) |
 
 ### Warenkorb und Konto
 
@@ -113,8 +117,9 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 
 - `User`, `Session`, `Account`, `Verification`: von Better Auth vorgegeben
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
-- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, erstatteter Betrag, Stand eines Streitfalls), `OrderItem` (Szene, Paket, Preis)
-- `DownloadLink` (Bestellposition, Datei, Ablaufdatum)
+- `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, Zeitpunkt einer fehlgeschlagenen Zahlung, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
+- `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
+- `Withdrawal`: Widerrufserklärungen aus `/withdraw`, ohne Fremdschlüssel zur Bestellung
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
 Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:
@@ -136,6 +141,17 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 - Varianten: Die Hauptszene bekommt Gruppenname und Label, jede Variante wählt die Hauptszene und braucht ein Label. Es gibt nur eine Ebene.
 - Startseite: „Popular“ zeigt die Szenen mit Featured (nach Reihenfolge), „New“ die ersten Live-Szenen nach Reihenfolge, beide ohne Entwürfe und Archiviertes. Der Hero-Link zeigt auf die erste Featured-Live-Szene, sonst auf die erste Live-Szene, und fehlt ohne Live-Szene. Ohne gesetztes Featured ist „Popular“ ausgeblendet.
 - Jede Änderung schreibt einen Eintrag in `AuditLog` (in derselben Transaktion) und ruft `revalidateCatalog` auf.
+
+### Kategorien im Admin (`/admin/categories`)
+
+- Anlegen, umbenennen, sortieren, ausblenden, mit Beschreibung und Titelbild. Jede Änderung steht im `AuditLog` und gilt beim nächsten Seitenaufruf.
+- Der Slug (Kleinbuchstaben und Ziffern, verbunden mit `-` oder `_`) ist Teil der Adresse `/category/<slug>` und nach dem Anlegen fest. Pfade der Seite wie `cart`, `admin` oder `new` sind reserviert.
+- Im Shop (Navbar, Startseite, Kategorieseite, 404, Sitemap, Statistik) erscheint eine Kategorie nur, wenn sie nicht ausgeblendet ist und mindestens eine sichtbare Hauptszene hat. Sonst antwortet ihre Adresse mit 404, wie bei einer versteckten Szene. Eine neue Kategorie erscheint also erst mit ihrer ersten sichtbaren Szene.
+- Ausblenden betrifft nur die Kategorie. Ihre Szenen bleiben sichtbar und kaufbar, die Produktseite nennt die Kategorie ohne Link. Was verkauft wird, entscheidet allein der Status der Szene. Bestellungen ändern sich nie.
+- Titelbild ist die Vorschau einer gewählten Szene der Kategorie. Ohne Wahl, oder wenn die Szene nicht mehr sichtbar ist oder verschoben wurde, die erste Szene.
+- Löschen geht nur für Kategorien ohne Szenen (auch ohne Entwürfe und archivierte).
+- Ist die Datenbank nicht erreichbar, fehlen die Kategorie-Links in Navbar und 404-Seite, die Seiten selbst bleiben erreichbar.
+- Rollback: Das vorige Image läuft auf dem neuen Schema. Es kennt nur `nature`, `cities` und `football`, Szenen neuer Kategorien zeigt es nicht an.
 
 #### Datei-Upload
 
@@ -162,12 +178,37 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 ## Ablauf eines Kaufs
 
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
-2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
-3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten).
-4. Stripe meldet den erfolgreichen Kauf per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres.
-5. Der Shop erzeugt signierte Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
-6. Die Links laufen nach einer festen Zeit ab (Vorschlag: 7 Tage). Über die Bestellnummer oder im Konto lassen sich neue Links anfordern.
+2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen. Der Browser nennt nur die angezeigte Summe, damit nie mehr berechnet wird als gezeigt. Mengenrabatt und Rabattcodes sind möglich und ab Werk aus, siehe [Rabatte](docs/betrieb.md#rabatte).
+3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten). Der Wortlaut steht an einer Stelle (`lib/consent.ts`) und wird mit der Bestellung gespeichert. Eine Warenkorbseite, die noch einen älteren Wortlaut zeigt, muss vor dem Kauf neu geladen werden.
+4. Stripe meldet den abgeschlossenen Checkout per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres. Ist die Zahlung noch nicht bestätigt, etwa bei einer Lastschrift, bleibt die Bestellung ausstehend, und erst `checkout.session.async_payment_succeeded` löst Schritt 5 aus, siehe [Zahlungsarten](docs/betrieb.md#zahlungsarten).
+5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
+6. Die Links laufen nach 7 Tagen ab. Mit Bestellnummer und E-Mail-Adresse oder im Konto lassen sich neue Links anfordern.
 7. Erstattungen und Zahlungsstreitfälle meldet Stripe ebenfalls per Webhook, siehe „Erstattungen und Streitfälle“.
+
+## Bestellmail
+
+Die Mail belegt für sich, was gekauft wurde: Bestellnummer, Bestelldatum, je Szene Name, Preis und Dateien, Summe in der gespeicherten Währung sowie Zeitpunkt und Wortlaut der Zustimmung. Sie enthält nur, was an der Bestellung gespeichert ist, nie den heutigen Katalog. So bleibt der Inhalt beim erneuten Versuch mit demselben Idempotency-Key gleich, auch wenn inzwischen eine Szene geändert wurde. Erstattungen nennen nur die späteren Mails mit neuen Links.
+
+Fehlt ein Wert bei alten Bestellungen, fällt er weg: Ohne gespeicherten Namen steht die Kennung der Szene da, ohne gespeicherten Wortlaut ein allgemeiner Satz zur Zustimmung.
+
+Noch nicht enthalten: Angaben zum Verkäufer (#34), Steuerzeile (#35), AGB und Widerrufsbelehrung (mit Anwalt klären).
+
+## Downloads
+
+Alle Links in Mail, Konto, Erfolgsseite und Admin zeigen auf den Shop: `/download/<Link-ID>.<Signatur>`. Die Signatur ist ein HMAC über die ID mit einem aus `BETTER_AUTH_SECRET` abgeleiteten Schlüssel. Sie steht nicht in der Datenbank, ein Backup enthält also keine benutzbaren Links. Ein neues `BETTER_AUTH_SECRET` macht alle verschickten Links ungültig, Kunden fordern dann neue an.
+
+Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet dann mit 302 auf eine 10 Minuten gültige R2-Adresse weiter. Die Dateien laufen nie durch den Server.
+
+- Limit: 50 Downloads pro Link, also pro Datei. Großzügig, weil abgebrochene 4K-Downloads neu starten und sich Mail-Scanner mit normalen GET-Aufrufen nicht vom Kunden unterscheiden lassen. Neue Links beginnen bei null.
+- `HEAD`-Anfragen und Vorabrufe von Browsern und Vorschauen zählen nicht und werden nicht protokolliert.
+- Ein abgelehnter Link führt auf `/download/unavailable` mit einem Weg zu neuen Links. Die Seite nennt den Grund nicht, außer beim Ablauf.
+- Ist die Datenbank nicht erreichbar, antwortet die Route mit 503. Der Link wird dabei nicht verbraucht.
+- Setzt ein Browser einen Download nach mehr als 10 Minuten fort, kann R2 die alte Adresse ablehnen. Dann den Link erneut anklicken.
+- Eine schon ausgestellte R2-Adresse lässt sich nicht widerrufen. Nach einer Erstattung oder einem Widerruf bleibt sie höchstens 10 Minuten nutzbar.
+
+Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
+
+Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert. Sieben Tage nach dem Deploy können dieser Absatz, der Punkt „Übergang“ unter „Bestellungen im Admin“ und der zweite Absatz im Widerrufs-Dialog (`order-actions.tsx`) weg.
 
 ## Erstattungen und Streitfälle
 
@@ -175,6 +216,8 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 
 | Stand | Status | Downloads, neue Links, Bestellmail |
 |---|---|---|
+| Zahlung ausstehend | `PENDING` | nein |
+| Zahlung fehlgeschlagen | `PENDING` mit `paymentFailedAt` | nein |
 | bezahlt | `PAID` | ja |
 | teilweise erstattet | `PARTIALLY_REFUNDED` | ja |
 | voll erstattet | `REFUNDED` | nein |
@@ -190,6 +233,8 @@ Der Status einer Bestellung kommt allein aus dem Webhook, egal ob im Admin oder 
 Der Webhook-Endpunkt in Stripe (`/api/webhooks/stripe`) muss diese Ereignisse abonnieren:
 
 - `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
 - `charge.refunded`
 - `charge.dispute.created`
 - `charge.dispute.closed`
@@ -200,7 +245,7 @@ Ist eine Bestellung nach der Rückfrage oder dem Streitfall wieder ladbar und wu
 
 ### Bekannte Grenzen
 
-- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie. Verschickte Links bleiben bis zu 7 Tage gültig.
+- Erstattung vor der Bestellung: Erstattet man, bevor `checkout.session.completed` verarbeitet ist, wird die Bestellung zunächst als bezahlt angelegt und gemailt. Erst die Wiederholung des Erstattungs-Ereignisses durch Stripe sperrt sie und damit auch die verschickten Links.
 - Zwei Streitfälle zu einer Zahlung: Verfolgt wird nur einer. Das zuletzt empfangene Ereignis bestimmt, ob die Bestellung als strittig gilt.
 - Fehlgeschlagene Erstattung (`refund.failed`): Schlägt eine Erstattung erst nachträglich fehl, bleibt der Betrag im Shop erstattet. Die Bestellung muss man von Hand korrigieren, bis dahin lehnt der Admin weitere Erstattungen ab. Dann direkt in Stripe erstatten.
 - Ereignisse von vor dem Abonnement werden nicht nachgeladen. Zeigt Stripe mehr erstattet als der Shop, lehnt der Admin die Erstattung ab. Die fehlenden Ereignisse im Stripe-Dashboard erneut senden, solange Stripe das anbietet, sonst die Bestellung von Hand korrigieren.
@@ -237,34 +282,11 @@ Ein Endpunkt im Testmodus, der zusätzlich auf den Live-Shop zeigt, hat ein eige
 
 Der Modus einer Bestellung ergibt sich aus der gespeicherten Session-ID (`cs_test_` oder `cs_live_`). Im Admin tragen Testbestellungen das Etikett „Test“. Sobald ein Live-Key eingetragen ist, zählen sie nicht mehr in Übersicht, Exporten, Kundenumsatz und Besucherstatistik, auch dann nicht, wenn der Schalter aus ist. Im Testmodus zählen alle Bestellungen. Erstatten lässt sich eine Bestellung nur mit einem Key ihres Modus.
 
-Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Bereits verschickte Links lassen sich nicht zurückziehen und bleiben bis zu 7 Tage gültig. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
+Testbestellungen verlieren mit dem Umstellen auf den Live-Key ihre Downloads: keine Links im Konto und auf der Erfolgsseite, keine neuen Links, keine Bestellmail, auch nicht aus dem Admin. So behält niemand Dateien, die nur mit einer Testkarte bezahlt wurden. Auch bereits verschickte Links funktionieren dann nicht mehr. Die Regel folgt allein dem Key (`canDownload` und `downloadableWhere` in `lib/order-status.ts`). Im Testmodus ändert sich nichts.
 
-### Checkliste zum Scharfschalten
+### Scharfschalten und zurück
 
-Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Server muss eine Version mit dieser Funktion ausführen.
-
-1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung einschalten.
-2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
-3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
-4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen vier Ereignissen: `checkout.session.completed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
-5. Im Admin unter Einstellungen den Checkout ausschalten.
-6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
-7. Health-Seite prüfen: „Payments“ zeigt `Live mode · STRIPE_LIVE_MODE is on`, „Stripe“ ist OK, „Refused webhook“ fehlt.
-8. Checkout einschalten und mit einer echten Karte selbst kaufen. Prüfen: Erfolgsseite, Bestellmail, Download, Bestellung im Admin ohne „Test“, „Last webhook“ verarbeitet, Zustellung im Stripe-Dashboard erfolgreich.
-9. Den Testkauf im Admin erstatten und prüfen, dass der Status auf „Refunded“ wechselt. Die Gebühren von Stripe kommen dabei in der Regel nicht zurück.
-
-### Zurück
-
-Um den Verkauf anzuhalten, reicht der Schalter „Checkout“ in den Einstellungen. Key und Webhook bleiben, offene Zahlungen, Erstattungen und Streitfälle laufen weiter. Das ist der normale Weg.
-
-Zurück in den Testmodus nur, wenn es nötig ist:
-
-1. Checkout ausschalten und 24 Stunden warten, bis offene Zahlungsseiten abgelaufen sind.
-2. Test-Key, Secret des Test-Endpunkts und `STRIPE_LIVE_MODE=false` setzen, dann `docker compose up -d --wait web`.
-
-Danach nimmt der Shop keine Live-Ereignisse mehr an. Erstattungen echter Bestellungen gehen dann nur im Stripe-Dashboard, und die Ereignisse muss man nach dem erneuten Umstellen dort noch einmal senden. Übersicht und Exporte zählen Testbestellungen wieder mit, Steuerexporte also vorher ziehen.
-
-Kein Rollback des Images auf eine Version ohne Livebetrieb, solange der Live-Webhook aktiv ist: Ältere Versionen beantworten Live-Ereignisse mit 204, und Stripe sendet sie dann nicht erneut.
+Die Schritte dafür stehen im Betriebshandbuch unter [Stripe scharfschalten und zurück](docs/betrieb.md#stripe-scharfschalten-und-zurück).
 
 ## Verbindung zum ascii_art-Repo
 
@@ -276,33 +298,107 @@ Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 
 Eine spätere Zusammenführung beider Repos ist per `git subtree` möglich. Vorher müssen die Videos in `ascii_art` auf Git LFS oder Releases umgestellt werden, weil die Git-Historie sonst sehr groß wird.
 
-## Geplante Ordnerstruktur
+## Vorschauen und Ladezeit
+
+`scripts/sync-assets` erzeugt je Szene und Format, mit unverändertem Ausschnitt und Wasserzeichen:
+
+| Datei | Inhalt |
+|---|---|
+| `desktop.mp4`, `desktop.jpg` | wie bisher, H.264 und JPEG mit 960 px, eine Stunde Speicherzeit |
+| `desktop.<prüfsumme>.mp4` und `.jpg` | dieselben Dateien unter einem Namen, der sich mit dem Inhalt ändert |
+| `desktop-av1.<prüfsumme>.mp4` | AV1, nur wenn kleiner als das MP4 |
+| `desktop-card.<prüfsumme>.mp4`, `desktop-card-av1.<prüfsumme>.mp4` | 768 px für die Karten, jeweils nur wenn kleiner als die größere Fassung. Nur Format Desktop |
+| `desktop-480.<prüfsumme>.avif`, `desktop-960.<prüfsumme>.avif` | Poster für `srcset`, JPEG bleibt der Rückfall |
+| `manifest.json` (im Wurzelverzeichnis) | welche dieser Dateien es gibt |
+
+Dateien mit Prüfsumme bekommen `Cache-Control: public, max-age=31536000, immutable`. `quadrat` entsteht genauso, ohne Kartenfassung.
+
+Der Shop rät keine Dateinamen: Der Server liest `manifest.json` aus dem Vorschau-Bucket (`R2_PUBLIC_URL`), lokal aus `public/previews/`, und behält es fünf Minuten im Speicher. Was dort nicht steht, wird nicht angefragt. Ohne Manifest, also mit den bisherigen Dateien, nutzt der Shop `desktop.mp4` und `desktop.jpg`. Neue Dateien brauchen deshalb kein Deployment. Das Skript schreibt das Manifest erst nach den Dateien, die es nennt, und behält die Einträge anderer Szenen. Lässt es sich nicht lesen, bricht es ab, statt es zu überschreiben. Zwei Läufe gleichzeitig darf es nicht geben, der spätere würde Einträge des früheren verlieren.
+
+### Neue Vorschauen erzeugen und hochladen
+
+1. `ffmpeg` mit `libx264`, `libsvtav1`, `libaom-av1` und `drawtext` installiert haben, dazu den Checkout von `ascii_art` mit den fertigen Renderings.
+2. Die `R2_`-Werte in `.env.local` eintragen und `DATABASE_URL` auf die Datenbank mit den Szenen zeigen lassen (sonst `--from-json`).
+3. `scripts/sync-assets --dry-run <pfad/zu/ascii_art>` zeigt, was entsteht, und prüft, ob alle Dateien da sind.
+4. Zuerst eine Szene: `scripts/sync-assets <pfad/zu/ascii_art> aurora`. Der Aufruf lädt auch die Vollversionen dieser Szene erneut in den privaten Bucket.
+5. Nach fünf Minuten die Seite dieser Szene ansehen, vor allem die Schärfe der Zeichen.
+6. Danach alle: `scripts/sync-assets <pfad/zu/ascii_art>`. Das dauert einige Minuten.
+
+Zurück zum alten Stand: `manifest.json` im Vorschau-Bucket löschen. Alte Dateien mit Prüfsumme bleiben im Bucket liegen und können bei Bedarf von Hand entfernt werden.
+
+Ob der Shop-Stand mit diesem Verhalten ausgerollt ist, spielt für das Hochladen keine Rolle, ältere Stände nutzen weiter `desktop.mp4` und `desktop.jpg`.
+
+### Was der Browser lädt
+
+- Auf Touch-Geräten spielt höchstens ein Video, das am besten sichtbare, und erst nach 0,3 Sekunden.
+- Bei Datensparmodus oder einer Verbindung unterhalb von 4G gibt es nur Bilder. Safari und Firefox melden beides nicht, dort bleibt es bei Videos.
+- Videos werden erst geladen, wenn die Vorschau sichtbar ist. Bilder unterhalb des sichtbaren Bereichs werden verzögert geladen, das erste große Bild einer Kategorie- oder Produktseite mit Vorrang.
+
+## Ordnerstruktur
 
 ```
 ascii_shop/
-├── app/                 # Next.js-Seiten: Start, Kategorie, Produkt, Warenkorb, Konto, Login, Rechtliches
-│   └── api/             # Checkout, Stripe-Webhook, Better Auth, neue Download-Links
-├── components/          # UI-Bausteine, z. B. Navbar, Video-Vorschau, Produktkarte
-├── content/products/    # Seed-Quelle: eine Datei pro Szene, Reihenfolge in order.json
-├── emails/              # Mailvorlagen (React Email)
-├── lib/                 # Auth, Warenkorb, Zahlung, Webhook-Prüfung, signierte Links, DB-Client
-├── prisma/              # Schema und Migrationen
-├── scripts/             # Asset-Sync und Erzeugung der Vorschauen
-├── public/              # Logo, Favicon, statische Bilder
-├── DESIGN.md            # Design-System: Farben, Schrift, Komponenten, Hero
-└── README.md
+├── app/                  # Next.js-Seiten (Shop, Konto, Rechtliches), dazu:
+│   ├── admin/            #   Admin-Oberfläche
+│   ├── api/              #   Checkout, Stripe-Webhook, Better Auth, Admin-API, Health
+│   └── download/         #   Download-Route
+├── components/           # UI-Bausteine, z. B. Navbar, Vorschau, Produktkarte
+├── content/              # Seed-Quelle: Szenen in products/, Kategorien in categories.json
+├── emails/               # Mailvorlagen (React Email)
+├── lib/                  # Logik: Auth, Warenkorb, Zahlung, Downloads, Katalog, Berichte, Backups
+├── prisma/               # Schema und Migrationen
+├── scripts/              # Lokaler Start, Asset-Sync, Seed, Backup und Wiederherstellung
+├── tests/                # node --test
+├── public/               # Statische Dateien, lokale Vorschauen (nicht im Git)
+├── deploy/               # Compose-Datei des Servers
+├── .github/              # CI, Deploy, Rollback, Dependabot
+├── docs/                 # Betriebshandbuch, Entscheidungen, Plan
+├── instrumentation.ts    # Läuft beim Serverstart: Admin-Konto, Katalog-Import, Backup-Wächter
+├── docker-compose.yml    # Nur lokale Entwicklung
+└── Dockerfile
 ```
 
 ## Lokale Entwicklung
 
-Lokal läuft alles mit Docker. `docker-compose.yml` enthält die Dienste `db` (PostgreSQL) und `app`.
+Voraussetzungen: Git, Node.js 24 mit npm, Docker mit dem Compose-Plugin.
 
-- Alles lokal mit einem Befehl: `npm run dev`. Das Skript `scripts/dev.mjs` startet die Datenbank (`docker compose up -d --wait db`), wendet offene Migrationen an (`prisma migrate deploy`) und startet `next dev` auf Port 3000 (anderer Port: `PORT=3001 npm run dev`). Voraussetzung: Docker und eine `.env.local`. Strg+C beendet Next, die Datenbank läuft weiter.
+```
+git clone https://github.com/jona1502/ascii_shop.git
+cd ascii_shop
+npm ci
+cp .env.example .env.local
+```
+
+In `.env.local` drei Werte setzen, alles andere kann so bleiben:
+
+- `BETTER_AUTH_SECRET`: Ausgabe von `openssl rand -hex 32`
+- `ADMIN_EMAIL`: eine beliebige Adresse, zum Beispiel `admin@example.com`
+- `ADMIN_PASSWORD`: mindestens 12 Zeichen
+
+Dann:
+
+```
+npm run dev
+```
+
+Der Shop läuft auf http://localhost:3000, der Admin nach der Anmeldung unter `/admin`. Das Skript `scripts/dev.mjs` startet die Datenbank (`docker compose up -d --wait db`, Port 55432), wendet offene Migrationen an und startet `next dev`. Beim ersten Start wird der Katalog aus `content/products/` importiert. Strg+C beendet Next, die Datenbank läuft weiter (`docker compose stop db` hält sie an). Ihre Daten liegen in einem Docker-Volume und überstehen einen Neustart.
+
+Was ohne fremde Dienste nicht geht:
+
+| Fehlt | Folge |
+|---|---|
+| Vorschauen | Die Videos fehlen, denn sie liegen nicht im Git. Mit einem Checkout von `ascii_art` neben diesem Repo und `ffmpeg` erzeugt `scripts/sync-assets --local` sie nach `public/previews/` |
+| `STRIPE_SECRET_KEY` (Test-Key) | Der Checkout meldet „Checkout is temporarily unavailable.“ |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Keine Mails. Neue Kundenkonten bekommen keine Bestätigungsmail und lassen sich nur im Admin unter „Customers“ als bestätigt markieren. Das Admin-Konto ist schon bestätigt |
+| `R2_`-Werte | Keine Downloads und keine Uploads |
+
+Weitere Befehle:
+
+- Anderer Port: `PORT=3001 npm run dev`. Dann in `.env.local` auch `BETTER_AUTH_URL=http://localhost:3001` setzen, sonst weist der Shop Anmeldung und Änderungen ab.
 - Nur Next ohne Datenbank und Migrationen: `npm run dev:next`.
-- Alles in Docker wie in Produktion: `docker compose up --build`.
-- Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
-
-Die Datenbank-Daten liegen in einem Docker-Volume und überstehen einen Neustart.
+- Alles in Docker wie in Produktion: `docker compose up --build` (Port 3000).
+- Stripe-Webhooks lokal: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`, das ausgegebene Secret als `STRIPE_WEBHOOK_SECRET` eintragen.
+- Prüfungen: `npm run lint`, `npm run typecheck`, `npm test`.
 
 ## CI, Deploy und Updates
 
@@ -313,9 +409,26 @@ Pull Requests (`.github/workflows/ci.yml`):
 - Bei anderen Code-Änderungen läuft statt des Images nur `npm run build`. Reine Dokumentation braucht beides nicht.
 - Ein neuer Push bricht den noch laufenden Lauf desselben Pull Requests ab.
 
-Deploy (`.github/workflows/deploy.yml`): Ein Push auf `main` prüft, baut das Image und spielt es auf den Server. Ändert ein Push nur `*.md` im Wurzelverzeichnis oder Dateien unter `docs/`, läuft kein Deploy. Zu solchen Commits gibt es kein Image, für den Rollback also den SHA eines Commits wählen, dessen Deploy gelaufen ist.
+Deploy und Rollback stehen im Betriebshandbuch unter [Deploy](docs/betrieb.md#deploy) und [Rollback](docs/betrieb.md#rollback).
 
 Abhängigkeiten: Dependabot (`.github/dependabot.yml`) öffnet einmal im Monat Pull Requests für npm, GitHub Actions und das Node-Image, Minor und Patch gebündelt, Major einzeln. Sicherheitsupdates werden in den Repository-Einstellungen unter "Code security" eingeschaltet. Das Postgres-Image in den Compose-Dateien ist ausgenommen, weil ein neues Major die vorhandenen Daten nicht lesen kann. Actions sind auf Commit-Hashes festgelegt, die Version steht als Kommentar dahinter.
+
+## Browser-Tests
+
+Playwright (nur Chromium) prüft den Weg durch den Shop gegen den Produktions-Build und eine Wegwerf-Datenbank: Gastkauf mit signiertem Test-Webhook und Download-Links, Registrieren mit Bestätigungsmail und Zusammenführen der Warenkörbe, Wartungsmodus und Checkout-Stopp, Anlegen, Veröffentlichen und Archivieren einer Szene im Admin.
+
+```
+E2E_CHANNEL=chrome npm run e2e              # baut und testet
+E2E_CHANNEL=chrome npm run e2e -- --no-build  # testet den vorhandenen Build
+```
+
+`E2E_CHANNEL=chrome` nutzt das installierte Google Chrome. Ohne die Variable läuft das Chromium von Playwright, das einmalig mit `npx playwright install chromium` geladen wird. Der Befehl startet Postgres im Docker-Container `e2e-db-tmp` (Port 55460) und entfernt ihn danach wieder. Mit `E2E_DATABASE_URL` wird stattdessen diese Datenbank benutzt; sie muss leer und entbehrlich sein. Außerdem sind die Ports 3160 bis 3164 belegt. `npm test` startet keinen Browser.
+
+Es werden keine echten Dienste angesprochen. `e2e/stand-ins/server.mjs` ersetzt Stripe, Resend und R2. Der Shop-Code bleibt dafür unverändert: `e2e/stand-ins/redirect.mjs` wird nur in den Testserver vorgeladen (`node --import`), leitet `api.stripe.com`, `api.resend.com` und den Bucket-Host von R2 lokal um und verweigert jede andere Verbindung nach außen. Jede unerwartete Anfrage von Server oder Browser lässt den Lauf scheitern. Alle Schlüssel und Secrets in `e2e/env.ts` sind erfunden.
+
+Anpassungen nach Änderungen am Shop haben je einen Ort: sichtbare Texte in `e2e/support/labels.ts`, Anmeldung in `e2e/support/auth.ts`, Download-Adressen in `e2e/support/downloads.ts`, Umgebungsvariablen in `e2e/env.ts`.
+
+In der CI läuft der Job `e2e` nach `verify`, bei Pull Requests nur, wenn sich mehr als Dokumentation geändert hat, und vor jedem Deploy. Er nutzt das Chrome des Runners. Scheitert er, liegen Traces und Screenshots drei Tage als Artefakt `e2e-results` am Lauf (ansehen mit `npx playwright show-trace <datei.zip>`). Automatische Wiederholungen gibt es nicht: Ein wackliger Test soll auffallen.
 
 ## Shop-Einstellungen: Fail-open
 
@@ -329,6 +442,9 @@ Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `h
 - Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
+- Meta-Beschreibungen sind auf 160 Zeichen gekürzt, möglichst am Satzende (`lib/description.ts`).
+- Strukturierte Daten (JSON-LD, `lib/structured-data.ts`): `Product` mit `Offer` auf Produktseiten, bei Varianten `ProductGroup`, `BreadcrumbList` auf Produkt- und Kategorieseiten, `WebSite` und `OnlineStore` auf der Startseite. Szenen ohne Kaufmöglichkeit haben keine Produktdaten, bei Wartungsmodus oder Checkout-Stopp steht `OutOfStock`. Gründe: [Entscheidung](docs/decisions/2026-12-22-strukturierte-daten.md).
+- Die Produktbilder der strukturierten Daten sind `desktop.jpg` und `quadrat.jpg`. Eine Szene erst auf Live stellen, wenn `scripts/sync-assets` beide hochgeladen hat.
 - Öffentliche Seiten bauen Canonical, OpenGraph und Twitter-Karte mit `pageMetadata`. Produktseiten teilen das Poster `desktop.jpg` (960x540) der gewählten Variante, alle anderen Seiten `public/og-default.png` (1200x630).
 - Icons: `app/icon.svg`, `app/favicon.ico` und `app/apple-icon.png`.
 - Cloudflare kann eine eigene `robots.txt` ausliefern („Managed robots.txt“). Nach dem Deploy prüfen, dass die Datei des Shops ankommt.
@@ -337,19 +453,23 @@ Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `h
 
 Better Auth begrenzt Anmeldeversuche pro IP-Adresse und liest sie aus `cf-connecting-ip` (`lib/security-rules.ts`). Diesen Header setzt Cloudflare. Damit ihn niemand fälschen kann, darf der Server Port 80 und 443 nur von den [Cloudflare-Adressen](https://www.cloudflare.com/ips/) annehmen. Nginx muss den Header unverändert weitergeben (Standard). Fehlt er, etwa in der lokalen Entwicklung ohne Cloudflare, teilen sich alle Besucher ein Limit.
 
+## Betrieb
+
+Alles zum Betrieb steht im [Betriebshandbuch](docs/betrieb.md): Deploy, Rollback, Wechsel der Schlüssel, [Backups](docs/betrieb.md#backups), [Wiederherstellung](docs/betrieb.md#wiederherstellung), [Überwachung](docs/betrieb.md#überwachung), Störungen und Hilfe für Kunden ohne Dateien.
+
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
-- Datenschutzerklärung (Stripe, Hetzner, Cloudflare, Resend, Analytics)
+- Datenschutzerklärung (Stripe, Hetzner, Cloudflare, Resend, eigene Besucherstatistik)
 - AGB
 - Widerrufsbelehrung mit dem Hinweis auf das Erlöschen des Widerrufsrechts bei digitalen Inhalten
 - Preisangaben inklusive Umsatzsteuer
 
-Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formuliert sein.
+Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formuliert sein. Die Seiten enthalten noch Platzhalter ([#35](https://github.com/jona1502/ascii_shop/issues/35)).
 
 ## Umgebungsvariablen
 
-Werden in `.env.local` gesetzt und niemals committet:
+Lokal in `.env.local`, auf dem Server in `.env`, niemals committet. Erklärt in [`.env.example`](.env.example):
 
 ```
 BETTER_AUTH_SECRET=
@@ -357,40 +477,68 @@ BETTER_AUTH_URL=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_LIVE_MODE=
+STRIPE_PAYMENT_METHODS=
 DATABASE_URL=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
 R2_BUCKET_PRIVATE=
 R2_BUCKET_PUBLIC=
+R2_PUBLIC_URL=
 RESEND_API_KEY=
 EMAIL_FROM=
 SUPPORT_EMAIL=
+SELLER_NAME=
+SELLER_ADDRESS=
+SELLER_CONTACT=
+SELLER_TAX_NOTE=
+ORDER_MAIL_LEGAL_TEXTS=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
+OPERATOR_EMAIL=
+BACKUP_AGE_RECIPIENT=
+BACKUP_R2_BUCKET=
+BACKUP_R2_ACCESS_KEY_ID=
+BACKUP_R2_SECRET_ACCESS_KEY=
+POSTGRES_PASSWORD=
 ```
+
+`BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
 
+Die `SELLER_…`-Variablen und `ORDER_MAIL_LEGAL_TEXTS` sind ab Werk leer, siehe [Verkäufer und Rechtstexte](docs/betrieb.md#verkäufer-und-rechtstexte).
+
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
+
+## Admin
 
 ### Bestellungen im Admin
 
 `/admin/orders` listet alle Bestellungen, neueste zuerst, mit 25 pro Seite. Die Suche findet Teile der E-Mail-Adresse sowie die exakte Bestell-ID, Stripe-Session-ID oder Payment-Intent-ID. Filter gibt es nach Status, Land, Zeitraum (Kalendertage in Europe/Berlin, jedes Ende darf offen bleiben) und „Mail not sent“ (bezahlt oder teilweise erstattet, aber ohne versendete Bestellmail). Alle Filter stehen in der URL.
 
-Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, aktive Download-Links, das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“
+Die Detailseite zeigt Bestelldaten mit Link zur Zahlung im Stripe-Dashboard, Positionen, Downloads pro Datei (Anzahl, letzter Zeitpunkt, aktiver Link), das Mail-Log und die Admin-Aktionen an dieser Bestellung. Ohne R2-Einstellungen steht dort „Downloads are currently unavailable.“ Ein Klick auf einen Link im Admin zählt wie ein Download des Kunden.
 
 Aktionen, jede mit Eintrag im `AuditLog`:
 
 - Bestellmail senden: Wurde noch keine Mail versendet, geht die Bestellbestätigung raus, sonst eine Mail mit neuen Download-Links. Nur für bezahlte oder teilweise erstattete Bestellungen und nicht an anonymisierte Adressen.
 - Download-Links erneuern: erzeugt neue Links ohne Mail, nur für bezahlte oder teilweise erstattete Bestellungen.
+- Links widerrufen (nach Rückfrage): Alle noch gültigen Links der Bestellung funktionieren sofort nicht mehr, unabhängig vom Status. Danach lassen sich neue erzeugen, auch vom Kunden selbst, solange die Bestellung ladbar ist.
 - Erstatten (ganz oder teilweise): Der Server prüft den Betrag gegen den noch offenen Rest, liest dann bei Stripe die Zahlung und erstattet nur, wenn dort genau so viel erstattet ist wie im Shop. Ist Stripe nicht lesbar, wird nichts erstattet. Der Aufruf trägt einen Idempotency-Key, ein Doppelklick erstattet also nur einmal. Den Status ändert erst der Webhook. Während einer Rückfrage der Bank möglich (nur eine volle Erstattung erledigt sie), während eines Streitfalls nicht.
 - Interne Notiz (höchstens 2000 Zeichen). Sie gehört zum DSGVO-Export und wird beim Anonymisieren gelöscht. Das Audit-Log hält nur die alte und neue Länge fest, nie den Text.
 
 Grenzen:
 
 - Nach einer Erstattung geht die nächste erst, wenn der Webhook die erste eingetragen hat.
-- Bereits verschickte Links bleiben gültig, bis sie ablaufen (7 Tage). Widerrufen lassen sie sich noch nicht.
+- Übergang: Der Widerruf erfasst keine direkten R2-Adressen aus Mails von vor der Download-Route. Sie gelten noch bis zu 7 Tage, der Dialog weist darauf hin.
+
+### Audit-Log und Admin-Sitzungen
+
+`/admin/audit` zeigt alle Einträge aus dem `AuditLog`, neueste zuerst, mit 25 pro Seite. Filter gibt es nach Aktion, Art des Ziels, Ziel-ID (Konto-ID, Bestell-ID oder Slug der Szene) und Zeitraum (Kalendertage in Europe/Berlin). Alle Filter stehen in der URL, ungültige Werte werden ignoriert. Vorher und Nachher erscheinen Feld für Feld. Lange Werte sind eingeklappt, der Ausschnitt beginnt kurz vor dem ersten Unterschied, der ganze Text lässt sich aufklappen. Ein Wert, der nur auf einer Seite erfasst wurde, gilt nicht als Änderung. Unbekannte Aktionen und Formen werden ohne Codeänderung dargestellt. Das Ziel ist verlinkt, solange es noch existiert. Kunden-, Bestell- und Szenenseite verlinken auf ihre Einträge.
+
+`/admin/sessions` zeigt die laufenden Sitzungen des angemeldeten Admins mit Browser, IP-Adresse, Beginn, letzter Verlängerung (höchstens einmal am Tag, also nicht der letzte Klick) und Ablauf. Einzelne oder alle anderen Sitzungen lassen sich beenden, das wirkt ab der nächsten Anfrage und steht im Audit-Log. Die eigene Sitzung endet über „Sign out“. Die Sitzungs-Endpunkte von Better Auth (`list-sessions`, `revoke-session`, `revoke-sessions`, `revoke-other-sessions`) sind abgeschaltet: Der erste gibt Sitzungs-Tokens an den Browser, die anderen beenden Sitzungen ohne Audit-Eintrag.
+
+Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund eines Kunden bleibt auch nach dem Anonymisieren sichtbar, weil das Log nur angefügt wird.
 
 ### Kundenverwaltung
 
@@ -402,27 +550,25 @@ Grenzen:
 - Gesperrte Konten gelten überall als abgemeldet: `getSession` liefert `null`, solange eine Sperre läuft (ohne Ablaufdatum oder mit Ablauf in der Zukunft). Ein bereits anonymisiertes Konto kann nicht noch einmal gesperrt werden.
 - Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
-  - `DownloadEvent.ipHash` (gehashte IP-Adressen der Downloads)
+  - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
   - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
   - Daten bei Stripe (Kunden, Zahlungen, Belege)
   - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse
 - Bei den umgeschriebenen Mail-Log-Einträgen wird auch der Fehlertext (`EmailLog.error`) geleert.
 - Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten.
 
-## Meilensteine
+## Stand und Meilensteine
 
-1. Grundgerüst: Next.js-Projekt, Docker mit Postgres, Prisma-Schema, Navbar, Startseite, Kategorie- und Produktseiten aus `content/products/`.
-2. Konto: Registrieren, Anmelden, Passwort-Reset, Kontoeinstellungen mit Better Auth.
-3. Warenkorb und Zahlung: Warenkorb für Gäste und Konten, Stripe Checkout, Webhook, Bestellbestätigung.
-4. Auslieferung: signierte Download-Links, E-Mail-Versand, Downloads im Konto.
-5. Vorschauen: Asset-Sync-Skript, Videos mit Wasserzeichen, Upload nach R2.
-6. Rechtliches: Impressum, Datenschutz, AGB, Widerruf.
-7. Launch: eigene Domain, Testkäufe, erste Szenen live.
+Gebaut sind Shop, Konto, Warenkorb, Zahlung, Auslieferung, Vorschauen und Admin. Was fehlt, steht in den Issues, die Übersicht in [#72](https://github.com/jona1502/ascii_shop/issues/72):
+
+- [Launch](https://github.com/jona1502/ascii_shop/milestone/1): muss erledigt sein, bevor der Checkout geöffnet wird. Dazu gehören Rechtstexte ([#35](https://github.com/jona1502/ascii_shop/issues/35) bis [#38](https://github.com/jona1502/ascii_shop/issues/38)), Mail-Domain ([#41](https://github.com/jona1502/ascii_shop/issues/41)), die Einrichtung auf dem Server ([#42](https://github.com/jona1502/ascii_shop/issues/42) bis [#44](https://github.com/jona1502/ascii_shop/issues/44)) und der Testkauf ([#53](https://github.com/jona1502/ascii_shop/issues/53)).
+- [Nach dem Launch](https://github.com/jona1502/ascii_shop/milestone/2): Verbesserungen, die den Start nicht aufhalten.
 
 ## Offene Entscheidungen
 
-- Umsatzsteuer: OSS-Registrierung oder Kleinunternehmerregelung
-- Preis für ein späteres Bundle aller Szenen
-- Domain und Shop-Name
-- Ob und wie die Fußball-Szenen verkauft werden dürfen
-- Analytics: keine, Plausible oder ähnlich datenschutzfreundlich
+- Umsatzsteuer: Kleinunternehmerregelung, OSS oder Regelbesteuerung ([#34](https://github.com/jona1502/ascii_shop/issues/34))
+- Ob der Shop eine Widerrufsfunktion braucht ([#38](https://github.com/jona1502/ascii_shop/issues/38))
+- Ob und wie die Fußball-Szenen verkauft werden dürfen ([#45](https://github.com/jona1502/ascii_shop/issues/45))
+- Stufen des Mengenrabatts und ob es Rabattcodes gibt ([#68](https://github.com/jona1502/ascii_shop/issues/68)). Beides ist gebaut und aus.
+
+Entschieden: Domain `asciishop.com`, Besucherstatistik selbst und ohne Cookies ([Entscheidung](docs/decisions/2026-12-22-besucherstatistik-ohne-cookies.md)).

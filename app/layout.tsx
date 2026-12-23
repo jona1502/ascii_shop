@@ -6,9 +6,11 @@ import { Brand, Navbar } from "@/components/navbar";
 import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
+import { getCategoryLinks } from "@/lib/categories";
 import { socialLinks } from "@/lib/social-links";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
+import { withdrawalPath } from "@/lib/withdrawal-rules";
 import {
   defaultDescription,
   defaultShareImage,
@@ -45,26 +47,38 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const [session, count, settings] = await Promise.all([
+  const [session, count, settings, categories] = await Promise.all([
     getSession(),
     getCartCount(),
     getSettings(),
+    getCategoryLinks(),
   ]);
   const banner = bannerText(settings);
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body className="shop-body">
+        <a href="#content" className="skip-link">
+          Skip to content
+        </a>
         <Navbar
           signedIn={Boolean(session)}
           admin={isAdmin(session?.user)}
           count={count}
+          categories={categories}
         />
         {!isAdmin(session?.user) && <PageViewTracker />}
         {banner && <MaintenanceBanner text={banner} />}
-        <div className="shop-page">{children}</div>
+        <div id="content" className="shop-page" tabIndex={-1}>
+          {children}
+        </div>
         <footer className="shop-footer">
           <div className="wrap shop-footer-inner">
             <Brand />
+            {settings.withdrawalFunction && (
+              <Link href={withdrawalPath} className="btn-secondary withdraw-link">
+                Withdraw from contract
+              </Link>
+            )}
             <nav aria-label="Legal information">
               {Object.entries(legalPages).map(([slug, label]) => (
                 <Link key={slug} href={`/${slug}`}>

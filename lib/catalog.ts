@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { buildProducts } from "./catalog-map";
 import { visibleStatuses } from "./catalog-rules";
 import { prisma } from "./db";
-import { categories, type Category, type Product } from "./types";
+import type { Product } from "./types";
 import { getVariantGroup, listingProducts } from "./variants";
 
 const include = {
@@ -23,14 +23,11 @@ export const getCatalog = cache(async (): Promise<Product[]> => {
     include,
     orderBy: { sortOrder: "asc" },
   });
-  // The routes only know the categories in lib/types.ts.
-  return buildProducts(
-    rows.filter((row) => Object.hasOwn(categories, row.category.slug)),
-  );
+  return buildProducts(rows);
 });
 
 /** Products for listings: one entry per variant group. */
-export async function getProducts(category?: Category) {
+export async function getProducts(category?: string) {
   return listingProducts(await getCatalog()).filter(
     (product) => !category || product.category === category,
   );

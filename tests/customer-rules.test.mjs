@@ -140,6 +140,7 @@ const sample = () => ({
       paymentIntentId: "pi_1",
       note: "called about the download",
       consentAt: new Date("2026-03-02T10:00:00Z"),
+      consentText: "I agree to immediate delivery.",
       createdAt: new Date("2026-03-02T10:00:00Z"),
       items: [
         {
@@ -170,6 +171,7 @@ const sample = () => ({
       createdAt: new Date("2026-03-02T10:01:00Z"),
     },
   ],
+  downloads: [],
 });
 
 test("GDPR export contains the data but no secrets", async () => {
@@ -185,6 +187,7 @@ test("GDPR export contains the data but no secrets", async () => {
   assert.equal(out.sessions[0].impersonated, false);
   assert.equal(out.orders[0].items[0].downloadLinks[0].file, "aurora-1920x1080.mp4");
   assert.equal(out.orders[0].tax, 48);
+  assert.equal(out.orders[0].consentText, "I agree to immediate delivery.");
   assert.deepEqual(out.emails, [
     { kind: "order", status: "sent", createdAt: "2026-03-02T10:01:00.000Z" },
   ]);
@@ -199,6 +202,38 @@ test("GDPR export includes the internal order note", async () => {
   const { shapeCustomerExport } = await load();
   const out = shapeCustomerExport(sample(), new Date("2026-12-20T00:00:00Z"));
   assert.equal(out.orders[0].note, "called about the download");
+});
+
+test("GDPR export says what became of a declaration", async () => {
+  const { shapeCustomerExport } = await load();
+  const declaration = {
+    createdAt: new Date("2026-12-22T14:00:00Z"),
+    name: "Ann",
+    email: "ann@example.com",
+    orderNumber: "o1",
+    items: "",
+  };
+  const out = shapeCustomerExport(
+    {
+      ...sample(),
+      withdrawals: [
+        {
+          ...declaration,
+          confirmationSentAt: new Date("2026-12-22T14:00:02Z"),
+          handledAt: new Date("2026-12-23T09:00:00Z"),
+        },
+        { ...declaration, confirmationSentAt: null, handledAt: null },
+      ],
+    },
+    new Date("2026-12-24T00:00:00Z"),
+  );
+  assert.deepEqual(
+    out.withdrawals.map((w) => [w.confirmationSentAt, w.handledAt]),
+    [
+      ["2026-12-22T14:00:02.000Z", "2026-12-23T09:00:00.000Z"],
+      [null, null],
+    ],
+  );
 });
 
 test("GDPR export copes with empty collections", async () => {
@@ -297,4 +332,57 @@ test("customer totals count the same orders as the reports", async () => {
       isCounted({ status }),
       status,
     );
+});
+
+test("GDPR export includes the download records", async () => {
+  const { shapeCustomerExport } = await load();
+  const input = {
+    ...sample(),
+    downloads: [
+      {
+        id: "e1",
+        orderId: "o1",
+        downloadLinkId: "l1",
+        file: "aurora/aurora-1920x1080.mp4",
+        result: "redirected",
+        ipHash: "abc123",
+        createdAt: new Date("2026-03-02T11:00:00Z"),
+      },
+    ],
+  };
+  const out = shapeCustomerExport(input, new Date("2026-12-20T00:00:00Z"));
+  assert.deepEqual(out.downloads, [
+    {
+      orderId: "o1",
+      file: "aurora/aurora-1920x1080.mp4",
+      result: "redirected",
+      ipHash: "abc123",
+      createdAt: "2026-03-02T11:00:00.000Z",
+    },
+  ]);
+});
+
+test("only the customer's own declarations give their address away", async () => {
+  const { ownDeclarationAddresses } = await load();
+  const customer = {
+    name: "Ann  Example",
+    emails: ["ann@example.com", "Old@example.com"],
+  };
+  const declarations = [
+    { name: "ann example", email: "ann.work@example.org" },
+    { name: "A. E.", email: "old@example.com" },
+    { name: "Mallory", email: "mallory@example.net" },
+  ];
+  assert.deepEqual(ownDeclarationAddresses(declarations, customer), [
+    "ann.work@example.org",
+    "old@example.com",
+  ]);
+  // An account without a name matches nobody by name.
+  assert.deepEqual(
+    ownDeclarationAddresses([{ name: "", email: "x@example.net" }], {
+      name: "",
+      emails: [],
+    }),
+    [],
+  );
 });

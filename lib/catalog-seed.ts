@@ -11,7 +11,7 @@ type Options = {
 };
 
 /**
- * Creates missing categories, products and files by slug, so it can run
+ * Creates missing products, their categories and files by slug, so it can run
  * again. Everything runs in one transaction. Returns whether anything was
  * written. Scenes that already exist are left alone (status, price, files and
  * admin edits stay) unless `overwrite` is set; then every seeded field of the
@@ -36,11 +36,19 @@ export async function seedCatalog(
       const written: string[] = [];
 
       const categoryIds = new Map<string, string>();
-      for (const { slug, name, sortOrder } of catalog.categories) {
+      // Only categories of scenes that get written: a category the admin
+      // emptied and deleted must not come back.
+      const needed = new Set(
+        catalog.products
+          .filter((row) => overwrite || !productIds.has(row.slug))
+          .map((row) => row.category),
+      );
+      for (const { slug, ...data } of catalog.categories) {
+        if (!needed.has(slug)) continue;
         const category = await tx.category.upsert({
           where: { slug },
-          update: overwrite ? { name, sortOrder } : {},
-          create: { slug, name, sortOrder },
+          update: overwrite ? data : {},
+          create: { slug, ...data },
         });
         categoryIds.set(slug, category.id);
       }

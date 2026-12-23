@@ -9,6 +9,11 @@ test("defaults keep the shop open", async () => {
     maintenanceMode: false,
     maintenanceMessage: "",
     checkoutEnabled: true,
+    newOrderMail: false,
+    withdrawalFunction: false,
+    campaignPurchases: false,
+    quantityDiscounts: [],
+    promotionCodes: false,
   });
   assert.equal(checkoutOpen(defaultSettings), true);
 });
@@ -26,6 +31,11 @@ test("parseSettings reads rows and falls back per key", async () => {
     maintenanceMode: true,
     maintenanceMessage: "Back soon",
     checkoutEnabled: true,
+    newOrderMail: false,
+    withdrawalFunction: false,
+    campaignPurchases: false,
+    quantityDiscounts: [],
+    promotionCodes: false,
   });
 });
 
@@ -84,4 +94,46 @@ test("validateSettingsInput rejects bad types, long text, unknown keys and empty
     validateSettingsInput({ maintenanceMessage: "x".repeat(280) }).ok,
     true,
   );
+});
+
+test("the new order mail is a setting that starts off", async () => {
+  const { defaultSettings, parseSettings, validateSettingsInput } = await load();
+  assert.equal(defaultSettings.newOrderMail, false);
+  assert.equal(parseSettings([{ key: "newOrderMail", value: true }]).newOrderMail, true);
+  assert.deepEqual(validateSettingsInput({ newOrderMail: true }), {
+    ok: true,
+    value: { newOrderMail: true },
+  });
+});
+
+test("counting purchases per campaign is off until switched on", async () => {
+  const { defaultSettings, validateSettingsInput } = await load();
+  assert.equal(defaultSettings.campaignPurchases, false);
+  assert.deepEqual(validateSettingsInput({ campaignPurchases: true }), {
+    ok: true,
+    value: { campaignPurchases: true },
+  });
+});
+
+test("discounts are off by default and validated", async () => {
+  const { parseSettings, validateSettingsInput } = await load();
+  const steps = [{ quantity: 3, percent: 15 }];
+  assert.deepEqual(
+    parseSettings([{ key: "quantityDiscounts", value: steps }])
+      .quantityDiscounts,
+    steps,
+  );
+  assert.deepEqual(
+    parseSettings([{ key: "quantityDiscounts", value: [{ quantity: 0 }] }])
+      .quantityDiscounts,
+    [],
+  );
+  assert.deepEqual(
+    validateSettingsInput({
+      quantityDiscounts: [{ quantity: 3, percent: 15, extra: "x" }],
+    }),
+    { ok: true, value: { quantityDiscounts: steps } },
+  );
+  assert.equal(validateSettingsInput({ quantityDiscounts: "3" }).ok, false);
+  assert.equal(validateSettingsInput({ promotionCodes: "yes" }).ok, false);
 });

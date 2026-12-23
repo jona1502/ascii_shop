@@ -39,6 +39,8 @@ export function AuthForm({
   const request = mode === "request";
   const login = mode === "login";
   const register = mode === "register";
+  // Read out again when the focus returns to a field.
+  const described = failure ? "auth-error" : undefined;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -158,6 +160,7 @@ export function AuthForm({
             name="email"
             type="email"
             autoComplete="email"
+            aria-describedby={described}
             required
           />
         </label>
@@ -169,6 +172,7 @@ export function AuthForm({
             className="field"
             name="password"
             type="password"
+            aria-describedby={described}
             autoComplete={login ? "current-password" : "new-password"}
             minLength={login ? undefined : 8}
             maxLength={128}
@@ -177,8 +181,19 @@ export function AuthForm({
         </label>
       )}
       {failure && (
-        <p role="alert" className="text-sm text-danger">
+        <p id="auth-error" role="alert" className="text-sm text-danger">
           {failure}
+        </p>
+      )}
+      {register && (
+        <p className="text-sm text-ink-mute">
+          How we handle your data:{" "}
+          <Link
+            href="/privacy"
+            className="inline-block min-h-6 text-ink underline underline-offset-4"
+          >
+            Privacy Policy
+          </Link>
         </p>
       )}
       <button className="btn w-full" disabled={busy}>
@@ -192,7 +207,7 @@ export function AuthForm({
       </button>
       {canResend && (
         <button
-          className="block text-sm disabled:text-ink-faint hover:underline"
+          className="block min-h-11 text-sm disabled:text-ink-faint hover:underline"
           name="intent"
           value="resend"
           formNoValidate
@@ -203,7 +218,7 @@ export function AuthForm({
       )}
       <Toast message={message} />
       {login && (
-        <Link className="block text-sm" href="/forgot-password">
+        <Link className="block py-1 text-sm" href="/forgot-password">
           Forgot password?
         </Link>
       )}

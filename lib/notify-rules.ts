@@ -1,0 +1,163 @@
+// Pure rules for the mails to the operator. Only imports of other pure files, so
+// the tests can load this file directly.
+import { isSupportedMethod, type MethodAlert } from "./payment-methods.ts";
+
+export type AlertKind =
+  | "webhook"
+  | "order-mail"
+  | "backup"
+  | "payment-methods"
+  | "withdrawal"
+  | "withdrawal-mail";
+
+const HOUR = 60 * 60 * 1000;
+
+/** One mail per kind and window. A broken backup stays broken for hours. */
+export const alertWindowMs: Record<AlertKind, number> = {
+  webhook: HOUR,
+  "order-mail": HOUR,
+  backup: 24 * HOUR,
+  "payment-methods": 24 * HOUR,
+  // One per hour: per named order, and one for all without an order.
+  withdrawal: HOUR,
+  "withdrawal-mail": HOUR,
+};
+
+export function operatorAddress(env: Record<string, string | undefined>) {
+  return env.OPERATOR_EMAIL?.trim() || env.ADMIN_EMAIL?.trim() || null;
+}
+
+export function backupNeedsAlert(level: string) {
+  return level === "failed" || level === "stale" || level === "invalid";
+}
+
+/** Only ids and texts of our own: no customer data, no error messages. */
+export type AlertDetail = {
+  stripeEventId?: string;
+  orderId?: string;
+  backup?: string;
+  methods?: string;
+  problem?: MethodAlert["problem"];
+  reason?: string;
+  withdrawalId?: string;
+};
+
+/**
+ * The rate limit slot of an alert, one mail each per window. A typo in the
+ * setting must not hide a refused method. The number of slots is fixed.
+ */
+export function alertKey(
+  kind: AlertKind,
+  { problem, methods, orderId }: AlertDetail,
+) {
+  const key = `notify:${kind}`;
+  if (kind === "withdrawal" && orderId) return `${key}:${orderId}`;
+  if (kind !== "payment-methods" || !problem) return key;
+  return problem === "not-offered" && isSupportedMethod(methods)
+    ? `${key}:${problem}:${methods}`
+    : `${key}:${problem}`;
+}
+
+export type OperatorMail = { subject: string; lines: string[]; url?: string };
+
+const adminUrl = (shopUrl: string | undefined, path: string) =>
+  shopUrl ? new URL(path, shopUrl).toString() : undefined;
+
+function paymentMethodLines({ methods, problem, reason }: AlertDetail) {
+  if (problem === "unknown")
+    return [
+      `STRIPE_PAYMENT_METHODS has entries the shop does not know: ${methods}. They are ignored, cards keep working.`,
+      "Correct or remove them.",
+    ];
+  if (problem === "refused")
+    return [
+      `Stripe refused a checkout with: ${methods}. It went out with cards only.`,
+      ...(reason ? [reason] : []),
+      "Check these methods in the Stripe dashboard, or remove them from STRIPE_PAYMENT_METHODS.",
+    ];
+  return [
+    `A checkout went out without: ${methods}. Cards keep working.`,
+    "Activate the method in the Stripe dashboard, or remove it from STRIPE_PAYMENT_METHODS. The amount or currency can rule a method out, too.",
+  ];
+}
+
+export function alertMail(
+  kind: AlertKind,
+  {
+    stripeEventId,
+    orderId,
+    backup,
+    methods,
+    problem,
+    reason,
+    withdrawalId,
+  }: AlertDetail,
+  shopUrl: string | undefined,
+): OperatorMail {
+  const quiet = "Further failures of this kind are not mailed for an hour.";
+  if (kind === "webhook")
+    return {
+      subject: "[ascii_shop] Stripe webhook failed",
+      lines: [
+        `The Stripe event ${stripeEventId} could not be processed. Stripe retries it.`,
+        "See the event in the Stripe dashboard and the web container log.",
+        quiet,
+      ],
+      url: adminUrl(shopUrl, "/admin/settings/health"),
+    };
+  if (kind === "order-mail")
+    return {
+      subject: "[ascii_shop] Order mail failed",
+      lines: [
+        `A mail for order ${orderId} could not be sent.`,
+        'Check the order, or the order filter "Mail not sent" for others.',
+        quiet,
+      ],
+      url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+    };
+  if (kind === "withdrawal")
+    return {
+      subject: "[ascii_shop] Withdrawal declaration received",
+      lines: [
+        orderId
+          ? `A withdrawal declaration ${withdrawalId} names order ${orderId}.`
+          : `A withdrawal declaration ${withdrawalId} matches no order. Further ones of this kind are not mailed for an hour.`,
+        "Nothing is refunded automatically.",
+      ],
+      url: adminUrl(shopUrl, "/admin/withdrawals"),
+    };
+  if (kind === "withdrawal-mail")
+    return {
+      subject: "[ascii_shop] Withdrawal confirmation not sent",
+      lines: [
+        `The confirmation of receipt for declaration ${withdrawalId} was not sent.`,
+        "Send it from the list of withdrawals. Further cases are not mailed for an hour.",
+      ],
+      url: adminUrl(shopUrl, "/admin/withdrawals"),
+    };
+  if (kind === "payment-methods")
+    return {
+      subject: "[ascii_shop] A payment method is not offered",
+      lines: [
+        ...paymentMethodLines({ methods, problem, reason }),
+        "The same problem is not mailed again for a day.",
+      ],
+      url: adminUrl(shopUrl, "/admin/settings/health"),
+    };
+  return {
+    subject: "[ascii_shop] Database backup needs attention",
+    lines: [backup ?? "The backup did not succeed."],
+    url: adminUrl(shopUrl, "/admin/settings/health"),
+  };
+}
+
+export function newOrderMail(
+  orderId: string,
+  shopUrl: string | undefined,
+): OperatorMail {
+  return {
+    subject: "[ascii_shop] New order",
+    lines: [`Order ${orderId} has been paid.`],
+    url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+  };
+}

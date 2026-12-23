@@ -1,0 +1,59 @@
+// What the tests ask the stand-ins. Always filtered by the data of one test.
+import { expect } from "@playwright/test";
+import { controlURL, ports, r2 } from "../env.ts";
+
+export type CheckoutRequest = { id: string; params: Record<string, string> };
+export type Mail = { subject: string; html: string; text: string };
+
+async function get<T>(path: string): Promise<T> {
+  const response = await fetch(controlURL + path);
+  return (await response.json()) as T;
+}
+
+/** The Checkout Sessions requested for one scene. */
+export async function checkoutRequests(scene: string) {
+  const all = await get<CheckoutRequest[]>("/sessions");
+  return all.filter(({ params }) =>
+    params["metadata[item_0]"]?.startsWith(`["${scene}",`),
+  );
+}
+
+export function mailsTo(email: string) {
+  return get<Mail[]>(`/mails?to=${encodeURIComponent(email)}`);
+}
+
+/** Waits for the next mail; auth mails are sent after the response. */
+export async function waitForMail(email: string, subject: string) {
+  let found: Mail | undefined;
+  await expect
+    .poll(async () => {
+      found = (await mailsTo(email)).find((mail) => mail.subject === subject);
+      return Boolean(found);
+    })
+    .toBe(true);
+  return found!;
+}
+
+export function linksIn(mail: Mail) {
+  return Array.from(mail.html.matchAll(/href="([^"]+)"/g), ([, href]) =>
+    href.replaceAll("&amp;", "&"),
+  );
+}
+
+export async function storeObject(key: string, data: string, type: string) {
+  await fetch(`${controlURL}/objects?key=${encodeURIComponent(key)}`, {
+    method: "PUT",
+    headers: { "content-type": type },
+    body: data,
+  });
+}
+
+/** Reads a presigned storage address from the stand-in instead of R2. */
+export async function readStorage(url: URL) {
+  return fetch(`http://127.0.0.1:${ports.r2}${url.pathname}${url.search}`, {
+    headers: { "x-e2e-host": url.hostname },
+  });
+}
+
+export const storageHost = (url: URL) =>
+  url.hostname === `${r2.bucket}.${r2.account}.r2.cloudflarestorage.com`;

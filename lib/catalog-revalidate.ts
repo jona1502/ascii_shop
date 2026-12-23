@@ -13,3 +13,11 @@ export function revalidateCatalog(slug?: string) {
   if (slug) revalidatePath(`/product/${slug}`);
   else revalidatePath("/product/[slug]", "page");
 }
+
+/**
+ * Categories are part of the navbar, so every page changes with them. Like
+ * above, this only matters once pages get cached.
+ */
+export function revalidateCategories() {
+  revalidatePath("/", "layout");
+}

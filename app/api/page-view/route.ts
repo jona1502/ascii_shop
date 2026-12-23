@@ -1,6 +1,7 @@
 import { isAdmin } from "@/lib/admin";
 import { clientIp, parseJsonObject } from "@/lib/admin-request";
 import { getSession } from "@/lib/auth";
+import { campaignName } from "@/lib/campaign-rules";
 import { hasShopOrigin } from "@/lib/origin";
 import { recordPageView } from "@/lib/page-view";
 import {
@@ -32,7 +33,12 @@ export async function POST(request: Request) {
   try {
     const session = await getSession();
     if (!isAdmin(session?.user)) {
-      await recordPageView({ view, ip: clientIp(request.headers), userAgent });
+      await recordPageView({
+        view,
+        channel: campaignName(body.channel),
+        ip: clientIp(request.headers),
+        userAgent,
+      });
     }
   } catch (error) {
     // Only the error type: messages of database errors can quote the data.

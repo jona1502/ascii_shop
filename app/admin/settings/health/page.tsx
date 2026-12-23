@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { loadHealth } from "@/lib/health";
 import type { CheckResult } from "@/lib/health-rules";
+import { paymentMethodsLabel } from "@/lib/payment-methods";
 
 export const metadata: Metadata = { title: "Admin · Health" };
 export const dynamic = "force-dynamic";
@@ -49,6 +50,15 @@ function CheckRow({ label, result }: { label: string; result: CheckResult }) {
   );
 }
 
+const backupState = {
+  ok: "ok",
+  pending: "none",
+  off: "error",
+  invalid: "error",
+  failed: "error",
+  stale: "error",
+} as const;
+
 export default async function AdminHealthPage() {
   await requireAdmin();
   const health = await loadHealth();
@@ -59,13 +69,16 @@ export default async function AdminHealthPage() {
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>System health</h1>
         <p>
-          <Link href="/admin/settings">Back to settings</Link>
+          <Link href="/admin/settings" className="inline-block py-1">Back to settings</Link>
         </p>
       </div>
       <dl className="max-w-3xl divide-y divide-line border-y border-line">
         <CheckRow label="Database" result={health.database} />
         <Row label="Payments" status={payments.status}>
           {payments.detail}
+        </Row>
+        <Row label={paymentMethodsLabel} status={health.methods.status}>
+          {health.methods.detail}
         </Row>
         <CheckRow label="Stripe" result={health.stripe} />
         <CheckRow label="Storage (R2)" result={health.r2} />
@@ -77,6 +90,12 @@ export default async function AdminHealthPage() {
           {health.settingsFallback
             ? "Last load used the defaults (database read failed)"
             : "Last load read from the database"}
+        </Row>
+        <Row label="Seller details" status={health.seller.status}>
+          {health.seller.detail}
+        </Row>
+        <Row label="Legal texts in mail" status={health.legalMail.status}>
+          {health.legalMail.detail}
         </Row>
         <Row label="Last webhook" status={webhook.error ? "error" : "none"}>
           {webhook.error ? (
@@ -99,7 +118,9 @@ export default async function AdminHealthPage() {
               : "Check the payment mode above and that STRIPE_WEBHOOK_SECRET belongs to the endpoint of that mode."}
           </Row>
         )}
-        <Row label="Last backup">{health.backup}</Row>
+        <Row label="Last backup" status={backupState[health.backup.level]}>
+          {health.backup.detail}
+        </Row>
         <Row label="App">
           Version {health.app.version} · commit {health.app.commit}
         </Row>

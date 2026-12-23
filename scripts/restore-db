@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// Spielt ein verschlüsseltes Backup in eine neue, leere Datenbank ein.
+// Liest absichtlich nur RESTORE_DATABASE_URL, nie DATABASE_URL.
+const { execFileSync } = require("node:child_process");
+const { mkdtemp, rm } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { parseArgs } = require("node:util");
+const { connectionEnv } = require("../lib/backup-rules.ts");
+
+// Tabellen, Sichten, Sequenzen, Typen und Funktionen außerhalb der Systemschemas.
+const objectCount = `
+  SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema')
+       + (SELECT count(*) FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
+          WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema')
+       + (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema')`;
+
+const rowCounts = `
+  SELECT table_name, (xpath('/row/c/text()',
+    query_to_xml(format('SELECT count(*) AS c FROM %I.%I', table_schema, table_name), false, true, '')))[1]::text
+  FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`;
+
+async function main() {
+  const { values } = parseArgs({
+    options: { file: { type: "string" }, identity: { type: "string" }, help: { type: "boolean" } },
+  });
+  const url = process.env.RESTORE_DATABASE_URL;
+  if (values.help || !values.file || !values.identity || !url) {
+    console.log("Aufruf: RESTORE_DATABASE_URL=postgresql://... node scripts/restore-db --file <backup.dump.age> --identity <schlüsseldatei>");
+    console.log("Die Zieldatenbank muss existieren und leer sein. Benötigt age, psql und pg_restore 17.");
+    if (!values.help) process.exitCode = 1;
+    return;
+  }
+
+  const env = { ...process.env, ...connectionEnv(url) };
+  const query = (sql) =>
+    execFileSync("psql", ["--no-password", "--no-psqlrc", "--tuples-only", "--no-align", "--set=ON_ERROR_STOP=1", "--command", sql], {
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+    }).trim();
+
+  if (query(objectCount) !== "0") {
+    throw new Error("Die Zieldatenbank ist nicht leer. Es wird nichts eingespielt.");
+  }
+
+  const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-restore-"));
+  try {
+    const dump = join(tempDir, "shop.dump");
+    execFileSync("age", ["--decrypt", "--identity", values.identity, "--output", dump, values.file], {
+      stdio: "inherit",
+    });
+    execFileSync(
+      "pg_restore",
+      ["--no-password", "--no-owner", "--no-privileges", "--single-transaction", "--exit-on-error", `--dbname=${env.PGDATABASE}`, dump],
+      { env, stdio: "inherit" },
+    );
+  } finally {
+    await rm(tempDir, { recursive: true, force: true });
+  }
+  console.log("Wiederhergestellt. Zeilen je Tabelle:");
+  console.log(query(rowCounts));
+}
+
+main().catch((error) => {
+  // execFileSync hängt die Befehlszeile an; die Ausgabe des Programms steht schon darüber.
+  console.error(error.status === undefined ? error.message : "Wiederherstellung fehlgeschlagen.");
+  process.exitCode = 1;
+});

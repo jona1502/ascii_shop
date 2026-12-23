@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { TestLabel } from "@/components/admin-test-label";
+import { WithdrawalCard } from "@/components/admin-withdrawal";
+import { discountText } from "@/lib/discount-rules";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
+import { eventRetentionDays } from "@/lib/download-rules";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
 import {
   countryLabel,
@@ -13,9 +16,11 @@ import {
   paidBlocker,
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
-import { statusLabels } from "@/lib/order-status";
+import { statusLabel } from "@/lib/order-status";
+import { targetHistoryHref } from "@/lib/audit-rules";
 import { refundBlocker, remainingRefund } from "@/lib/refund-rules";
 import { isVoidTestOrder, otherModeBlocker } from "@/lib/stripe-mode";
+import { orderWithdrawals } from "@/lib/withdrawal-admin";
 import { OrderActions, OrderNote } from "./order-actions";
 
 export const metadata: Metadata = {
@@ -32,6 +37,7 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
 const mailKinds: Record<string, string> = {
   order: "Order confirmation",
   order_renewed: "New download links",
+  withdrawal: "Withdrawal confirmation",
 };
 
 const disputeLabels: Record<string, string> = {
@@ -65,7 +71,12 @@ function Section({
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={`Table: ${head.join(", ")}`}
+      className="overflow-x-auto"
+    >
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line text-ink-mute">
           <tr>
@@ -96,6 +107,7 @@ export default async function AdminOrderPage({
   if (!data) notFound();
   const { order, emails, history } = data;
   const downloads = await getOrderDownloads(order.id);
+  const withdrawals = await orderWithdrawals(order);
   const payment = stripePaymentUrl(
     order.stripeSessionId,
     order.paymentIntentId,
@@ -113,13 +125,37 @@ export default async function AdminOrderPage({
         "guest"
       ),
     ],
-    ["Status", statusLabels[order.status]],
+    ["Status", statusLabel(order)],
+    ...(order.paymentFailedAt
+      ? ([
+          ["Payment failed", dateTime.format(order.paymentFailedAt)],
+        ] satisfies [string, ReactNode][])
+      : []),
     ["Created", dateTime.format(order.createdAt)],
     ["Consent", dateTime.format(order.consentAt)],
+    [
+      "Consent text",
+      // The list breaks anywhere for long ids; a sentence should not.
+      <span key="consent" className="break-normal">
+        {order.consentText ?? "Not stored"}
+      </span>,
+    ],
     ["Mail sent", order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent"],
     ["Country", countryLabel(order.country)],
     ["Net", amount(order.subtotal)],
     ["Tax", amount(order.tax)],
+    ...(order.discount
+      ? ([
+          // The explanation goes to the value: a long label squeezes it.
+          [
+            "Discount",
+            <span key="discount" className="break-normal">
+              {priceText(order.discount)}
+              {discountText(order)!.replace(/^Discount/, "")}
+            </span>,
+          ],
+        ] satisfies [string, ReactNode][])
+      : []),
     ["Gross", priceText(order.total)],
     ["Refunded", priceText(order.refundedAmount)],
     ["Dispute", disputeLabels[order.disputeState ?? ""] ?? "None"],
@@ -174,12 +210,23 @@ export default async function AdminOrderPage({
         </dl>
       </Section>
 
+      {withdrawals.length > 0 && (
+        <Section id="withdrawals-title" title="Withdrawal declarations">
+          <ul className="max-w-2xl space-y-4">
+            {withdrawals.map((withdrawal) => (
+              <WithdrawalCard key={withdrawal.id} withdrawal={withdrawal} />
+            ))}
+          </ul>
+        </Section>
+      )}
+
       <OrderActions
         id={order.id}
         email={order.email}
         mailed={order.mailedAt !== null}
         mailBlocker={mailBlocker(order)}
         linkBlocker={paidBlocker(order)}
+        revocableLinks={downloads.revocable}
         refundedAmount={order.refundedAmount}
         refundable={remainingRefund(order)}
         refundBlocker={
@@ -192,13 +239,24 @@ export default async function AdminOrderPage({
       <OrderNote id={order.id} note={order.note} />
 
       <Section id="items-title" title="Items">
-        <Table head={["Name", "Package", "Price"]}>
+        <Table
+          head={
+            order.discount
+              ? ["Name", "Package", "List price", "Paid"]
+              : ["Name", "Package", "Price"]
+          }
+        >
           {order.items.map((item) => (
             <tr key={item.id} className={row}>
               <td className={cell}>
                 {item.name ?? `${item.scene}/${item.package}`}
               </td>
               <td className={`${cell} font-mono text-xs`}>{item.package}</td>
+              {order.discount ? (
+                <td className={`${cell} tabular-nums`}>
+                  {priceText(item.listPrice ?? item.price)}
+                </td>
+              ) : null}
               <td className={`${cell} tabular-nums`}>
                 {priceText(item.price)}
               </td>
@@ -207,33 +265,62 @@ export default async function AdminOrderPage({
         </Table>
       </Section>
 
-      <Section id="downloads-title" title="Active downloads">
-        {downloads === null ? (
-          <p className="text-ink-mute">Downloads are currently unavailable.</p>
-        ) : downloads.length === 0 ? (
+      <Section id="downloads-title" title="Downloads">
+        {isVoidTestOrder(order.stripeSessionId, process.env) && (
           <p className="text-ink-mute">
-            {isVoidTestOrder(order.stripeSessionId, process.env)
-              ? "Test orders have no downloads while the shop takes live payments."
-              : "No active download links."}
+            Test orders have no downloads while the shop takes live payments.
           </p>
+        )}
+        {downloads.unavailable && (
+          <p className="text-ink-mute">Downloads are currently unavailable.</p>
+        )}
+        {downloads.rows.length === 0 ? (
+          <p className="text-ink-mute">No download links yet.</p>
         ) : (
-          <Table head={["File", "Expires", "Link"]}>
-            {downloads.map((link) => (
-              <tr key={link.file} className={row}>
-                <td className={`${cell} min-w-48 font-mono text-xs break-all`}>
-                  {link.file}
-                </td>
-                <td className={`${cell} whitespace-nowrap`}>
-                  {dateTime.format(link.expiresAt)}
-                </td>
-                <td className={cell}>
-                  <a href={link.url} rel="noreferrer" className="underline">
-                    Download
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            <Table head={["File", "Downloads", "Link"]}>
+              {downloads.rows.map((file) => (
+                <tr key={file.file} className={row}>
+                  <td
+                    className={`${cell} min-w-32 font-mono text-xs break-all`}
+                  >
+                    {file.file}
+                  </td>
+                  <td className={`${cell} tabular-nums`}>
+                    {file.count}
+                    {file.lastAt && (
+                      <span className="block text-ink-mute">
+                        last {dateTime.format(file.lastAt)}
+                      </span>
+                    )}
+                  </td>
+                  <td className={cell}>
+                    {file.url && file.expiresAt ? (
+                      <>
+                        <a
+                          href={file.url}
+                          rel="noreferrer"
+                          className="underline"
+                        >
+                          Download
+                        </a>
+                        <span className="block text-ink-mute">
+                          until {dateTime.format(file.expiresAt)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-ink-mute">Not active</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+            <p className="max-w-2xl text-sm text-ink-mute">
+              Counted when the shop passes a file on, which mail scanners can
+              also trigger, and kept for {eventRetentionDays} days. Opening a
+              link here counts too.
+            </p>
+          </>
         )}
       </Section>
 
@@ -268,6 +355,14 @@ export default async function AdminOrderPage({
       </Section>
 
       <Section id="history-title" title="History">
+        <p className="text-sm">
+          <Link
+            href={targetHistoryHref("order", order.id)}
+            className="inline-block py-1 underline"
+          >
+            Details in the audit log
+          </Link>
+        </p>
         {history.length === 0 ? (
           <p className="text-ink-mute">No admin actions yet.</p>
         ) : (

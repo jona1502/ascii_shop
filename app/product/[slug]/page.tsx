@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { JsonLd } from "@/components/json-ld";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetail } from "@/components/product-detail";
+import { loadPreviews } from "@/components/preview-media";
 import { getPreviewSources } from "@/components/preview-source";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { getCatalog, getProduct, getVariants } from "@/lib/catalog";
+import { metaDescriptionLength, summaryText } from "@/lib/description";
 import { getOwnedScenes } from "@/lib/ownership";
 import { relatedScenes } from "@/lib/related";
-import { pageMetadata, posterImage } from "@/lib/seo";
-import { categories } from "@/lib/types";
+import { pageMetadata, posterImage, siteUrl } from "@/lib/seo";
+import { getCategories } from "@/lib/categories";
+import { breadcrumbData, productData } from "@/lib/structured-data";
 import { pickVariant, variantParam } from "@/lib/variants";
 
 type Props = {
@@ -46,7 +50,9 @@ export async function generateMetadata(props: Props) {
     // Every variant of a scene counts as the one page of the primary scene.
     path: `/product/${product.slug}`,
     title: shown.name,
-    description: shown.description,
+    // An empty text keeps the default description of the shop.
+    description:
+      summaryText(shown.description, metaDescriptionLength) || undefined,
     image: posterImage(shown.name, getPreviewSources(shown.slug).desktop),
   });
 }
@@ -57,25 +63,60 @@ export default async function ProductPage(props: Props) {
   const scenes = variants.length
     ? variants.map((entry) => entry.product)
     : [product];
-  const [owned, catalog] = await Promise.all([
+  const [owned, catalog, categories, previews] = await Promise.all([
     getOwnedScenes(scenes.map(({ slug }) => slug)),
     getCatalog(),
+    getCategories(),
+    loadPreviews(),
   ]);
+  // Every scene has a category. A hidden one is named but not linked.
+  const category = categories.find(({ slug }) => slug === product.category)!;
+  const categoryLink = {
+    name: category.name,
+    href: category.listed ? `/category/${category.slug}` : undefined,
+  };
   const related = relatedScenes(catalog, product.slug);
+  const title = product.groupName ?? product.name;
+  const origin = siteUrl(process.env.BETTER_AUTH_URL);
   return (
     <main className="wrap shop-subpage">
+      <JsonLd
+        data={productData({
+          origin,
+          primary: product,
+          variants,
+          checkoutOpen: checkoutOpen(settings),
+          images: (slug) => {
+            const { desktop, quadrat } = getPreviewSources(slug);
+            return [desktop, quadrat].flatMap((video) => {
+              const poster = posterImage(slug, video);
+              return poster ? [poster.url] : [];
+            });
+          },
+        })}
+      />
+      <JsonLd
+        data={breadcrumbData(origin, [
+          { name: "Home", path: "/" },
+          { name: categoryLink.name, path: categoryLink.href },
+          { name: title, path: `/product/${product.slug}` },
+        ])}
+      />
       <nav className="shop-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/category/${product.category}`}>
-          {categories[product.category]}
-        </Link>
+        {categoryLink.href ? (
+          <Link href={categoryLink.href}>{categoryLink.name}</Link>
+        ) : (
+          <span>{categoryLink.name}</span>
+        )}
         <span aria-hidden="true">/</span>
-        <span>{product.groupName ?? product.name}</span>
+        <span>{title}</span>
       </nav>
       <ProductDetail
         key={product.slug}
         product={product}
+        category={categoryLink}
         variants={variants}
         initialVariant={selected?.param}
         checkoutClosed={
@@ -83,15 +124,24 @@ export default async function ProductPage(props: Props) {
         }
         owned={[...owned]}
         sources={Object.fromEntries(
-          scenes.map(({ slug }) => [slug, getPreviewSources(slug)]),
+          scenes.map(({ slug }) => [
+            slug,
+            {
+              desktop: previews(slug, "desktop"),
+              quadrat: previews(slug, "quadrat"),
+            },
+          ]),
         )}
       />
       {related.length > 0 && (
-        <section className="shop-section shop-related" aria-labelledby="related">
+        <section
+          className="shop-section shop-related"
+          aria-labelledby="related"
+        >
           <h2 id="related">More scenes</h2>
-          <div className="shop-card-grid">
+          <div className="shop-card-grid shop-card-grid-related">
             {related.map((scene) => (
-              <ProductCard key={scene.slug} product={scene} />
+              <ProductCard key={scene.slug} product={scene} large />
             ))}
           </div>
         </section>

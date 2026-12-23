@@ -1,8 +1,11 @@
 // Server only: writes the cookieless page view statistics. IP address and user
 // agent go into the daily hash and are neither stored nor logged.
 import { randomBytes } from "node:crypto";
+import type { Campaign } from "./campaign-rules";
 import { getProduct } from "./catalog";
+import { getListedCategories } from "./categories";
 import { prisma } from "./db";
+import { eventCutoff } from "./download-rules";
 import {
   berlinDay,
   hourOf,
@@ -13,7 +16,6 @@ import {
   visitorHash,
   type TrackedPath,
 } from "./page-view-rules";
-import { categories } from "./types";
 
 const LIMIT_PREFIX = "page-view:";
 const LIMIT_LIFETIME_MS = 48 * 60 * 60 * 1000;
@@ -43,7 +45,7 @@ async function withinDailyCap(
  * The salt of the day, created on the first view of the day. Concurrent first
  * requests all end up with the same salt: conflicting inserts are ignored and
  * every request reads back the row that won. Whoever created it also removes
- * older salts and expired views.
+ * older salts, expired views and expired download records.
  */
 async function saltOfDay(day: string, now: Date) {
   const existing = await prisma.analyticsSalt.findUnique({ where: { day } });
@@ -58,6 +60,13 @@ async function saltOfDay(day: string, now: Date) {
       prisma.pageView.deleteMany({
         where: { createdAt: { lt: retentionCutoff(now) } },
       }),
+      prisma.campaignPurchase.deleteMany({
+        where: { day: { lt: berlinDay(retentionCutoff(now)) } },
+      }),
+      // This is the shop's one daily job, so it runs without any download.
+      prisma.downloadEvent.deleteMany({
+        where: { createdAt: { lt: eventCutoff(now) } },
+      }),
       prisma.rateLimit.deleteMany({
         where: { key: { startsWith: LIMIT_PREFIX }, expiresAt: { lte: now } },
       }),
@@ -68,22 +77,28 @@ async function saltOfDay(day: string, now: Date) {
 }
 
 /**
- * Records one view of a public page. Unknown categories and products the shop
- * does not show are ignored, as is everything above the daily cap of a network.
+ * Records one view of a public page. Categories and products the shop does
+ * not show are ignored, as is everything above the daily cap of a network.
  */
 export async function recordPageView({
   view,
+  channel = null,
   ip,
   userAgent,
   now = new Date(),
 }: {
   view: TrackedPath;
+  /** A name from the fixed campaign list, or null. */
+  channel?: Campaign | null;
   ip: string | null;
   userAgent: string;
   now?: Date;
 }) {
   let { path, productSlug } = view;
-  if (view.categorySlug && !Object.hasOwn(categories, view.categorySlug)) return;
+  if (view.categorySlug) {
+    const categories = await getListedCategories();
+    if (!categories.some(({ slug }) => slug === view.categorySlug)) return;
+  }
   if (productSlug) {
     const product = await getProduct(productSlug);
     if (!product) return;
@@ -93,6 +108,6 @@ export async function recordPageView({
   if (!(await withinDailyCap(salt, ip, userAgent, now))) return;
   const hash = visitorHash(salt, ip, userAgent);
   await prisma.pageView.create({
-    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash },
+    data: { createdAt: hourOf(now), path, productSlug, visitorHash: hash, channel },
   });
 }
