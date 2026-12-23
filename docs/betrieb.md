@@ -459,7 +459,25 @@ In dieser Reihenfolge:
 7. **Links funktionieren nicht:** Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
 8. **„Download not available right now“:** Datenbank oder Konfiguration, siehe Log (`[download] failed`).
 9. **R2 zeigt einen XML-Fehler wie `NoSuchKey`:** Die Datei fehlt im privaten Bucket. Im Admin unter Catalog bei der Szene steht „Missing in storage“. Datei hochladen.
-10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse lässt sich im Admin nicht ändern. Auf der Bestellseite stehen die aktiven Links. Ob und nach welcher Prüfung man sie an eine andere Adresse weitergibt, ist noch nicht entschieden.
+10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse auf der Bestellseite korrigieren, siehe [unten](#falsche-e-mail-adresse-korrigieren). Die aktiven Links nicht von Hand weitergeben.
+
+### Falsche E-Mail-Adresse korrigieren
+
+Damit gehen bezahlte Dateien an eine neue Adresse. Deshalb zuerst prüfen, ob wirklich der Käufer fragt:
+
+1. Bestellnummer erfragen, falls die Person sie hat, sonst Datum der Zahlung, Betrag und die letzten vier Ziffern der Karte.
+2. Die Angaben mit der Zahlung im Stripe-Dashboard vergleichen („Open in Stripe“ auf der Bestellseite). Bei einer Zahlung ohne Karte die dort sichtbaren Angaben zur Zahlungsart nehmen.
+3. **Nie** nach der vollständigen Kartennummer, dem Ablaufdatum oder der Prüfziffer fragen. Passt etwas nicht, die Adresse nicht ändern.
+4. Auf der Bestellseite unter „Downloads“ nachsehen, ob schon jemand geladen hat.
+5. „Change email…“, neue Adresse eintragen, die Prüfung bestätigen.
+
+Der Shop widerruft alle bisherigen Download-Links und schickt die vollständige Bestellbestätigung mit neuen Links an die neue Adresse. Gehört die Adresse zu einem bestätigten Konto, wandert die Bestellung in dieses Konto. Scheitert der Versand, bleibt die neue Adresse stehen, und „Send order email“ holt ihn nach.
+
+Grenzen:
+
+- Nicht möglich bei Bestellungen, die schon zu einem Konto gehören (auch wenn die falsche Adresse zufällig das bestätigte Konto einer anderen Person ist), bei anonymisierten Bestellungen und bei Bestellungen ohne Downloads.
+- Bereits geladene Dateien lassen sich nicht zurückholen.
+- Die alte Adresse bleibt im Mail-Log der Bestellung. Im Audit-Log stehen keine Adressen.
 
 ## Stripe scharfschalten und zurück
 
@@ -585,5 +603,4 @@ Das weiß nur der Betreiber oder ist noch nicht entschieden:
 - Ob das Image auf ghcr.io ohne Anmeldung ladbar ist und wie lange alte Images aufbewahrt werden ([#59](https://github.com/jona1502/ascii_shop/issues/59)).
 - Backups auf dem Server einrichten und einmal mit einer echten Datei aus R2 wiederherstellen ([#42](https://github.com/jona1502/ascii_shop/issues/42)).
 - Uptime-Dienst einrichten ([#43](https://github.com/jona1502/ascii_shop/issues/43)).
-- Vorgehen bei falsch eingegebener E-Mail-Adresse.
 - Fristen für Konten, Mail-Log, Stripe-Ereignisse und Audit-Log ([#58](https://github.com/jona1502/ascii_shop/issues/58), [Löschkonzept](loeschkonzept.md)).
