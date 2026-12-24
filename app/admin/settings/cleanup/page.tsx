@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
+import { AdminPanel } from "@/components/admin-panel";
 import { requireAdmin } from "@/lib/admin";
 import { previewCleanup } from "@/lib/cleanup";
 import { cleanupConfig, cleanupSettings, previewEnv } from "@/lib/cleanup-rules";
@@ -8,7 +10,9 @@ import { prisma } from "@/lib/db";
 export const metadata: Metadata = { title: "Admin · Data cleanup" };
 export const dynamic = "force-dynamic";
 
-const cell = "py-3 pr-4 last:pr-0";
+const cell = "py-2 pr-4 last:pr-0";
+/** On a phone the table name moves below the data label. */
+const wideOnly = "@max-lg:hidden";
 
 /** What the daily cleanup would delete now. This page only reads. */
 export default async function AdminCleanupPage({
@@ -25,7 +29,7 @@ export default async function AdminCleanupPage({
     env,
   });
   return (
-    <main className="space-y-8">
+    <main className="@container space-y-6">
       <div className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>Data cleanup</h1>
@@ -47,63 +51,90 @@ export default async function AdminCleanupPage({
         </ul>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-line">
-              {["Data", "Table", "Due", "Rows"].map((head) => (
-                <th key={head} scope="col" className={cell}>
-                  {head}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-b border-line align-top">
-                <th scope="row" className={`${cell} font-medium`}>
-                  {row.label}
-                </th>
-                <td className={`${cell} font-mono text-xs`}>{row.model}</td>
-                <td className={cell}>
-                  {row.limit ?? "Off"}
-                  {row.setting && (
-                    <span className="block font-mono text-xs break-all text-ink-mute">
-                      {row.setting}
-                    </span>
-                  )}
-                </td>
-                <td className={`${cell} tabular-nums`}>{row.rows ?? "–"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className="grid items-start gap-4 @5xl:grid-cols-3">
+        <AdminPanel id="due-title" title="Due now" className="@5xl:col-span-2">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Cleanup preview"
+            className="overflow-x-auto"
+          >
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-line">
+                  {["Data", "Table", "Due", "Rows"].map((head) => (
+                    <th
+                      key={head}
+                      scope="col"
+                      className={`${cell} ${head === "Table" ? wideOnly : ""}`}
+                    >
+                      {head}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-b border-line align-top">
+                    <th scope="row" className={`${cell} font-medium`}>
+                      {row.label}
+                      <span className="block font-mono text-xs font-normal text-ink-mute @lg:hidden">
+                        {row.model}
+                      </span>
+                    </th>
+                    <td className={`${cell} ${wideOnly} font-mono text-xs`}>
+                      {row.model}
+                    </td>
+                    <td className={cell}>
+                      {row.limit ?? "Off"}
+                      {row.setting && (
+                        <span className="block font-mono text-xs break-words text-ink-mute">
+                          {/* A narrow column breaks after an underscore. */}
+                          {row.setting.split("_").map((part, index) => (
+                            <Fragment key={index}>
+                              {index > 0 && (
+                                <>
+                                  _<wbr />
+                                </>
+                              )}
+                              {part}
+                            </Fragment>
+                          ))}
+                        </span>
+                      )}
+                    </td>
+                    <td className={`${cell} tabular-nums`}>{row.rows ?? "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </AdminPanel>
 
-      <section aria-labelledby="try-title" className="max-w-md space-y-4">
-        <h2 id="try-title">Try a period</h2>
-        <p className="text-ink-mute">
-          Counts the rows for these periods in days. It does not change the
-          settings: those are environment variables of the server.
-        </p>
-        <form method="get" className="space-y-3">
-          {Object.values(cleanupSettings).map(({ name, min }) => (
-            <label key={name} className="block space-y-1">
-              <span className="form-label font-mono text-xs break-all">{name}</span>
-              <input
-                type="number"
-                name={name}
-                min={min}
-                defaultValue={env[name] ?? ""}
-                className="field"
-              />
-            </label>
-          ))}
-          <button type="submit" className="btn-secondary">
-            Count rows
-          </button>
-        </form>
-      </section>
+        <AdminPanel id="try-title" title="Try a period">
+          <p className="text-sm text-ink-mute">
+            Counts the rows for these periods in days. It does not change the
+            settings: those are environment variables of the server.
+          </p>
+          <form method="get" className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-1">
+            {Object.values(cleanupSettings).map(({ name, min }) => (
+              <label key={name} className="block space-y-1">
+                <span className="form-label font-mono text-xs break-all">{name}</span>
+                <input
+                  type="number"
+                  name={name}
+                  min={min}
+                  defaultValue={env[name] ?? ""}
+                  className="field"
+                />
+              </label>
+            ))}
+            <button type="submit" className="btn-secondary self-end justify-self-start">
+              Count rows
+            </button>
+          </form>
+        </AdminPanel>
+      </div>
     </main>
   );
 }
