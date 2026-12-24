@@ -27,14 +27,22 @@ const steps = [
   ["Download instantly", "After payment, you get the download links by email."],
 ] as const;
 
+// A tile of the two 2x2 grids: half of its section, which is half of the page
+// from 1024px up while both are there. The page is at most 2400px wide.
+const tileSizes = (paired: boolean) =>
+  "(width < 640px) calc(50vw - 24px), (width < 1024px) 45vw, " +
+  (paired ? "(width < 2667px) calc(22.5vw - 22px), 578px" : "45vw");
+
 function ProductSection({
   id,
   title,
   products,
+  sizes,
 }: {
   id: string;
   title: string;
   products: Product[];
+  sizes?: string;
 }) {
   if (!products.length) return null;
   return (
@@ -42,7 +50,7 @@ function ProductSection({
       <h2 id={id + "-title"}>{title}</h2>
       <div className="shop-card-grid">
         {products.map((product) => (
-          <ProductCard key={product.slug} product={product} />
+          <ProductCard key={product.slug} product={product} sizes={sizes} />
         ))}
       </div>
     </section>
@@ -58,6 +66,7 @@ export default async function Home() {
   const { fresh, popular, hero, heroFeatured } = homeSelection(catalog);
   // At most four, a 2x2 grid; the navbar links all of them.
   const shownCategories = categories.slice(0, 4);
+  const sizes = tileSizes(fresh.length > 0 && shownCategories.length > 0);
   return (
     <main>
       {homeData(
@@ -79,7 +88,12 @@ export default async function Home() {
         {(fresh.length > 0 || shownCategories.length > 0) && (
           // Side by side on wide screens, "New" first when stacked.
           <div className="shop-home-top">
-            <ProductSection id="new" title="New" products={fresh} />
+            <ProductSection
+              id="new"
+              title="New"
+              products={fresh}
+              sizes={sizes}
+            />
             {shownCategories.length > 0 && (
               <section
                 id="categories"
@@ -99,7 +113,7 @@ export default async function Home() {
                       >
                         <Preview
                           media={previews(scene, "desktop", true)}
-                          sizes="(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, 30vw"
+                          sizes={sizes}
                           hover
                         />
                         <span>{category.name}</span>
