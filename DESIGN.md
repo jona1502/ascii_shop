@@ -164,7 +164,7 @@ Die einzige Stelle, an der ASCII groß auftritt.
 ## Startseite unterhalb der Hero
 
 1. **Neu:** Raster mit Produktkarten.
-2. **Kategorien:** eine Kachel pro Kategorie mit laufender Szene als Hintergrund, Radius `md`, Name in Weiß unten links auf einem dunklen Verlauf von unten.
+2. **Kategorien:** eine Kachel pro Kategorie mit einer Szene als Hintergrund (Video wie bei den Produktkarten erst beim Hover, mobil im Sichtbereich), Radius `md`, Name in Weiß unten links auf einem dunklen Verlauf von unten.
 3. **So funktioniert's:** drei Spalten mit Nummer, Titel und einem Satz: Szene wählen, Paket kaufen, sofort herunterladen.
 
 ## Bewegung
