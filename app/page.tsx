@@ -95,6 +95,7 @@ export default async function Home() {
                     <Preview
                       media={previews(scene, "desktop", true)}
                       sizes="(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, 30vw"
+                      hover
                     />
                     <span>{category.name}</span>
                   </Link>
