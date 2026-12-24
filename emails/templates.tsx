@@ -12,6 +12,7 @@ import {
 } from "react-email";
 import { Fragment, type ReactNode } from "react";
 import type { LegalText } from "@/content/legal";
+import type { Sale } from "@/lib/notify-rules";
 import type { Seller } from "@/lib/seller";
 import type { SignedLink } from "@/lib/types";
 import { declarationText, receiptTime } from "../lib/withdrawal-rules.ts";
@@ -75,6 +76,16 @@ function Frame({
 
 const ignore = { color: "#6b6b6b", fontSize: "14px" };
 
+const button = {
+  backgroundColor: "#111111",
+  color: "#ffffff",
+  padding: "12px 24px",
+  borderRadius: "6px",
+  fontSize: "16px",
+  fontWeight: 500,
+  lineHeight: "20px",
+};
+
 export function CodeEmail({
   title,
   preview,
@@ -121,18 +132,7 @@ export function AuthEmail({
 }) {
   return (
     <Frame title={title} preview={preview}>
-      <Button
-        href={url}
-        style={{
-          backgroundColor: "#111111",
-          color: "#ffffff",
-          padding: "12px 24px",
-          borderRadius: "6px",
-          fontSize: "16px",
-          fontWeight: 500,
-          lineHeight: "20px",
-        }}
-      >
+      <Button href={url} style={button}>
         {title}
       </Button>
       <Text style={{ color: "#6b6b6b", fontSize: "14px" }}>
@@ -455,6 +455,50 @@ export function OperatorEmail({
         <Text key={line}>{line}</Text>
       ))}
       {url && <Link href={url}>Open in the admin</Link>}
+    </Frame>
+  );
+}
+
+/** The mail to the operator about one sale, made to be read on a phone. */
+export function NewOrderEmail({
+  preview,
+  sale,
+  url,
+}: {
+  preview: string;
+  sale: Sale;
+  url?: string;
+}) {
+  return (
+    <Frame title={sale.title} preview={preview}>
+      {sale.test && <Text>Paid in Stripe test mode: no real money.</Text>}
+      {sale.items.map(({ name, pack, amount }, index) => (
+        <div
+          key={index}
+          style={{ borderTop: "1px solid #e5e5e5", padding: "8px 0" }}
+        >
+          <Row label={name} amount={amount} strong />
+          <Text style={{ ...ignore, margin: 0 }}>{pack}</Text>
+        </div>
+      ))}
+      <Hr style={{ borderColor: "#111111" }} />
+      {sale.discount && (
+        <Row
+          label={`${sale.discount.label}, already included`}
+          amount={sale.discount.amount}
+        />
+      )}
+      <Row label="Total paid" amount={sale.total} strong />
+      <Text>
+        Order {sale.reference}
+        <br />
+        {sale.time}
+      </Text>
+      {url && (
+        <Button href={url} style={button}>
+          Open order in admin
+        </Button>
+      )}
     </Frame>
   );
 }

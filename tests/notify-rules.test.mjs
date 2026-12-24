@@ -97,7 +97,7 @@ test("the new order mail lists the sale", async () => {
     test: false,
   });
   assert.equal(mail.preview, "Wallpaper pack · #1A2B3C4D · December 24, 2026 at 3:05 PM (Berlin time)");
-  assert.equal((await newOrder({}, undefined)).url, undefined);
+  assert.equal((await newOrder({}, "")).url, undefined);
 });
 
 test("discount and code show when there was one", async () => {
