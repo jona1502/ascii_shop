@@ -1,6 +1,6 @@
 // Showing and hiding what is typed into a password field.
 import type { Locator, Page } from "@playwright/test";
-import { confirmByMail, signIn, signUp } from "../support/auth";
+import { confirmByCode, signUp } from "../support/auth";
 import { newCustomer } from "../support/database";
 import { expect, test } from "../support/fixtures";
 import { labels } from "../support/labels";
@@ -128,8 +128,7 @@ test("account settings: one toggle per field, cleared although shown", async ({
 }) => {
   const person = newCustomer();
   await signUp(page, person);
-  await confirmByMail(page, person);
-  await signIn(page, person);
+  await confirmByCode(page, person);
   await page.goto("/account/settings");
   const main = page.getByRole("main");
   await expect(

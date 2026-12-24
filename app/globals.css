@@ -96,7 +96,8 @@
   .btn-secondary {
     @apply bg-canvas border border-line-strong hover:bg-surface;
   }
-  :is(.btn, .btn-secondary):disabled {
+  /* aria-disabled while working: a disabled button would drop the focus. */
+  :is(.btn, .btn-secondary):is(:disabled, [aria-disabled="true"]) {
     @apply bg-surface text-ink-faint;
   }
   .field {

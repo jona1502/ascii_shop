@@ -10,6 +10,12 @@ export function authFailure(
   support?: string,
 ) {
   if (error.status === 429) return "Please wait before trying again.";
+  if (error.code === "INVALID_OTP")
+    return "That code is not right. Check the latest email.";
+  if (error.code === "OTP_EXPIRED")
+    return "This code has expired. Request a new one.";
+  if (error.code === "TOO_MANY_ATTEMPTS")
+    return "Too many wrong attempts. Request a new code.";
   if (error.code === "BANNED_USER")
     return (
       "This account has been suspended and cannot sign in." +

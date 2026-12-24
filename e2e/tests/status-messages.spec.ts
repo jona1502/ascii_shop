@@ -1,6 +1,6 @@
 // Feedback stands next to what caused it and stays, no pop-ups in a corner.
 import type { Locator } from "@playwright/test";
-import { confirmByMail, signIn, signUp } from "../support/auth";
+import { confirmByCode, signUp } from "../support/auth";
 import { createScene, newCustomer } from "../support/database";
 import { expect, test } from "../support/fixtures";
 import { labels } from "../support/labels";
@@ -48,8 +48,7 @@ test("account settings and cart keep their message in place", async ({
   const scene = await createScene();
   const person = newCustomer();
   await signUp(page, person);
-  await confirmByMail(page, person);
-  await signIn(page, person);
+  await confirmByCode(page, person);
 
   await page.clock.install();
   await page.goto("/account/settings");

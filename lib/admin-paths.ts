@@ -34,3 +34,18 @@ export const unusedSessionPaths = [
   "/revoke-sessions",
   "/revoke-other-sessions",
 ];
+
+/**
+ * Endpoints of the email code plugin that the shop does not use, all switched
+ * off: sign-in, password reset and email change by code. Only sending and
+ * checking the code that confirms an address stay.
+ */
+export const unusedCodePaths = [
+  "/sign-in/email-otp",
+  "/email-otp/check-verification-otp",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/reset-password",
+  "/email-otp/request-email-change",
+  "/email-otp/change-email",
+];

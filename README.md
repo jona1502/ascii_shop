@@ -69,7 +69,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 | Styling | Tailwind CSS mit den Tokens aus [DESIGN.md](DESIGN.md) | Schlichter weißer Shop, ASCII nur in der Hero |
 | Zahlung | Stripe Checkout mit Stripe Tax | Volle Kontrolle über Checkout und Daten, Stripe Tax berechnet die Umsatzsteuer je Kundenland |
 | ORM | Prisma | Schema, Migrationen und typsicherer Zugriff auf Postgres |
-| Login | Better Auth mit Prisma-Adapter | E-Mail und Passwort, Verifizierung und Passwort-Reset per Resend, Sessions in Postgres |
+| Login | Better Auth mit Prisma-Adapter | E-Mail und Passwort, Bestätigen der Adresse per 6-stelligem Code (10 Minuten gültig, 5 Versuche), Passwort-Reset per Link, Mails per Resend, Sessions in Postgres |
 | E-Mail | Resend | Einfache API für die Bestellmails mit den Download-Links |
 | Datenbank | PostgreSQL (Docker-Container auf dem Server) | Bestellungen, Kunden-E-Mails und ausgestellte Download-Links |
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
@@ -395,7 +395,7 @@ Was ohne fremde Dienste nicht geht:
 |---|---|
 | Vorschauen | Die Videos fehlen, denn sie liegen nicht im Git. Mit einem Checkout von `ascii_art` neben diesem Repo und `ffmpeg` erzeugt `scripts/sync-assets --local` sie nach `public/previews/` |
 | `STRIPE_SECRET_KEY` (Test-Key) | Der Checkout meldet „Checkout is temporarily unavailable.“ |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Keine Mails. Neue Kundenkonten bekommen keine Bestätigungsmail und lassen sich nur im Admin unter „Customers“ als bestätigt markieren. Das Admin-Konto ist schon bestätigt |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Keine Mails. Neue Kundenkonten bekommen keinen Bestätigungscode und lassen sich nur im Admin unter „Customers“ als bestätigt markieren. Das Admin-Konto ist schon bestätigt |
 | `R2_`-Werte | Keine Downloads und keine Uploads |
 
 Weitere Befehle:
@@ -421,7 +421,7 @@ Abhängigkeiten: Dependabot (`.github/dependabot.yml`) öffnet einmal im Monat P
 
 ## Browser-Tests
 
-Playwright (nur Chromium) prüft den Weg durch den Shop gegen den Produktions-Build und eine Wegwerf-Datenbank: Gastkauf mit signiertem Test-Webhook und Download-Links, Registrieren mit Bestätigungsmail und Zusammenführen der Warenkörbe, Wartungsmodus und Checkout-Stopp, Anlegen, Veröffentlichen und Archivieren einer Szene im Admin.
+Playwright (nur Chromium) prüft den Weg durch den Shop gegen den Produktions-Build und eine Wegwerf-Datenbank: Gastkauf mit signiertem Test-Webhook und Download-Links, Registrieren mit Bestätigungscode und Zusammenführen der Warenkörbe, Wartungsmodus und Checkout-Stopp, Anlegen, Veröffentlichen und Archivieren einer Szene im Admin.
 
 ```
 E2E_CHANNEL=chrome npm run e2e              # baut und testet
@@ -562,7 +562,7 @@ Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund 
 - Das Better-Auth-Admin-Plugin ist nur für den Sperrstatus und die Anmeldeprüfung aktiv. Seine eigenen HTTP-Endpunkte (`/api/auth/admin/*`) sind abgeschaltet. Alle Aktionen laufen über `/api/admin/customers/[id]/...` mit Origin-Prüfung und Audit-Eintrag. Impersonation ist nicht erreichbar.
 - Der Admin kann sich selbst und andere Admin-Konten weder sperren noch anonymisieren.
 - Gesperrte Konten gelten überall als abgemeldet: `getSession` liefert `null`, solange eine Sperre läuft (ohne Ablaufdatum oder mit Ablauf in der Zukunft). Ein bereits anonymisiertes Konto kann nicht noch einmal gesperrt werden.
-- Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
+- Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur, wenn der Kunde seine Adresse selbst mit dem Code aus der Mail bestätigt.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
   - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
   - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden. Der [Aufräumlauf](docs/betrieb.md#aufräumlauf) entfernt sie nur, wenn dafür eine Frist gesetzt ist

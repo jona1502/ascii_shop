@@ -7,10 +7,19 @@ import { authClient } from "@/lib/auth-client";
 import { authFailure } from "@/lib/auth-failure";
 import { safeReturnPath } from "@/lib/return-path";
 
+import { ConfirmCode } from "./confirm-code";
 import { PasswordField } from "@/components/password-field";
 import { StatusMessage } from "@/components/status-message";
 
 type Mode = "login" | "register" | "request" | "reset";
+
+/** What was entered, kept while the address is being confirmed. */
+type Pending = {
+  name: string;
+  email: string;
+  password: string;
+  sendError?: string;
+};
 
 async function finishLogin(next?: string) {
   await fetch("/api/cart/merge", { method: "POST" }).catch(() => undefined);
@@ -40,7 +49,9 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(notice);
   const [failure, setFailure] = useState(error);
-  const [canResend, setCanResend] = useState(false);
+  const [pending, setPending] = useState<Pending>();
+  // Filled in again after going back to correct the address.
+  const [draft, setDraft] = useState<Pending>();
   const reset = mode === "reset";
   const request = mode === "request";
   const login = mode === "login";
@@ -50,64 +61,50 @@ export function AuthForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    const form = new FormData(event.currentTarget, submitter);
-    if (form.get("intent") === "resend") {
-      const field = event.currentTarget.elements.namedItem("email");
-      if (field instanceof HTMLInputElement && !field.reportValidity()) return;
-    }
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") ?? "").trim();
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
-    const callbackURL = "/sign-in?verified=1";
     setBusy(true);
     setMessage("");
     setFailure("");
-    setCanResend(false);
     try {
       if (login) {
-        if (form.get("intent") === "resend") {
-          const { error } = await authClient.sendVerificationEmail({
+        const { error } = await authClient.signIn.email({ email, password });
+        if (!error) {
+          await finishLogin(next);
+        } else if (error.code === "EMAIL_NOT_VERIFIED") {
+          const sent = await authClient.emailOtp.sendVerificationOtp({
             email,
-            callbackURL,
+            type: "email-verification",
           });
-          if (error?.status === 429) {
-            setFailure(authFailure(error, ""));
-            setCanResend(true);
-            return;
-          }
-          setMessage(
-            "If a confirmation is pending for this address, you'll receive a new link.",
-          );
+          setPending({
+            name,
+            email,
+            password,
+            sendError: sent.error
+              ? authFailure(sent.error, "The code could not be sent.")
+              : "",
+          });
         } else {
-          const { error } = await authClient.signIn.email({ email, password });
-          if (!error) {
-            await finishLogin(next);
-          } else if (error.code === "EMAIL_NOT_VERIFIED") {
-            setFailure("Confirm your email address first.");
-            setCanResend(true);
-          } else {
-            setFailure(
-              authFailure(
-                error,
-                "Sign-in failed. Check your email address and password.",
-                support,
-              ),
-            );
-          }
+          setFailure(
+            authFailure(
+              error,
+              "Sign-in failed. Check your email address and password.",
+              support,
+            ),
+          );
         }
       } else if (register) {
         const { error } = await authClient.signUp.email({
-          name: String(form.get("name") ?? "").trim(),
+          name,
           email,
           password,
-          callbackURL,
         });
         if (error)
           setFailure(authFailure(error, "Sign-up failed. Check your details."));
-        else
-          setMessage(
-            "If a confirmation is pending for this address, you'll receive a link by email.",
-          );
+        else setPending({ name, email, password });
       } else if (request) {
         const { error } = await authClient.requestPasswordReset({
           email,
@@ -144,6 +141,30 @@ export function AuthForm({
     }
   }
 
+  if (pending)
+    return (
+      <ConfirmCode
+        email={pending.email}
+        password={pending.password}
+        sendError={pending.sendError}
+        support={support}
+        signInLink={register}
+        onConfirmed={() => finishLogin(next)}
+        onBack={() => {
+          setDraft(pending);
+          setPending(undefined);
+        }}
+      />
+    );
+
+  const [label, working] = login
+    ? ["Sign in", "Signing in…"]
+    : register
+      ? ["Sign up", "Signing up…"]
+      : request
+        ? ["Request link", "Sending…"]
+        : ["Save password", "Saving…"];
+
   return (
     <form className="space-y-6" onSubmit={submit}>
       {register && (
@@ -153,6 +174,7 @@ export function AuthForm({
             className="field"
             name="name"
             autoComplete="name"
+            defaultValue={draft?.name}
             required
             maxLength={100}
           />
@@ -166,6 +188,8 @@ export function AuthForm({
             name="email"
             type="email"
             autoComplete="email"
+            defaultValue={draft?.email}
+            autoFocus={Boolean(draft)}
             aria-describedby={described}
             required
           />
@@ -193,14 +217,8 @@ export function AuthForm({
           </Link>
         </p>
       )}
-      <button className="btn w-full" disabled={busy}>
-        {login
-          ? "Sign in"
-          : register
-            ? "Sign up"
-            : request
-              ? "Request link"
-              : "Save password"}
+      <button className="btn w-full" aria-disabled={busy || undefined}>
+        {busy ? working : label}
       </button>
       {failure && (
         <p id="auth-error" role="alert" className="text-sm text-danger">
@@ -208,17 +226,6 @@ export function AuthForm({
         </p>
       )}
       <StatusMessage>{message}</StatusMessage>
-      {canResend && (
-        <button
-          className="block min-h-11 text-sm disabled:text-ink-faint hover:underline"
-          name="intent"
-          value="resend"
-          formNoValidate
-          disabled={busy}
-        >
-          Resend confirmation link
-        </button>
-      )}
       {login && (
         <Link className="block py-1 text-sm" href="/forgot-password">
           Forgot password?

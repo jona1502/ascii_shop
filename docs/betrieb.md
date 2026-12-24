@@ -131,7 +131,7 @@ Grundsätzlich: neuen Schlüssel anlegen, eintragen, prüfen, erst dann den alte
 
 | Wert | Was beim Wechsel bricht |
 |---|---|
-| [`BETTER_AUTH_SECRET`](#better_auth_secret) | Alle Sitzungen, alle verschickten Download-Links, Gast-Warenkörbe, offene Bestätigungslinks |
+| [`BETTER_AUTH_SECRET`](#better_auth_secret) | Alle Sitzungen, alle verschickten Download-Links, Gast-Warenkörbe, offene Links zum Ändern der E-Mail-Adresse |
 | [`ADMIN_PASSWORD`, `ADMIN_EMAIL`](#admin_password-und-admin_email) | Admin-Sitzungen |
 | [`STRIPE_SECRET_KEY`](#stripe_secret_key) | Bei falschem Wert Checkout und Erstattungen |
 | [`STRIPE_WEBHOOK_SECRET`](#stripe_webhook_secret) | Bei falschem Wert kommen keine Bestellungen an |
@@ -434,14 +434,14 @@ Schritte: Statusseite von Stripe prüfen. Bei längerem Ausfall den Checkout aus
 
 - Die Bestellung wird gespeichert, aber die Mail schlägt fehl. Der Webhook antwortet mit 500, Stripe sendet das Ereignis erneut, und damit wird auch die Mail erneut versucht.
 - Gäste sehen die Links nicht auf der Erfolgsseite. Sie brauchen die Mail.
-- Registrierung bestätigen, Passwort zurücksetzen und „neue Links anfordern“ kommen nicht an. Die Formulare melden trotzdem keinen Fehler.
+- Code zum Bestätigen der Registrierung, Passwort zurücksetzen und „neue Links anfordern“ kommen nicht an. Die Formulare melden trotzdem keinen Fehler.
 - Es kommt keine Warnmail, die geht über denselben Dienst.
 
 Schritte:
 
 1. Resend-Dashboard ansehen (Störung, Limit, Domain, Key).
 2. Nach der Behebung im Admin unter Bestellungen den Filter „Mail not sent“ setzen und bei jeder Bestellung „Send order email“ wählen.
-3. Kunden, deren Bestätigungsmail fehlte, fordern sie auf der Anmeldeseite neu an.
+3. Kunden, deren Code fehlte, melden sich an: Dabei geht ein neuer Code raus.
 
 Den Grund jedes Fehlschlags zeigt das Mail-Log auf der Bestellseite.
 

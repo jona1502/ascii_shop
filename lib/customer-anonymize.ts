@@ -63,7 +63,14 @@ export async function anonymizeCustomer(
     });
     await tx.cart.deleteMany({ where: { userId: user.id } });
     await tx.verification.deleteMany({
-      where: { OR: [{ identifier: byAddress }, { value: user.id }] },
+      where: {
+        OR: [
+          { identifier: byAddress },
+          // The code that confirms an address.
+          { identifier: `email-verification-otp-${oldEmail.toLowerCase()}` },
+          { value: user.id },
+        ],
+      },
     });
     // Read first: guest mails were logged without a user, possibly to an
     // address the customer has changed since, so they match by order only.
