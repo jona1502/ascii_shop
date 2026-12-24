@@ -103,6 +103,7 @@ const targetLabels = new Map([
   ["order", "Order"],
   ["Product", "Scene"],
   ["Category", "Category"],
+  ["discount", "Discount code"],
   ["Setting", "Settings"],
   ["export", "Export"],
   ["withdrawal", "Withdrawal"],
@@ -124,6 +125,7 @@ export const recordPaths = new Map([
 export function targetPath(type: string | null, id: string | null) {
   if (type === "Setting") return "/admin/settings";
   if (type === "export") return "/admin/exports";
+  if (type === "discount") return "/admin/discounts";
   if (type === "withdrawal") return "/admin/withdrawals?status=all";
   const base = recordPaths.get(type ?? "");
   return base && id && idPattern.test(id) ? `${base}${id}` : null;

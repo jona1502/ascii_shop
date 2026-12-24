@@ -11,6 +11,7 @@ export const adminLinks = [
   { href: "/admin/withdrawals", label: "Withdrawals" },
   { href: "/admin/catalog", label: "Catalog" },
   { href: "/admin/categories", label: "Categories" },
+  { href: "/admin/discounts", label: "Discounts" },
   { href: "/admin/exports", label: "Exports" },
   { href: "/admin/audit", label: "Audit log" },
   { href: "/admin/sessions", label: "Sessions" },
