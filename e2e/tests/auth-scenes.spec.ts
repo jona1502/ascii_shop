@@ -61,6 +61,21 @@ test("a phone shows the square preview too", async ({ page }) => {
   await expect(sceneLink(page, "Northern Lights")).toBeVisible();
 });
 
+// The mark takes the lowest 5% of the square file, so more than that has to be
+// cut off, whether the box is taller or wider than the picture.
+test("the watermark stays out of view on large screens", async ({ page }) => {
+  await servePreviews(page);
+  for (const [width, height] of [[1024, 768], [1440, 900], [1920, 1080], [2560, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/sign-in");
+    const box = (await art(page).boundingBox())!;
+    const picture = (await art(page).locator(".shop-preview").boundingBox())!;
+    const side = Math.max(picture.width, picture.height);
+    const bottom = picture.y + picture.height / 2 + side / 2;
+    expect(bottom - (box.y + box.height)).toBeGreaterThan(0.06 * side);
+  }
+});
+
 test("the pause switch and reduced motion stop the video", async ({ page }) => {
   await servePreviews(page);
   await page.goto("/sign-in");

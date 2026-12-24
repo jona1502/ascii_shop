@@ -43,7 +43,6 @@ export function AuthArt({
       </div>
       <Link
         href={scene.href}
-        // The previews are marked bottom right.
         className={`${caption} left-4 inline-flex min-h-6 items-center text-ink`}
       >
         {scene.name}
