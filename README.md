@@ -445,8 +445,8 @@ Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lese
 Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
 
 - `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen, `/install` und `/help`.
-- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch ungeprüfte Entwürfe und stehen deshalb nicht in der Sitemap. Nach der Freigabe in `sitemapPaths` ergänzen.
-- `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
+- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) nennen den Verkäufer, eine Privatperson. Sie sind für alle erreichbar und im Footer verlinkt, tragen aber `noindex` und stehen nicht in der Sitemap, auch nicht nach der Freigabe der Texte.
+- `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout, Admin und die Rechtsseiten tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
 - Meta-Beschreibungen sind auf 160 Zeichen gekürzt, möglichst am Satzende (`lib/description.ts`).
 - Strukturierte Daten (JSON-LD, `lib/structured-data.ts`): `Product` mit `Offer` auf Produktseiten, bei Varianten `ProductGroup`, `BreadcrumbList` auf Produkt- und Kategorieseiten, `WebSite` und `OnlineStore` auf der Startseite. Szenen ohne Kaufmöglichkeit haben keine Produktdaten, bei Wartungsmodus oder Checkout-Stopp steht `OutOfStock`. Gründe: [Entscheidung](docs/decisions/2026-12-22-strukturierte-daten.md).
