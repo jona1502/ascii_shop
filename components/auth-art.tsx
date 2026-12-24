@@ -7,7 +7,7 @@ import { AsciiCity } from "./ascii-city";
 import { Preview } from "./preview";
 
 const caption =
-  "absolute bottom-3 right-4 rounded-sm bg-surface px-2 font-mono text-xs";
+  "absolute bottom-3 rounded-sm bg-surface px-2 font-mono text-xs";
 
 /**
  * The picture beside the sign-in forms: a scene of the shop, or the ASCII city
@@ -28,7 +28,7 @@ export function AuthArt({
     return (
       <div aria-hidden="true">
         <AsciiCity className="absolute inset-0" />
-        <span className={`${caption} text-ink-mute`}>night_city.txt</span>
+        <span className={`${caption} right-4 text-ink-mute`}>night_city.txt</span>
       </div>
     );
   const lose = () => setFailed(true);
@@ -50,7 +50,8 @@ export function AuthArt({
       </div>
       <Link
         href={scene.href}
-        className={`${caption} inline-flex min-h-6 items-center text-ink`}
+        // The previews are marked bottom right.
+        className={`${caption} left-4 inline-flex min-h-6 items-center text-ink`}
       >
         {scene.name}
       </Link>

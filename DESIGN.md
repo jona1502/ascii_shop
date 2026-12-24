@@ -157,7 +157,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 
 ### Anmeldeseiten
 
-Formular links, rechts ab 1024px eine eigene Szene in Farbe über die volle Höhe (54 %), darunter ein schmaler Streifen über dem Formular. „Sign in“ und die Passwortseiten zeigen Northern Lights (`aurora`), „Sign up“ zeigt Sakura (`sakura`); der Code-Schritt behält das Bild seiner Seite. Groß läuft die quadratische Vorschau, im Streifen die kleine Kartenversion der Desktop-Vorschau, beides beschnitten, nie verzerrt. Unten rechts der Name der Szene als Link zur Produktseite, das Bild selbst ist Dekoration. Ist die Szene nicht live, die Datenbank nicht erreichbar oder die Dateien laden nicht, steht dort die ASCII-Stadt.
+Formular links, rechts ab 1024px eine eigene Szene in Farbe über die volle Höhe (54 %), darunter ein schmaler Streifen über dem Formular. „Sign in“ und die Passwortseiten zeigen Northern Lights (`aurora`), „Sign up“ zeigt Sakura (`sakura`); der Code-Schritt behält das Bild seiner Seite. Groß läuft die quadratische Vorschau, im Streifen die kleine Kartenversion der Desktop-Vorschau, beides beschnitten, nie verzerrt. Unten links der Name der Szene als Link zur Produktseite (rechts steht das Wasserzeichen der Vorschau), das Bild selbst ist Dekoration. Ist die Szene nicht live, die Datenbank nicht erreichbar oder die Dateien laden nicht, steht dort die ASCII-Stadt.
 
 ### Meldungen
 
