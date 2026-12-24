@@ -15,9 +15,12 @@ import { clientIpOptions } from "./security-rules";
 export async function recordDownload({
   headers,
   secret,
+  // What refusals are counted by, for a download without a link.
+  refusalKey,
   ...event
 }: {
-  downloadLinkId: string;
+  downloadLinkId?: string;
+  refusalKey?: string;
   orderId: string;
   file: string;
   result: "redirected" | Refusal;
@@ -37,7 +40,11 @@ export async function recordDownload({
       await tx.downloadEvent.createMany({
         data: {
           ...event,
-          id: refusalEventId(event.downloadLinkId, event.result, new Date()),
+          id: refusalEventId(
+            event.downloadLinkId ?? refusalKey!,
+            event.result,
+            new Date(),
+          ),
           ipHash: eventIpHash(ip ?? null, order.email, secret),
         },
         skipDuplicates: true,
