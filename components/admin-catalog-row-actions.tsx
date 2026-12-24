@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminApi } from "./admin-api";
+import { ConfirmDialog } from "./admin-confirm-dialog";
+import { priceText } from "./price-text";
 
 const small =
   "inline-flex h-8 min-w-8 items-center justify-center rounded-sm border border-line-strong px-2 text-sm hover:bg-surface disabled:text-ink-faint disabled:hover:bg-canvas";
@@ -115,21 +117,35 @@ export function FeaturedToggle({
   );
 }
 
-/** Turns a description in storage into a draft and opens its edit page. */
-export function CreateDraftButton({ slug }: { slug: string }) {
+/**
+ * Turns a description in storage into a draft, or after a confirmation into a
+ * live scene, and opens its edit page.
+ */
+export function NewSceneActions({
+  slug,
+  name,
+  price,
+}: {
+  slug: string;
+  name: string;
+  /** In cents. */
+  price: number;
+}) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [failure, setFailure] = useState("");
 
-  async function create() {
-    setBusy(true);
+  async function create(publish: boolean) {
+    setBusy(publish ? "publish" : "draft");
     setFailure("");
     const result = await adminApi("POST", "/api/admin/catalog/import", {
       slug,
+      ...(publish && { publish }),
     });
     // Stays busy on success until the edit page is there.
     if (result.ok) return router.push(`/admin/catalog/${slug}`);
-    setBusy(false);
+    setBusy(null);
     setFailure(result.error);
   }
 
@@ -138,16 +154,42 @@ export function CreateDraftButton({ slug }: { slug: string }) {
       <button
         type="button"
         className="btn-secondary"
-        disabled={busy}
-        onClick={create}
+        disabled={busy !== null}
+        onClick={() => create(false)}
       >
-        {busy ? "Creating…" : "Create draft"}
+        {busy === "draft" ? "Creating…" : "Create draft"}
       </button>
-      {failure && (
+      <button
+        type="button"
+        className="btn-secondary"
+        disabled={busy !== null}
+        onClick={() => {
+          setFailure("");
+          setConfirming(true);
+        }}
+      >
+        {busy === "publish" ? "Publishing…" : "Publish now"}
+      </button>
+      {/* While the dialog is open, it shows the error itself. */}
+      {failure && !confirming && (
         <span role="alert" className="text-sm text-danger">
           {failure}
         </span>
       )}
+      <ConfirmDialog
+        title="Publish scene?"
+        open={confirming}
+        busy={busy === "publish"}
+        error={confirming ? failure : ""}
+        confirmLabel="Publish now"
+        onClose={() => setConfirming(false)}
+        onConfirm={() => create(true)}
+      >
+        <p className="break-words">
+          Publish <span className="font-medium">{name}</span> for{" "}
+          {priceText(price)}? It goes on sale immediately.
+        </p>
+      </ConfirmDialog>
     </span>
   );
 }

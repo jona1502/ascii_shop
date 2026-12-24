@@ -1,4 +1,4 @@
-import { CreateDraftButton } from "@/components/admin-catalog-row-actions";
+import { NewSceneActions } from "@/components/admin-catalog-row-actions";
 import { priceText } from "@/components/price-text";
 import { listNewScenes } from "@/lib/catalog-admin-service";
 
@@ -39,7 +39,11 @@ export async function NewScenes() {
                     {scene.fileCount === 1 ? "1 file" : `${scene.fileCount} files`}
                   </span>
                 </p>
-                <CreateDraftButton slug={scene.slug} />
+                <NewSceneActions
+                  slug={scene.slug}
+                  name={scene.name}
+                  price={scene.price}
+                />
               </>
             )}
           </li>
