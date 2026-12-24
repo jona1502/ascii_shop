@@ -719,3 +719,188 @@ a .shop-preview {
   gap: 8px;
   margin-top: 8px;
 }
+
+/* Account area */
+.account-header {
+  padding-top: 24px;
+}
+.account-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--color-ink-mute);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.account-user button {
+  min-height: 44px;
+}
+.account-user button:hover {
+  text-decoration: underline;
+}
+.account-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  border-bottom: 1px solid var(--color-line);
+}
+.account-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-ink-mute);
+  font-size: 14px;
+}
+.account-nav a[aria-current="page"] {
+  border-bottom-color: var(--color-ink);
+  color: var(--color-ink);
+}
+.account-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 24px;
+  padding-block: 32px 96px;
+}
+.account-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.account-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  font-size: 14px;
+}
+.account-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 48px 24px;
+}
+.account-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.account-card .shop-preview {
+  border-radius: var(--radius-md);
+}
+.account-card h2 {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.account-files li {
+  padding-block: 12px;
+  border-top: 1px solid var(--color-line);
+}
+.account-files h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.account-files div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-files button {
+  min-width: 64px;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+.account-files button:hover:not(:disabled) {
+  background: var(--color-surface);
+}
+.account-files button:disabled {
+  background: var(--color-surface);
+  color: var(--color-ink-faint);
+}
+
+.account-orders {
+  border-top: 1px solid var(--color-line);
+}
+.account-orders > li {
+  border-bottom: 1px solid var(--color-line);
+}
+.account-orders summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 56px;
+  padding-block: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.account-orders summary::before {
+  content: "+";
+  width: 1ch;
+  font-family: var(--font-mono);
+}
+.account-orders details[open] summary::before {
+  content: "−";
+}
+.account-order-scenes {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.account-order-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 640px;
+  padding-block: 8px 24px;
+}
+.account-order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 14px;
+}
+
+.account-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 400px);
+  align-items: start;
+}
+.account-danger-label {
+  margin-top: 48px;
+  padding-bottom: 8px;
+  color: var(--color-ink-mute);
+  font-size: 14px;
+}
+@media (width >= 1024px) {
+  .account-settings {
+    grid-template-columns: repeat(2, minmax(0, 400px));
+    column-gap: 64px;
+  }
+  .account-settings > * {
+    grid-column: 1;
+  }
+  /* The danger zone closes the page across both columns. */
+  .account-settings > :nth-child(n + 4) {
+    grid-column: 1 / -1;
+  }
+  .account-settings > :nth-child(5) > * {
+    max-width: 400px;
+  }
+  .account-settings > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

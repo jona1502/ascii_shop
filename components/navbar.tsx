@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { authClient } from "@/lib/auth-client";
+import { usePathname } from "next/navigation";
+import { useRef, type FocusEvent, type KeyboardEvent } from "react";
 import { nextMenuIndex } from "@/lib/menu-keys";
+import { useSignOut } from "./use-sign-out";
 
 export function Brand() {
   return (
@@ -55,30 +55,13 @@ export function Navbar({
   categories: { slug: string; name: string }[];
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const mobile = useRef<HTMLDetailsElement>(null);
   const account = useRef<HTMLDetailsElement>(null);
-  const [logoutError, setLogoutError] = useState(false);
+  const { signOut, failed: logoutError } = useSignOut(closeMenus);
 
   function closeMenus() {
     if (mobile.current) mobile.current.open = false;
     if (account.current) account.current.open = false;
-  }
-
-  async function signOut() {
-    setLogoutError(false);
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setLogoutError(true);
-        return;
-      }
-      closeMenus();
-      router.replace("/");
-      router.refresh();
-    } catch {
-      setLogoutError(true);
-    }
   }
 
   const categoryLinks = categories.map(({ slug, name }) => {
@@ -103,6 +86,9 @@ export function Navbar({
         </Link>
       )}
       <Link href="/account" onClick={closeMenus}>
+        My wallpapers
+      </Link>
+      <Link href="/account/orders" onClick={closeMenus}>
         Orders
       </Link>
       <Link href="/account/settings" onClick={closeMenus}>

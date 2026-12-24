@@ -82,7 +82,7 @@ const noOverflow = async (page: Page) =>
     ),
   ).toBeLessThanOrEqual(0);
 
-test.fixme("the owner downloads after the mail link has expired", async () => {
+test("the owner downloads after the mail link has expired", async () => {
   const { scene, order, client } = await setup();
   const response = await ask(client, order.item, "desktop.mp4");
   expect(response.status()).toBe(200);
@@ -95,7 +95,7 @@ test.fixme("the owner downloads after the mail link has expired", async () => {
     .toBe(1);
 });
 
-test.fixme("strangers, signed-out visitors and other origins are refused", async () => {
+test("strangers, signed-out visitors and other origins are refused", async () => {
   const { order, client } = await setup();
   const stranger = await signedIn(await createCustomer());
   const foreign = await ask(stranger, order.item, "desktop.mp4");
@@ -115,13 +115,13 @@ test.fixme("strangers, signed-out visitors and other origins are refused", async
   expect((await client.get("/api/account/download")).status()).toBe(405);
 });
 
-test.fixme("a refunded order is refused", async () => {
+test("a refunded order is refused", async () => {
   const { order, client } = await setup();
   await db.order.update({ where: { id: order.id }, data: { status: "REFUNDED" } });
   expect((await ask(client, order.item, "desktop.mp4")).status()).toBe(404);
 });
 
-test.fixme("a revoked order is refused until new links are made", async () => {
+test("a revoked order is refused until new links are made", async () => {
   const { customer, order, client } = await setup();
   const admin = await signedIn(await createAdmin());
   // All mail links have expired, there is still something to revoke.
@@ -134,7 +134,7 @@ test.fixme("a revoked order is refused until new links are made", async () => {
   expect(customer.email).toBeTruthy();
 });
 
-test.fixme("the limit of 50 downloads per file holds", async () => {
+test("the limit of 50 downloads per file holds", async () => {
   const { scene, order, client } = await setup();
   const key = `account-download:${order.item}:${scene.slug}/desktop.mp4`;
   await db.rateLimit.create({
@@ -147,7 +147,7 @@ test.fixme("the limit of 50 downloads per file holds", async () => {
   expect((await ask(client, order.item, "desktop.mp4")).status()).toBe(200);
 });
 
-test.fixme("viewing the account counts nothing, clicking downloads", async ({ page }) => {
+test("viewing the account counts nothing, clicking downloads", async ({ page }) => {
   const { customer, scene, order } = await setup();
   const links = () => db.downloadLink.count({ where: { orderItemId: order.item } });
   const before = await links();
@@ -167,7 +167,7 @@ test.fixme("viewing the account counts nothing, clicking downloads", async ({ pa
   await download;
 });
 
-test.fixme("orders show a short reference and the full number", async ({ page }) => {
+test("orders show a short reference and the full number", async ({ page }) => {
   const { customer, order, scene } = await setup();
   await signIn(page, customer);
   await page.goto("/account/orders");
@@ -179,7 +179,7 @@ test.fixme("orders show a short reference and the full number", async ({ page })
   await expect(page.getByRole("button", { name: "Request new links" })).toBeVisible();
 });
 
-test.fixme("an empty account suggests scenes", async ({ page }) => {
+test("an empty account suggests scenes", async ({ page }) => {
   const customer = await createCustomer();
   await signIn(page, customer);
   await page.goto("/account");
@@ -187,7 +187,7 @@ test.fixme("an empty account suggests scenes", async ({ page }) => {
   await expect(page.locator(".shop-card").first()).toBeVisible();
 });
 
-test.fixme("the account fits a phone of 320px", async ({ page }) => {
+test("the account fits a phone of 320px", async ({ page }) => {
   const { customer } = await setup();
   await page.setViewportSize({ width: 320, height: 700 });
   await signIn(page, customer);
@@ -197,6 +197,6 @@ test.fixme("the account fits a phone of 320px", async ({ page }) => {
       await expect(page.getByRole("navigation", { name: "Account" }).getByRole("link", { name })).toBeVisible();
     await noOverflow(page);
   }
-  await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+  await page.locator(".account-header").getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL((url) => url.pathname === "/");
 });

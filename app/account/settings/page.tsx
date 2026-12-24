@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { AccountForms } from "./forms";
@@ -16,10 +15,7 @@ export default async function SettingsPage({
   const { error } = await searchParams;
 
   return (
-    <main className="wrap max-w-[400px] space-y-6 py-12 md:py-24">
-      <Link href="/account" className="inline-block py-1 underline">
-        Back to orders
-      </Link>
+    <main className="wrap account-main">
       <h1>Settings</h1>
       {error && (
         <p role="alert" className="text-sm text-danger">

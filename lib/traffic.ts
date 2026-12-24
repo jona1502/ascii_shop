@@ -117,6 +117,7 @@ export function ratio(part: number, whole: number) {
 const pageNames = new Map([
   ["/", "Home"],
   ["/account", "Account"],
+  ["/account/orders", "Account orders"],
   ["/account/settings", "Account settings"],
   ["/cart", "Cart"],
   ["/checkout/success", "Checkout success"],

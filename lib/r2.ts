@@ -57,6 +57,11 @@ function fileCommand(bucket: string, file: string) {
   });
 }
 
+/** Throws if downloads cannot work, so a page can say so before a click. */
+export function assertStorage() {
+  storage();
+}
+
 /** The short-lived storage address the download route redirects to. */
 export async function presignDownload(file: string) {
   const { s3, bucket } = storage();
