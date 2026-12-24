@@ -7,7 +7,7 @@ const previews = async () => (slug, format, card) => ({
 });
 const product = { slug: "aurora", name: "Northern Lights", available: true };
 
-test("a live scene brings its name and picture", { todo: true }, async () => {
+test("a live scene brings its name and picture", async () => {
   const { loadAuthScene } = await import("../lib/auth-scene.ts");
   assert.deepEqual(
     await loadAuthScene("aurora", async () => product, previews),

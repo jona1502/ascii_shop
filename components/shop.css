@@ -664,6 +664,41 @@ a .shop-preview {
   border-radius: 0;
 }
 
+/*
+ * Phones and tablets: the picture on top, as tall as the form below leaves
+ * room for (--auth-form is what the form and the navbar need). Never taller
+ * than 88vw: that keeps the square preview's watermark out of the crop.
+ */
+@media (width < 1024px) {
+  .auth-shell {
+    --auth-form: 29rem;
+  }
+
+  /* Three fields, or the code step. */
+  .auth-shell:has(input[name="name"], .auth-own-title) {
+    --auth-form: 37.5rem;
+  }
+
+  .auth-picture {
+    height: clamp(
+      4.5rem,
+      100svh - var(--auth-form),
+      min(45svh, 88vw)
+    );
+  }
+
+  /* Northern lights over the mountains, the blossoming tree with the torii. */
+  .auth-picture .shop-preview :is(img, video) {
+    object-position: 50% 52%;
+  }
+
+  /* The ASCII city needs 24 rows: a low picture shows its street only. */
+  .auth-picture canvas {
+    top: auto;
+    height: max(100%, 18rem);
+  }
+}
+
 /* A later step of a form brings its own title. */
 .auth-shell:has(.auth-own-title) .auth-title {
   display: none;

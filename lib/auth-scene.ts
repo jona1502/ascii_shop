@@ -10,7 +10,7 @@ export async function loadAuthScene<Media>(
   slug: string,
   getProduct: (slug: string) => Promise<Scene | undefined>,
   loadPreviews: () => Promise<
-    (slug: string, format: "desktop" | "quadrat", card?: boolean) => Media
+    (slug: string, format: "quadrat") => Media
   >,
 ) {
   try {
@@ -20,10 +20,9 @@ export async function loadAuthScene<Media>(
     return {
       name: product.name,
       href: `/product/${slug}`,
-      // The square one fills half a large screen, the small card video of the
-      // wide one is enough for the strip of a phone.
-      large: previews(slug, "quadrat"),
-      strip: previews(slug, "desktop", true),
+      // The square one fits both: half of a large screen, and the nearly
+      // square picture on top of a phone.
+      media: previews(slug, "quadrat"),
     };
   } catch {
     return undefined;

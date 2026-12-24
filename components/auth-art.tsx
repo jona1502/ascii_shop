@@ -19,8 +19,7 @@ export function AuthArt({
   scene?: {
     name: string;
     href: string;
-    large: PreviewMedia;
-    strip: PreviewMedia;
+    media: PreviewMedia;
   };
 }) {
   const [failed, setFailed] = useState(false);
@@ -34,19 +33,13 @@ export function AuthArt({
   const lose = () => setFailed(true);
   return (
     <>
-      {/* The one that is not displayed loads neither picture nor video. */}
-      <div aria-hidden="true">
-        <div className="auth-strip absolute inset-0 lg:hidden">
-          <Preview media={scene.strip} sizes="100vw" onMissing={lose} />
-        </div>
-        <div className="absolute inset-0 hidden lg:block">
-          <Preview
-            media={scene.large}
-            format="quadrat"
-            sizes="54vw"
-            onMissing={lose}
-          />
-        </div>
+      <div aria-hidden="true" className="absolute inset-0">
+        <Preview
+          media={scene.media}
+          format="quadrat"
+          sizes="(width < 1024px) 100vw, 54vw"
+          onMissing={lose}
+        />
       </div>
       <Link
         href={scene.href}

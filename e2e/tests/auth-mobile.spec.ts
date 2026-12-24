@@ -18,7 +18,7 @@ for (const { path, button, share } of [
   // Three fields: the picture gives way so that the button stays in view.
   { path: "/sign-up", button: labels.signUp, share: 0.25 },
 ])
-  test.fixme(`${path} on a phone`, async ({ page }) => {
+  test(`${path} on a phone`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
     const picture = await art(page);
@@ -30,7 +30,7 @@ for (const { path, button, share } of [
     await expect(submit(page, button)).toBeInViewport({ ratio: 1 });
   });
 
-test.fixme("low and narrow screens keep the picture short", async ({ page }) => {
+test("low and narrow screens keep the picture short", async ({ page }) => {
   for (const [path, button] of [
     ["/sign-in", labels.signIn],
     ["/sign-up", labels.signUp],
@@ -50,7 +50,7 @@ test.fixme("low and narrow screens keep the picture short", async ({ page }) => 
 
 // The city draws at least 24 rows: a low picture shows its street, not all of
 // them squeezed together.
-test.fixme("the city keeps its letters in a low picture", async ({ page }) => {
+test("the city keeps its letters in a low picture", async ({ page }) => {
   await page.route("**/previews/**", (route) => route.fulfill({ status: 404 }));
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/sign-in");
@@ -60,7 +60,7 @@ test.fixme("the city keeps its letters in a low picture", async ({ page }) => {
   expect(canvas!.y + canvas!.height).toBeCloseTo(picture.y + picture.height, 0);
 });
 
-test.fixme("from 1024px the picture keeps its own half", async ({ page }) => {
+test("from 1024px the picture keeps its own half", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/sign-in");
   const picture = await art(page);
