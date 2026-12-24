@@ -55,7 +55,7 @@ export function PromoBannerForm({
         />
         Show the banner
       </label>
-      <label className="form-label block space-y-1">
+      <label className="form-label grid gap-1">
         Banner text
         <textarea
           className="field h-24 py-2 font-normal"
@@ -69,7 +69,7 @@ export function PromoBannerForm({
           it.
         </span>
       </label>
-      <label className="form-label block space-y-1">
+      <label className="form-label grid gap-1">
         Code of the banner
         <select
           className="field font-normal"
