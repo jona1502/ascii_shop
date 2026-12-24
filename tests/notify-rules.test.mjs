@@ -40,12 +40,98 @@ test("only a broken backup alerts", async () => {
   for (const level of ["off", "pending", "ok"]) assert.equal(backupNeedsAlert(level), false, level);
 });
 
-test("the new order mail names the order only", async () => {
+const sold = (name, price = 499, scene = "sakura") => ({
+  scene,
+  name,
+  package: "komplett",
+  price,
+});
+
+const paidOrder = (changes = {}) => ({
+  id: "cmf0order000000001a2b3c4d",
+  stripeSessionId: "cs_live_abc",
+  createdAt: new Date("2026-12-24T14:05:00Z"),
+  currency: "eur",
+  total: 499,
+  discount: null,
+  codeDiscount: null,
+  discountCode: null,
+  discountPercent: null,
+  items: [sold("Sakura")],
+  ...changes,
+});
+
+const newOrder = async (changes, url = "https://shop.example/") => {
   const { newOrderMail } = await load();
-  const mail = newOrderMail("order123", "https://shop.example/");
-  assert.match(mail.subject, /new order/i);
-  assert.match(mail.lines.join("\n"), /order123/);
-  assert.equal(mail.url, "https://shop.example/admin/orders/order123");
+  const mail = newOrderMail(paidOrder(changes), url);
+  // The formatters use other kinds of space.
+  return JSON.parse(JSON.stringify(mail).replace(/[\u00a0\u202f]/g, " "));
+};
+
+test("the new order subject says amount and scene", async () => {
+  assert.equal((await newOrder()).subject, "New order: €4.99 · Sakura");
+  const three = await newOrder({
+    total: 1497,
+    items: [sold("Sakura"), sold("Koi Pond"), sold("Neon Rain")],
+  });
+  assert.equal(three.subject, "New order: €14.97 · Sakura +2 more");
+});
+
+test("the new order mail keeps the currency of the order", async () => {
+  const mail = await newOrder({ currency: "usd" });
+  assert.equal(mail.subject, "New order: $4.99 · Sakura");
+  assert.equal(mail.sale.total, "$4.99");
+  assert.equal(mail.sale.items[0].amount, "$4.99");
+});
+
+test("the new order mail lists the sale", async () => {
+  const mail = await newOrder({}, "https://shop.example/");
+  assert.equal(mail.url, "https://shop.example/admin/orders/cmf0order000000001a2b3c4d");
+  assert.deepEqual(mail.sale, {
+    title: "New order: €4.99",
+    items: [{ name: "Sakura", pack: "Wallpaper pack", amount: "€4.99" }],
+    discount: null,
+    total: "€4.99",
+    time: "December 24, 2026 at 3:05 PM (Berlin time)",
+    reference: "#1A2B3C4D",
+    test: false,
+  });
+  assert.equal(mail.preview, "Wallpaper pack · #1A2B3C4D · December 24, 2026 at 3:05 PM (Berlin time)");
+  assert.equal((await newOrder({}, undefined)).url, undefined);
+});
+
+test("discount and code show when there was one", async () => {
+  const mail = await newOrder({
+    total: 1000,
+    discount: 497,
+    codeDiscount: 300,
+    discountCode: "XMAS",
+    discountPercent: 10,
+    items: [sold("Sakura"), sold("Koi Pond"), sold("Neon Rain")],
+  });
+  assert.deepEqual(mail.sale.discount, {
+    label: "Discount (10% quantity discount, code XMAS)",
+    amount: "€4.97",
+  });
+  assert.equal(mail.preview, "Sakura, Koi Pond, Neon Rain · code XMAS · #1A2B3C4D");
+});
+
+test("a free order and a test order say what they are", async () => {
+  const free = await newOrder({ total: 0, discount: 499, codeDiscount: 499, items: [sold("Sakura", 0)] });
+  assert.equal(free.subject, "New order: Free · Sakura");
+  assert.equal(free.sale.total, "€0.00");
+
+  const trial = await newOrder({ stripeSessionId: "cs_test_abc" });
+  assert.equal(trial.subject, "New test order: €4.99 · Sakura");
+  assert.equal(trial.sale.title, "New test order: €4.99");
+  assert.equal(trial.sale.test, true);
+});
+
+test("a scene name cannot break the subject, and one without a name is named", async () => {
+  const mail = await newOrder({ items: [sold("Sakura\r\nBcc: x@example.com\u2028\u0000!")] });
+  assert.doesNotMatch(mail.subject, /[\u0000-\u001f\u2028\u2029]/);
+  assert.equal(mail.subject, "New order: €4.99 · Sakura Bcc: x@example.com !");
+  assert.equal((await newOrder({ items: [sold(null)] })).subject, "New order: €4.99 · sakura");
 });
 
 test("a payment method problem is mailed once a day", async () => {
