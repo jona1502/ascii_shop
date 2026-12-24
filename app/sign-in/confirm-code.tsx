@@ -88,7 +88,7 @@ export function ConfirmCode({
       else {
         setCode("");
         setMessage(
-          "If a confirmation is pending for this address, a new code is on its way.",
+          "If a confirmation is pending for this address, a new code is on its way. Only a few codes can be sent per hour: if none arrives, use the last one.",
         );
         setWait(codeRules.resendAfterSeconds);
       }

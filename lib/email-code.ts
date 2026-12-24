@@ -4,6 +4,7 @@ import { emailOTP } from "better-auth/plugins";
 import { prisma } from "./db";
 import { sendCodeMail } from "./email";
 import { codeRules } from "./email-code-rules";
+import { consume, hashedPart } from "./rate-limit";
 
 const sendPath = "/email-otp/send-verification-otp";
 const verifyPath = "/email-otp/verify-email";
@@ -21,6 +22,16 @@ async function mailCode(email: string, code: string, type: string) {
   if (!user || user.emailVerified) return;
   await sendCodeMail(email, code, user.id);
 }
+
+/**
+ * False once an address had its codes for this hour. Counted for every address,
+ * whether there is an account or not, so that the answers stay the same.
+ */
+const mayCreateCode = (email: string) =>
+  consume(
+    `email-code:${hashedPart(email.toLowerCase())}`,
+    codeRules.perAddress,
+  );
 
 /**
  * The plugin also verifies the address of a confirmed account, which would be a
@@ -41,7 +52,6 @@ export function emailCodePlugins() {
     expiresIn: codeRules.expiresInSeconds,
     allowedAttempts: codeRules.attempts,
     storeOTP: "hashed",
-    sendVerificationOnSignUp: true,
     sendVerificationOTP: ({ email, otp: code, type }) =>
       mailCode(email, code, type),
   });
@@ -58,6 +68,9 @@ export function emailCodePlugins() {
             if (type !== "email-verification")
               throw new APIError("BAD_REQUEST", { message: "Invalid OTP type" });
             if (typeof email !== "string" || !email.includes("@")) return;
+            // No new code and no mail; the last one stays valid.
+            if (!(await mayCreateCode(email)))
+              return ctx.json({ success: true });
             if (await ctx.context.internalAdapter.findUserByEmail(email)) return;
             // The plugin drops the code of an unknown address. Wrong tries
             // would then be counted for known addresses only, which tells
@@ -88,6 +101,21 @@ export function emailCodePlugins() {
         },
       ],
       after: [
+        {
+          // Instead of the plugin's own sending, which knows no limit.
+          matcher: ({ path }: { path?: string }) => path === "/sign-up/email",
+          handler: createAuthMiddleware(async (ctx) => {
+            const returned = ctx.context.returned as
+              { user?: { email: string } } | undefined;
+            if (returned instanceof Error || !returned?.user) return;
+            const { email } = returned.user;
+            if (!(await mayCreateCode(email))) return;
+            await otp.endpoints.sendVerificationOTP({
+              body: { email, type: "email-verification" },
+              context: ctx.context,
+            });
+          }),
+        },
         {
           matcher: ({ path }: { path?: string }) => path === verifyPath,
           handler: createAuthMiddleware(async (ctx) => {

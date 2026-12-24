@@ -1,11 +1,11 @@
 // Server only: stores withdrawal declarations and sends their confirmation.
 // Nothing here refunds anything.
-import { createHmac } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { sendWithdrawalMail } from "./email";
 import { notifyOperator } from "./notify";
 import { networkOf } from "./page-view-rules";
+import { consume, hashedPart } from "./rate-limit";
 import {
   limitPrefix,
   matchState,
@@ -17,34 +17,8 @@ import {
 } from "./withdrawal-rules";
 
 /** Addresses and order numbers do not appear in the RateLimit table. */
-function bucket(kind: string, value = "") {
-  const hash = value
-    ? ":" +
-      createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
-        .update(value)
-        .digest("hex")
-    : "";
-  return `${limitPrefix}${kind}${hash}`;
-}
-
-/** Counts one use; false once the limit of the window is reached. */
-async function consume(
-  key: string,
-  { limit, windowMs }: { limit: number; windowMs: number },
-  db: Prisma.TransactionClient = prisma,
-) {
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + windowMs);
-  const rows = await db.$queryRaw<unknown[]>`
-    INSERT INTO "RateLimit" ("key", "count", "expiresAt")
-    VALUES (${key}, 1, ${expiresAt})
-    ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimit"."expiresAt" <= ${now} THEN 1 ELSE "RateLimit"."count" + 1 END,
-      "expiresAt" = CASE WHEN "RateLimit"."expiresAt" <= ${now} THEN ${expiresAt} ELSE "RateLimit"."expiresAt" END
-    WHERE "RateLimit"."expiresAt" <= ${now} OR "RateLimit"."count" < ${limit}
-    RETURNING "count"`;
-  return rows.length > 0;
-}
+const bucket = (kind: string, value = "") =>
+  `${limitPrefix}${kind}${value ? `:${hashedPart(value)}` : ""}`;
 
 /**
  * Stores a checked declaration, or returns null when a limit is reached. An

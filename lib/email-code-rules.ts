@@ -5,6 +5,8 @@ export const codeRules = {
   expiresInSeconds: 10 * 60,
   /** Wrong tries per code, then a new one is needed. */
   attempts: 5,
+  /** New codes per address, however many networks ask for them. */
+  perAddress: { limit: 5, windowMs: 60 * 60 * 1000 },
   /** How long the page waits before it offers to send another one. */
   resendAfterSeconds: 30,
 };

@@ -32,7 +32,7 @@ const stored = async (email: string) =>
     })
   ).map(({ value }) => value);
 
-test.fixme("sign-up and resend share five codes an hour", async () => {
+test("sign-up and resend share five codes an hour", async () => {
   const person = newCustomer();
   await post("/sign-up/email", person);
   for (let sent = 1; sent < 5; sent++) {
@@ -67,7 +67,7 @@ test.fixme("sign-up and resend share five codes an hour", async () => {
   expect(await codesFor(person.email)).toHaveLength(5);
 });
 
-test.fixme("unknown and confirmed addresses are limited alike", async () => {
+test("unknown and confirmed addresses are limited alike", async () => {
   const confirmed = await createAdmin();
   const unknown = newCustomer();
   for (const { email } of [confirmed, unknown]) {
@@ -80,7 +80,7 @@ test.fixme("unknown and confirmed addresses are limited alike", async () => {
   }
 });
 
-test.fixme("a new hour allows new codes", async () => {
+test("a new hour allows new codes", async () => {
   const { email } = newCustomer();
   for (let attempt = 0; attempt < 5; attempt++) await send(email);
   const last = await stored(email);

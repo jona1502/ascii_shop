@@ -69,7 +69,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 | Styling | Tailwind CSS mit den Tokens aus [DESIGN.md](DESIGN.md) | Schlichter weißer Shop, ASCII nur in der Hero |
 | Zahlung | Stripe Checkout mit Stripe Tax | Volle Kontrolle über Checkout und Daten, Stripe Tax berechnet die Umsatzsteuer je Kundenland |
 | ORM | Prisma | Schema, Migrationen und typsicherer Zugriff auf Postgres |
-| Login | Better Auth mit Prisma-Adapter | E-Mail und Passwort, Bestätigen der Adresse per 6-stelligem Code (10 Minuten gültig, 5 Versuche), Passwort-Reset per Link, Mails per Resend, Sessions in Postgres |
+| Login | Better Auth mit Prisma-Adapter | E-Mail und Passwort, Bestätigen der Adresse per 6-stelligem Code (10 Minuten gültig, 5 Versuche, höchstens 5 Codes je Adresse und Stunde), Passwort-Reset per Link, Mails per Resend, Sessions in Postgres |
 | E-Mail | Resend | Einfache API für die Bestellmails mit den Download-Links |
 | Datenbank | PostgreSQL (Docker-Container auf dem Server) | Bestellungen, Kunden-E-Mails und ausgestellte Download-Links |
 | Dateien | Cloudflare R2 (S3-kompatibel) | Keine Kosten für ausgehenden Traffic, wichtig bei 4K-Videos |
