@@ -512,7 +512,7 @@ Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Se
 
 1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung bei Stripe einschalten.
 2. Nur bei `SHOP_TAX_MODE=stripe` (siehe [Umsatzsteuer](#umsatzsteuer)): Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
-3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen), für Rabattcodes zusätzlich Coupons und Promotion Codes (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
+3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen), für Rabattcodes zusätzlich Coupons und Promotion Codes (Schreiben). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
 4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen sechs Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
 5. Im Admin unter Einstellungen den Checkout ausschalten.
 6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
@@ -588,7 +588,7 @@ Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count p
 
 ## Rabatte
 
-Ab Werk gibt es keine. Beides wird unter `/admin/settings` geschaltet und im Audit-Log festgehalten. Regeln und Grenzen: [Mengenrabatt und Rabattcodes](decisions/2026-12-22-mengenrabatt-und-rabattcodes.md). Vor dem Einschalten die dort genannte rechtliche Prüfung klären.
+Ab Werk gibt es keine. Der Mengenrabatt wird unter `/admin/settings` eingestellt, Rabattcodes unter `/admin/discounts`; beides steht im Audit-Log. Regeln und Grenzen: [Mengenrabatt und Rabattcodes](decisions/2026-12-22-mengenrabatt-und-rabattcodes.md). Vor dem Einschalten die dort genannte rechtliche Prüfung klären.
 
 ### Mengenrabatt einschalten
 
@@ -596,21 +596,30 @@ Ab Werk gibt es keine. Beides wird unter `/admin/settings` geschaltet und im Aud
 2. Testen: Szenen in den Warenkorb legen. Er zeigt Summe vor Rabatt, Rabatt, Summe und den Abstand zur nächsten Stufe. Mit Test-Key bis zur Zahlungsseite gehen, dort müssen dieselben Beträge stehen.
 3. Ausschalten: alle Stufen entfernen und speichern.
 
-### Rabattcodes einschalten
+### Rabattcodes
 
-1. Reicht der Key nicht aus: Ein eingeschränkter Key (`rk_…`) braucht zusätzlich Leserecht auf Coupons und Promotion Codes. Ohne dieses Recht fehlt nur der Name des Codes an der Bestellung.
-2. Im Stripe-Dashboard einen Gutschein und darin einen Promotion-Code anlegen, für Test- und Livemodus getrennt ([Anleitung](https://docs.stripe.com/payments/checkout/discounts)). Nicht auf einzelne Produkte beschränken.
-3. Im Admin „Discount codes“ ankreuzen und speichern.
-4. Mit Test-Key und `stripe listen` durchspielen, jeweils Bestellmail, Admin und Konto ansehen:
+**Recht des Keys:** Ein eingeschränkter Key (`rk_…`) braucht **Schreibrecht** auf Coupons und Promotion Codes. Früher reichte Lesen. Das Recht im Stripe-Dashboard am Key ergänzen, für Test- und Livemodus getrennt. Fehlt es, meldet `/admin/discounts` das beim Anlegen oder Umschalten; fehlt auch das Leserecht, erscheint die Meldung statt der Liste, und das Banner bleibt aus.
+
+1. Unter `/admin/discounts` im Abschnitt „New code“ Code, Prozentsatz und bei Bedarf Ablauftag (gilt bis Tagesende, Berliner Zeit) und maximale Einlösungen angeben. Der Shop legt in Stripe einen Gutschein (einmalig) und dazu den Promotion-Code an. Gespeichert wird nur bei Stripe.
+2. Unter „Settings“ den Haken „Discount codes“ setzen und speichern. Ohne ihn kann niemand einen Code eingeben, die Seite „Discounts“ weist darauf hin.
+3. Mit Test-Key und `stripe listen` durchspielen, jeweils Bestellmail, Admin und Konto ansehen:
    - Teilrabatt mit Testkarte: Der Betrag stimmt, der Code steht an der Bestellung.
    - Code über 100 %: Die Bestellung entsteht ohne Zahlung und wird geliefert.
    - Code zusammen mit dem Mengenrabatt.
    - Teil erstatten.
-5. Ausschalten: den Haken entfernen. Bereits offene Zahlungsseiten nehmen den Code noch bis zu 24 Stunden an.
+4. Abschalten: einzelne Codes unter `/admin/discounts` mit „Deactivate“, alle zusammen über den Haken „Discount codes“. Bereits offene Zahlungsseiten nehmen Codes noch bis zu 24 Stunden an, wenn der Haken entfernt wird.
+
+Die Liste zeigt auch Codes aus dem Stripe-Dashboard (höchstens die neuesten 500). Dort angelegte Codes nicht auf einzelne Produkte beschränken. Ein abgelaufener oder aufgebrauchter Code lässt sich nicht wieder einschalten.
+
+**„First order only“ nicht als Sperre verstehen:** Der Checkout legt keinen Stripe-Customer an. Laut [Stripe-Dokumentation](https://docs.stripe.com/payments/checkout/discounts#limit-by-first-time-order) werden solche Codes dann angenommen, auch wenn jemand schon gekauft hat. Wer wirklich begrenzen will, nutzt die maximale Zahl an Einlösungen (gilt über alle Kundinnen und Kunden zusammen).
+
+### Aktionsbanner
+
+Unter `/admin/discounts`, Abschnitt „Promo banner“: Haken, Text (höchstens 280 Zeichen, reiner Text) und der zugehörige Code. Das Banner erscheint nur, wenn zusätzlich „Discount codes“ an ist, der Checkout offen ist (kein Wartungsmodus) und der Code bei Stripe nutzbar ist: aktiv, nicht abgelaufen, nicht aufgebraucht, nicht auf eine Person beschränkt. Die Seite sagt, warum es gerade fehlt. Den Zustand bei Stripe merkt sich der Shop etwa eine Minute; Änderungen im Admin gelten sofort, Änderungen im Dashboard und Einlösungen nach gut einer Minute. Ist Stripe nicht erreichbar, bleibt das Banner aus.
 
 Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do not match the payment.` und Stripe wiederholt das Ereignis.
 
-**Vor einem Rollback** auf ein Image ohne diese Funktion die Codes ausschalten und warten, bis offene Zahlungen abgeschlossen sind. Das alte Image lehnt Bestellungen mit Code ab und liefert Bestellungen über 0 € nicht. Bestellungen mit Mengenrabatt allein verarbeitet es.
+**Vor einem Rollback** auf ein Image ohne Rabattfunktion die Codes ausschalten und warten, bis offene Zahlungen abgeschlossen sind. Das alte Image lehnt Bestellungen mit Code ab und liefert Bestellungen über 0 € nicht. Bestellungen mit Mengenrabatt allein verarbeitet es.
 
 ## Verkäufer und Rechtstexte
 
