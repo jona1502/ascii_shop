@@ -31,7 +31,7 @@ function goodProbe(file) {
     averageRate: "60/1", pixelFormat: "yuv420p", duration: 12 };
 }
 
-test("the pack is the six files every scene sells", { todo: true }, () => {
+test("the pack is the six files every scene sells", () => {
   const { packFiles } = load();
   const files = packFiles("sakura");
   assert.deepEqual(files.map((file) => file.name), names);
@@ -40,7 +40,7 @@ test("the pack is the six files every scene sells", { todo: true }, () => {
   assert.deepEqual([files[4].width, files[4].height], [1080, 1080]);
 });
 
-test("a scene is found directly or in a group, never in a dot folder", { todo: true }, async (t) => {
+test("a scene is found directly or in a group, never in a dot folder", async (t) => {
   const { findScene } = load();
   const root = await tree(t, ["nyc/nyc.py", "nature/sakura/sakura.py",
     ".claude/old/sakura/sakura.py", "empty/readme"]);
@@ -49,7 +49,7 @@ test("a scene is found directly or in a group, never in a dot folder", { todo: t
   await assert.rejects(findScene(root, "snow"), /not found/);
 });
 
-test("an ambiguous scene needs its group", { todo: true }, async (t) => {
+test("an ambiguous scene needs its group", async (t) => {
   const { findScene, parseSceneArgument } = load();
   const root = await tree(t, ["aurora/aurora.py", "nature/aurora/aurora.py"]);
   await assert.rejects(findScene(root, "aurora"), /Ambiguous[\s\S]*nature\/aurora/);
@@ -57,21 +57,21 @@ test("an ambiguous scene needs its group", { todo: true }, async (t) => {
   assert.equal(await findScene(root, "aurora", "nature"), join(root, "nature", "aurora"));
 });
 
-test("a slug the shop cannot use is refused", { todo: true }, () => {
+test("a slug the shop cannot use is refused", () => {
   const { parseSceneArgument } = load();
   for (const bad of ["new", "Sakura", "fc-koeln", "../x", ".hidden/x", "a/b/c"]) {
     assert.throws(() => parseSceneArgument(bad), undefined, bad);
   }
 });
 
-test("scene.json gives integer cents", { todo: true }, () => {
+test("scene.json gives integer cents", () => {
   const { parseSceneJson } = load();
   for (const [price, cents] of [[3, 300], [0.07, 7], [19.99, 1999]]) {
     assert.equal(parseSceneJson(JSON.stringify({ ...scene, price })).price, cents);
   }
 });
 
-test("every problem of scene.json is named", { todo: true }, () => {
+test("every problem of scene.json is named", () => {
   const { parseSceneJson } = load();
   assert.throws(() => parseSceneJson("{"), /not valid JSON/);
   assert.throws(() => parseSceneJson("[]"), /object/);
@@ -84,7 +84,7 @@ test("every problem of scene.json is named", { todo: true }, () => {
   }
 });
 
-test("the description is what the admin reads", { todo: true }, () => {
+test("the description is what the admin reads", () => {
   const { buildDescription } = load();
   const files = [{ name: names[0], size: 5 }, { name: names[1], size: 7 }];
   assert.deepEqual(buildDescription("sakura", { ...scene, price: 300 }, files), {
@@ -93,7 +93,7 @@ test("the description is what the admin reads", { todo: true }, () => {
   });
 });
 
-test("wrong renders are reported", { todo: true }, () => {
+test("wrong renders are reported", () => {
   const { packFiles, checkPack } = load();
   const files = packFiles("sakura");
   const results = files.map(goodProbe);
@@ -148,7 +148,7 @@ async function publish(t, { failing, probe = goodProbe } = {}) {
   return { client, run, root };
 }
 
-test("the description is uploaded last, to the private bucket", { todo: true }, async (t) => {
+test("the description is uploaded last, to the private bucket", async (t) => {
   const { client, run } = await publish(t);
   await run;
   assert.deepEqual(client.writes.map(({ bucket, key }) => `${bucket}/${key}`), [
@@ -161,7 +161,7 @@ test("the description is uploaded last, to the private bucket", { todo: true }, 
   assert.deepEqual(JSON.parse(last.body).files, names.map((name) => ({ name, size: 1 })));
 });
 
-test("after a failed check nothing is uploaded", { todo: true }, async (t) => {
+test("after a failed check nothing is uploaded", async (t) => {
   const { client, run } = await publish(t, {
     probe: (file) => ({ ...goodProbe(file), width: 1 }),
   });
@@ -169,14 +169,14 @@ test("after a failed check nothing is uploaded", { todo: true }, async (t) => {
   assert.deepEqual(client.writes, []);
 });
 
-test("a failed upload leaves the description unwritten", { todo: true }, async (t) => {
+test("a failed upload leaves the description unwritten", async (t) => {
   const { client, run } = await publish(t, { failing: "sakura/sakura-art.png" });
   await assert.rejects(run, /upload failed/);
   assert.ok(client.writes.length);
   assert.ok(!client.writes.some(({ key }) => key.startsWith("new-scenes/")));
 });
 
-test("the art repo comes from --source, the environment or next to the shop", { todo: true }, async (t) => {
+test("the art repo comes from --source, the environment or next to the shop", async (t) => {
   const { findArtRoot } = load();
   const root = await tree(t, ["shop/x", "ascii_art/x", "other/x"]);
   const shop = join(root, "shop");

@@ -1,0 +1,201 @@
+#!/usr/bin/env -S node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
+// Renders one scene of the art repo, checks it and puts it into the shop's
+// storage. The admin creates the scene from the description uploaded last.
+const { execFileSync, spawn } = require("node:child_process");
+const { rmSync } = require("node:fs");
+const { access, mkdir, mkdtemp, readFile } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
+const { dirname, join, resolve } = require("node:path");
+const { parseArgs } = require("node:util");
+const rules = require("./publish-rules");
+const { previewSources, r2FromEnv } = require("./scene-upload");
+
+const projectRoot = resolve(__dirname, "..");
+
+const help = `Usage: scripts/publish-scene [options] <scene | group/scene>
+
+Renders the pack of one scene, checks it with ffprobe and uploads previews,
+pack files and a description for the admin (Catalog, "New scenes in storage").
+
+  --source <dir>   art repo (else ASCII_ART_DIR, ../ascii, ../ascii_art)
+  --python <path>  interpreter (else ASCII_ART_PYTHON, <art repo>/.venv/bin/python)
+  --dry-run        render and check only; no storage access, no credentials
+  --keep           keep the temporary folder with the renders
+  --help
+
+The scene folder needs a scene.json:
+${rules.exampleSceneJson}`;
+
+function git(directory, args) {
+  return execFileSync("git", ["--no-optional-locks", "-C", directory, ...args],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+}
+
+// Worktrees live inside the main checkout; the art repo lies next to that one.
+function mainCheckout() {
+  try {
+    return dirname(git(projectRoot, ["rev-parse", "--path-format=absolute", "--git-common-dir"]));
+  } catch {
+    return projectRoot;
+  }
+}
+
+function warnUncommitted(folder) {
+  let changes;
+  try {
+    changes = git(folder, ["status", "--porcelain", "--", "."]);
+  } catch {
+    return; // Not a git checkout, nothing to compare with.
+  }
+  if (changes) console.warn(`Warning: uncommitted changes in ${folder}:\n${changes}`);
+}
+
+async function readScene(folder) {
+  const path = join(folder, "scene.json");
+  let text;
+  try {
+    text = await readFile(path, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error(`Missing ${path}. Create it, for example:\n${rules.exampleSceneJson}`);
+  }
+  return rules.parseSceneJson(text);
+}
+
+// The renderer and its workers form their own process group, so that an
+// interrupt can stop all of them before the folder is removed.
+let renderer;
+
+function run(command, args, options) {
+  return new Promise((done, fail) => {
+    renderer = spawn(command, args, { ...options, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    let output = "";
+    const collect = (chunk) => { output = (output + chunk).slice(-4000); };
+    renderer.stdout.on("data", collect);
+    renderer.stderr.on("data", collect);
+    renderer.on("error", fail);
+    renderer.on("close", (code, signal) => {
+      renderer = undefined;
+      if (code === 0) done();
+      else fail(new Error(`Render failed (${signal ?? `exit code ${code}`}):\n${output.trim()}`));
+    });
+  });
+}
+
+async function render({ python, root, folder, slug, directory }) {
+  const script = join(folder, `${slug}.py`);
+  const files = rules.packFiles(slug).map((file) => ({ ...file, path: join(directory, file.name) }));
+  // One after another: there is one GPU.
+  for (const file of files) {
+    const started = Date.now();
+    process.stdout.write(`Rendering ${file.name} ... `);
+    await run(python, [script, ...file.args, "--out", file.path], {
+      cwd: root,
+      // No __pycache__ in the art repo.
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
+    });
+    console.log(`${((Date.now() - started) / 1000).toFixed(1)} s`);
+  }
+  return files;
+}
+
+function probe({ path }) {
+  const { streams, format } = JSON.parse(execFileSync("ffprobe", [
+    "-v", "error", "-select_streams", "v:0", "-of", "json",
+    "-show_entries", "stream=codec_name,width,height,pix_fmt,r_frame_rate,avg_frame_rate:format=duration",
+    path,
+  ], { encoding: "utf8" }));
+  const stream = streams[0] ?? {};
+  return {
+    codec: stream.codec_name, width: stream.width, height: stream.height, pixelFormat: stream.pix_fmt,
+    rate: stream.r_frame_rate, averageRate: stream.avg_frame_rate, duration: Number(format?.duration),
+  };
+}
+
+async function listDryRun(slug, scene, files) {
+  const description = rules.buildDescription(slug, scene, await rules.fileSizes(files));
+  console.log("\nDry run, nothing uploaded. A real run uploads, in this order:");
+  for (const [format, source] of Object.entries(previewSources(slug))) {
+    console.log(`  public   ${slug}/${format}.mp4, .jpg and their smaller copies (watermarked, from ${source})`);
+  }
+  console.log("  public   manifest.json");
+  for (const { name, size } of description.files) console.log(`  private  ${slug}/${name} (${size} bytes)`);
+  console.log(`  private  ${rules.descriptionKey(slug)}:`);
+  console.log(JSON.stringify(description, null, 2));
+  console.log("Files already in storage under these names would be replaced.");
+}
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    options: {
+      help: { type: "boolean" },
+      "dry-run": { type: "boolean" },
+      keep: { type: "boolean" },
+      source: { type: "string" },
+      python: { type: "string" },
+    },
+    allowPositionals: true,
+  });
+  if (values.help) return console.log(help);
+  if (positionals.length !== 1) throw new Error(`Pass exactly one scene.\n\n${help}`);
+
+  // Everything that can be wrong is checked before the first render.
+  const { group, slug } = rules.parseSceneArgument(positionals[0]);
+  const root = await rules.findArtRoot({ source: values.source, env: process.env, shop: mainCheckout() });
+  const folder = await rules.findScene(root, slug, group);
+  const scene = await readScene(folder);
+  const chosen = values.python || process.env.ASCII_ART_PYTHON;
+  const python = chosen ? resolve(chosen) : join(root, ".venv", "bin", "python");
+  await access(python).catch(() => {
+    throw new Error(`Python not found: ${python}. Create the .venv of the art repo or use --python.`);
+  });
+  let storage;
+  if (!values["dry-run"]) {
+    require("@next/env").loadEnvConfig(projectRoot);
+    storage = r2FromEnv(process.env);
+  }
+  console.log(`Scene: ${folder}`);
+  warnUncommitted(folder);
+
+  const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-publish-"));
+  const cleanup = () => {
+    if (!values.keep) rmSync(tempDir, { recursive: true, force: true });
+    else console.log(`Kept: ${tempDir}`);
+  };
+  let interrupted = false;
+  const interrupt = () => {
+    interrupted = true;
+    // The render promise rejects once the group is gone, then `finally` cleans up.
+    if (renderer) return process.kill(-renderer.pid, "SIGTERM");
+    cleanup();
+    process.exit(130);
+  };
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, interrupt);
+  try {
+    const directory = join(tempDir, "pack");
+    await mkdir(directory);
+    const files = await render({ python, root, folder, slug, directory });
+    if (values["dry-run"]) {
+      await rules.checkFiles(files, probe);
+      console.log("All files passed the checks.");
+      await listDryRun(slug, scene, files);
+    } else {
+      const { replaced } = await rules.publishScene({ ...storage, slug, scene, files, probe, tempDir });
+      console.log(replaced
+        ? `\n${slug} was in storage already: the files under the same names are replaced. A scene that exists keeps the texts and price set in the admin.`
+        : `\n${slug} is in storage. Next: Admin, Catalog, "New scenes in storage", "Create draft", then set it live.`);
+    }
+  } catch (error) {
+    if (!interrupted) throw error;
+    console.error("Interrupted.");
+    process.exitCode = 130;
+  } finally {
+    storage?.client.destroy();
+    cleanup();
+  }
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

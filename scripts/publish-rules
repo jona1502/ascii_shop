@@ -1,0 +1,183 @@
+// The rules of scripts/publish-scene: where a scene lives, what its
+// scene.json may hold, which renders are accepted and in which order they
+// reach storage. No ffmpeg and no credentials here, so the tests load it.
+const { readdir, stat, writeFile } = require("node:fs/promises");
+const { join, resolve } = require("node:path");
+const { parseEuroPrice, sceneLimits, slugError } = require("../lib/catalog-admin.ts");
+const { categorySlugError } = require("../lib/category-rules.ts");
+const { loadRemoteManifest, previewSources, upload, uploadScene } = require("./scene-upload");
+
+// The files every scene sells, in this order: name suffix, renderer flags
+// and the picture ffprobe must find. Change the pack here and nowhere else.
+const video = (suffix, width, height, args) => ({ suffix, width, height, args, kind: "video" });
+const image = (suffix, width, height, args) =>
+  ({ suffix, width, height, args: [...args, "--preview", "4"], kind: "image" });
+const wide = (res) => ["--wide", "--res", String(res)];
+const pack = [
+  video("-1920x1080.mp4", 1920, 1080, wide(1080)),
+  video("-2560x1440.mp4", 2560, 1440, wide(1440)),
+  video("-3840x2160.mp4", 3840, 2160, wide(2160)),
+  image("-1920x1080.png", 1920, 1080, wide(1080)),
+  video("-art.mp4", 1080, 1080, ["--art-only"]),
+  image("-art.png", 1080, 1080, ["--art-only"]),
+];
+
+const packFiles = (slug) => pack.map(({ suffix, ...file }) => ({ name: `${slug}${suffix}`, ...file }));
+
+const exampleSceneJson = `{
+  "name": "Sakura",
+  "description": "A cherry tree by a moonlit lake.",
+  "category": "nature",
+  "price": 3
+}`;
+
+const isDirectory = (path) => stat(path).then((found) => found.isDirectory(), () => false);
+const isFile = (path) => stat(path).then((found) => found.isFile(), () => false);
+
+// An explicit folder must exist; else the first one next to the shop.
+async function findArtRoot({ source, env, shop }) {
+  const explicit = source || env.ASCII_ART_DIR;
+  if (explicit) {
+    const path = resolve(explicit);
+    if (await isDirectory(path)) return path;
+    throw new Error(`Art repo not found: ${path}`);
+  }
+  const candidates = ["ascii", "ascii_art"].map((name) => resolve(shop, "..", name));
+  for (const path of candidates) {
+    if (await isDirectory(path)) return path;
+  }
+  throw new Error(`Art repo not found. Looked for ${candidates.join(" and ")}; use --source or ASCII_ART_DIR.`);
+}
+
+// "sakura", or "ascii-nature/sakura" to tell two scenes of one name apart.
+function parseSceneArgument(argument) {
+  const parts = argument.replace(/\/+$/, "").split("/");
+  const slug = parts.pop();
+  const [group] = parts;
+  if (parts.length > 1 || (group !== undefined && !/^[\w-]+$/.test(group))) {
+    throw new Error(`Pass <scene> or <group>/<scene>, not "${argument}".`);
+  }
+  const problem = slugError(slug);
+  if (problem) throw new Error(`Scene "${slug}" cannot be used as a slug: ${problem}`);
+  return { group, slug };
+}
+
+// A scene folder is <root>/<slug> or <root>/<group>/<slug> with <slug>.py.
+async function findScene(root, slug, group) {
+  const groups = group !== undefined ? [group] : ["", ...(await readdir(root, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .map((entry) => entry.name).sort()];
+  const found = [];
+  for (const name of groups) {
+    const folder = join(root, name, slug);
+    if (await isFile(join(folder, `${slug}.py`))) found.push(folder);
+  }
+  if (found.length === 1) return found[0];
+  if (!found.length) {
+    throw new Error(`Scene "${slug}" not found in ${root}: no folder ${slug}/ with ${slug}.py, directly or in a group.`);
+  }
+  throw new Error(`Ambiguous scene "${slug}", pass <group>/<scene>. Found:\n  ${found.join("\n  ")}`);
+}
+
+// The checked content of scene.json, the price in integer cents.
+function parseSceneJson(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`scene.json is not valid JSON: ${error.message}`);
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("scene.json must hold one object.");
+  }
+  const errors = [];
+  const result = {};
+  for (const key of ["name", "description"]) {
+    const value = typeof data[key] === "string" ? data[key].trim() : "";
+    if (!value) errors.push(`"${key}" must be a text that is not empty.`);
+    else if (value.length > sceneLimits[key]) errors.push(`"${key}" can have up to ${sceneLimits[key]} characters.`);
+    else result[key] = value;
+  }
+  const categoryProblem = categorySlugError(data.category);
+  if (categoryProblem) errors.push(`"category" must be the slug of a category: ${categoryProblem}`);
+  else result.category = data.category;
+  // Reads the digits of the number, so no float ever turns 0.07 into 7.0000001.
+  const cents = typeof data.price === "number" ? parseEuroPrice(data.price) : null;
+  if (cents === null) {
+    errors.push(`"price" must be a number of euros above 0 with at most two decimals, for example 3 or 3.5.`);
+  } else result.price = cents;
+  if (errors.length) throw new Error(`scene.json:\n  ${errors.join("\n  ")}`);
+  return result;
+}
+
+// The contract with the admin side; `scene.price` is in cents.
+function buildDescription(slug, { name, description, category, price }, files) {
+  return {
+    version: 1, slug, name, description, category, price,
+    files: files.map((file) => ({ name: file.name, size: file.size })),
+  };
+}
+
+const descriptionKey = (slug) => `new-scenes/${slug}.json`;
+
+// What is wrong with the renders; `results[i]` is the probe of `files[i]`.
+function checkPack(files, results) {
+  const errors = [];
+  let seconds;
+  files.forEach((file, index) => {
+    const found = results[index];
+    const wrong = (what) => errors.push(`${file.name}: ${what}`);
+    if (found.width !== file.width || found.height !== file.height) {
+      wrong(`size is ${found.width}x${found.height}, expected ${file.width}x${file.height}`);
+    }
+    const codec = file.kind === "video" ? "h264" : "png";
+    if (found.codec !== codec) wrong(`codec is ${found.codec}, expected ${codec}`);
+    if (file.kind !== "video") return;
+    if (found.rate !== "60/1" || found.averageRate !== "60/1") {
+      wrong(`frame rate is ${found.rate} (average ${found.averageRate}), expected 60/1`);
+    }
+    if (found.pixelFormat !== "yuv420p") wrong(`pixel format is ${found.pixelFormat}, expected yuv420p`);
+    // Whole seconds, give or take half a frame.
+    const whole = Math.round(found.duration);
+    if (!(whole > 0 && Math.abs(found.duration - whole) < 1 / 120)) {
+      wrong(`duration is ${found.duration} s, expected whole seconds`);
+    } else if (seconds === undefined) seconds = whole;
+    else if (whole !== seconds) wrong(`duration is ${whole} s, the other videos have ${seconds} s`);
+  });
+  return errors;
+}
+
+// Every file is probed before the answer, so one run names every problem.
+async function checkFiles(files, probe) {
+  const results = [];
+  for (const file of files) results.push(await probe(file));
+  const errors = checkPack(files, results);
+  if (errors.length) throw new Error(`Checks failed, nothing was uploaded:\n  ${errors.join("\n  ")}`);
+}
+
+async function fileSizes(files) {
+  return Promise.all(files.map(async (file) => ({ ...file, size: (await stat(file.path)).size })));
+}
+
+// Checks, then previews, manifest and pack, and the description last: once
+// it is there, the admin can rely on everything it names.
+async function publishScene({ client, buckets, slug, scene, files, probe, tempDir, render }) {
+  await checkFiles(files, probe);
+  const description = buildDescription(slug, scene, await fileSizes(files));
+  const manifest = await loadRemoteManifest(client, buckets.publicBucket);
+  const replaced = Object.hasOwn(manifest.scenes, slug);
+  const sources = previewSources(slug);
+  const previews = Object.entries(sources).map(([format, name]) => ({
+    format, source: files.find((file) => file.name === name).path,
+  }));
+  await uploadScene({ client, buckets, manifest, slug, files, previews, tempDir, render });
+  const path = join(tempDir, "new-scene.json");
+  await writeFile(path, JSON.stringify(description));
+  await upload(client, buckets.privateBucket, descriptionKey(slug), path);
+  return { replaced, description };
+}
+
+module.exports = {
+  packFiles, exampleSceneJson, findArtRoot, parseSceneArgument, findScene, parseSceneJson,
+  buildDescription, descriptionKey, checkPack, checkFiles, fileSizes, publishScene,
+};
