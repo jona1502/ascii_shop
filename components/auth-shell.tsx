@@ -39,7 +39,7 @@ export function AuthShell({
       </div>
       <div className="flex flex-1 flex-col px-4 py-8 sm:px-8 lg:px-16 lg:py-10">
         <div className="m-auto w-full max-w-[400px] space-y-6">
-          <div className="space-y-2">
+          <div className="auth-title space-y-2">
             <p className="font-mono text-sm text-ink-mute">
               {`> ${title.toLowerCase()}`}
             </p>

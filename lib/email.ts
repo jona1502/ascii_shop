@@ -4,12 +4,14 @@ import { render } from "react-email";
 import { Resend } from "resend";
 import {
   AuthEmail,
+  CodeEmail,
   OperatorEmail,
   OrderEmail,
   textOptions,
   WithdrawalEmail,
 } from "@/emails/templates";
 import { legalTexts } from "@/content/legal";
+import { authMails } from "./auth-mail-texts";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -110,22 +112,27 @@ export async function sendOperatorMail(to: string, mail: OperatorMail) {
   );
 }
 
-const authTitles: Record<AuthMailKind, string> = {
-  verify: "Confirm your email address",
-  reset: "Reset your password",
-  delete: "Confirm account deletion",
-  change: "Confirm your email change",
-};
-
 export async function sendAuthMail(
   email: string,
   url: string,
   kind: AuthMailKind,
   userId?: string,
 ) {
-  const title = authTitles[kind];
+  const { title, subject, preview } = authMails[kind];
   await logged({ kind, to: email, userId }, () =>
-    send(email, title, createElement(AuthEmail, { title, url })),
+    send(email, subject, createElement(AuthEmail, { title, preview, url })),
+  );
+}
+
+/** The code that confirms an address. It is neither logged nor in the subject. */
+export async function sendCodeMail(
+  email: string,
+  code: string,
+  userId: string,
+) {
+  const { title, subject, preview } = authMails.code;
+  await logged({ kind: "verify", to: email, userId }, () =>
+    send(email, subject, createElement(CodeEmail, { title, preview, code })),
   );
 }
 

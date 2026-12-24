@@ -1,7 +1,7 @@
 // Signing up and in. A second step of the sign-in belongs in this file only.
 import { expect, type Page } from "@playwright/test";
 import { labels, twoFactorLabels } from "./labels";
-import { linksIn, waitForMail } from "./standins";
+import { mailsTo, waitForMail } from "./standins";
 import { totp } from "./totp";
 
 type Person = { name: string; email: string; password: string };
@@ -11,22 +11,48 @@ export async function signUp(page: Page, person: Person) {
   const form = page.getByRole("main");
   await form.getByLabel(labels.name).fill(person.name);
   await form.getByLabel(labels.email).fill(person.email);
-  await form.getByLabel(labels.password).fill(person.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(person.password);
   await form.getByRole("button", { name: labels.signUp }).click();
-  await expect(page.getByText(labels.confirmationPending)).toBeVisible();
+  await expect(codeHeading(page)).toBeVisible();
 }
 
-export async function confirmByMail(page: Page, person: Person) {
-  const mail = await waitForMail(person.email, labels.confirmSubject);
-  const [link] = linksIn(mail);
-  await page.goto(link);
-  await expect(page.getByText(labels.confirmed)).toBeVisible();
+export const codeHeading = (page: Page) =>
+  page.getByRole("heading", { name: labels.codeHeading, exact: true });
+
+/** The codes mailed to this address, oldest first. */
+export async function codesFor(email: string) {
+  return (await mailsTo(email))
+    .filter((mail) => mail.subject === labels.codeSubject)
+    .map((mail) => /\b\d{6}\b/.exec(mail.text)![0]);
+}
+
+/** The newest code, once at least this many have arrived. */
+export async function codeFor(email: string, count = 1) {
+  await waitForMail(email, labels.codeSubject);
+  await expect.poll(async () => (await codesFor(email)).length).toBeGreaterThanOrEqual(count);
+  return (await codesFor(email)).at(-1)!;
+}
+
+export async function enterCode(page: Page, code: string) {
+  const form = page.getByRole("main");
+  await form.getByLabel(labels.code).fill(code);
+  await form
+    .getByRole("button", { name: labels.confirmCode, exact: true })
+    .click();
+}
+
+/** Ends signed in, away from the sign-up and sign-in pages. */
+export async function confirmByCode(page: Page, person: Person) {
+  await enterCode(page, await codeFor(person.email));
+  await page.waitForURL(
+    (url) => !["/sign-up", "/sign-in"].includes(url.pathname),
+  );
 }
 
 async function submitSignIn(page: Page, person: Person) {
   const form = page.getByRole("main");
   await form.getByLabel(labels.email).fill(person.email);
-  await form.getByLabel(labels.password).fill(person.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(person.password);
   await form.getByRole("button", { name: labels.signIn }).click();
 }
 
@@ -49,7 +75,7 @@ export async function signInAsAdmin(page: Page, admin: Person) {
 // The admin of a test is new, so the first sign-in always starts with the setup.
 async function setUpSecondFactor(page: Page, admin: Person) {
   const form = page.getByRole("main");
-  await form.getByLabel(labels.password).fill(admin.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(admin.password);
   await form.getByRole("button", { name: twoFactorLabels.start }).click();
   const key = await form
     .getByText(twoFactorLabels.keyHint)

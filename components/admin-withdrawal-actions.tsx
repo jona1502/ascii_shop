@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminApi } from "./admin-api";
-import { Toast } from "./toast";
+import { StatusMessage } from "./status-message";
 
 export function WithdrawalActions({
   id,
@@ -66,7 +66,7 @@ export function WithdrawalActions({
           {error}
         </p>
       )}
-      <Toast message={notice} />
+      <StatusMessage>{notice}</StatusMessage>
     </div>
   );
 }

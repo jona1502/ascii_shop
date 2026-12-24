@@ -1,9 +1,9 @@
-import { confirmByMail, signIn, signUp } from "../support/auth";
+import { confirmByCode, signUp } from "../support/auth";
 import { createScene, db, newCustomer } from "../support/database";
 import { expect, test } from "../support/fixtures";
 import { addToCart, cartLink, openCart } from "../support/shop";
 
-test("sign up, confirm by mail, sign in and keep both carts", async ({
+test("sign up, confirm by code and keep both carts", async ({
   page,
   context,
 }) => {
@@ -13,13 +13,12 @@ test("sign up, confirm by mail, sign in and keep both carts", async ({
   // Put into the cart as a guest, before there is an account.
   await addToCart(page, picked.slug);
   await signUp(page, customer);
-  await confirmByMail(page, customer);
 
   // Something the account already had in its cart.
   const user = await db.user.findUniqueOrThrow({
     where: { email: customer.email },
   });
-  expect(user.emailVerified).toBe(true);
+  expect(user.emailVerified).toBe(false);
   await db.cart.create({
     data: {
       userId: user.id,
@@ -27,7 +26,8 @@ test("sign up, confirm by mail, sign in and keep both carts", async ({
     },
   });
 
-  await signIn(page, customer);
+  // The code signs in, which merges the carts.
+  await confirmByCode(page, customer);
   await expect(cartLink(page, 2)).toBeVisible();
   await openCart(page, 2);
   for (const scene of [saved, picked])

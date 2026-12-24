@@ -1,6 +1,6 @@
 "use client";
 
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 import { useState, type FormEvent } from "react";
 
 export function ResendForm() {
@@ -83,7 +83,7 @@ export function ResendForm() {
           {error}
         </p>
       )}
-      {message && <Toast message={message} />}
+      <StatusMessage>{message}</StatusMessage>
     </form>
   );
 }

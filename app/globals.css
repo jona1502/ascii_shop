@@ -96,7 +96,8 @@
   .btn-secondary {
     @apply bg-canvas border border-line-strong hover:bg-surface;
   }
-  :is(.btn, .btn-secondary):disabled {
+  /* aria-disabled while working: a disabled button would drop the focus. */
+  :is(.btn, .btn-secondary):is(:disabled, [aria-disabled="true"]) {
     @apply bg-surface text-ink-faint;
   }
   .field {
@@ -107,15 +108,15 @@
     outline-offset: 0;
     border-color: var(--color-ink);
   }
+  /* Edge brings its own reveal button, the password field has one. */
+  .field::-ms-reveal {
+    display: none;
+  }
   .form-label {
     @apply block text-sm font-medium;
   }
   .price {
     @apply text-lg font-semibold tabular-nums;
-  }
-  .toast {
-    @apply fixed bottom-6 right-6 z-50 border border-line bg-canvas rounded-md px-4 py-3 text-sm;
-    max-width: calc(100vw - 48px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

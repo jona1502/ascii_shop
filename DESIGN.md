@@ -143,19 +143,21 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Formular zentriert, maximal 400px breit.
 - Label über dem Feld, 14px, Gewicht 500.
 - Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
-- Fehler unter dem Feld in `danger`, 14px.
+- Fehler in `danger`, 14px, unter dem Absende-Knopf.
+- Passwortfelder haben rechts im Feld einen 44px breiten Augen-Knopf („Show password“ / „Hide password“). Verborgen ist der Standard, beim Absenden wird wieder verborgen (`components/password-field.tsx`).
+- Bestätigen der Adresse: Nach „Sign up“ (oder „Sign in“ mit unbestätigter Adresse) ersetzt der Schritt „Confirm your email“ das Formular samt Seitentitel (als eigene `h1`): ein Feld für den 6-stelligen Code, „Confirm“, „Resend code“ mit sichtbarer Wartezeit (höchstens 5 Codes je Adresse und Stunde, ohne dass die Seite das Erreichen verrät) und „Use a different address“. Die Überschrift bekommt den Fokus.
 - Kontoeinstellungen: Felder in umrandeten Kästen über die ganze Inhaltsbreite, ausnahmsweise nicht auf 400px begrenzt. Ab 1280px Profil, E-Mail und Passwort nebeneinander, ab 768px zwei Spalten (Passwort über die volle Breite), darunter eine. Unten abgesetzt die „Danger zone“ als Kasten über die volle Breite mit „Delete account“ als Text-Button in `danger`.
 
 ### Konto
 
 - Kopf auf allen Kontoseiten: „Signed in as …“, „Sign out“ und die Reiter „My wallpapers“, „Orders“, „Settings“. Der aktive Reiter in `ink` mit 2px Unterstrich.
-- **My wallpapers:** eine Karte pro gekaufter Szene mit Vorschau, Name und den Downloads nach Verwendung und Größe (wie „What you get“), als Knöpfe von 44px Höhe. Gekaufte Varianten teilen sich eine Karte mit dem Pill-Umschalter. Meldungen als Text in der Karte, nicht unten rechts.
+- **My wallpapers:** eine Karte pro gekaufter Szene mit Vorschau, Name und den Downloads nach Verwendung und Größe (wie „What you get“), als Knöpfe von 44px Höhe. Gekaufte Varianten teilen sich eine Karte mit dem Pill-Umschalter. Meldungen als Text in der Karte.
 - **Orders:** eine Zeile pro Bestellung (Datum, Szenen, Betrag, Status, Kurznummer), aufklappbar mit ganzer Bestellnummer, Positionen und „Request new links“.
 - Leeres Konto: ein Satz und drei Szenen aus dem Shop.
 
 ### Meldungen
 
-Unten rechts, weiße Box mit Rahmen `line`, Radius `md`, eine Zeile Text. Verschwindet nach 4 Sekunden, mit Link („View cart“) nach 8 Sekunden.
+Keine Pop-ups. Eine Meldung steht in 14px direkt beim Knopf oder Formular, das sie ausgelöst hat, und bleibt bis zur nächsten Aktion (`components/status-message.tsx`, `role="status"`). In den Formularen für Anmeldung und Passwort stehen Meldungen und Fehler direkt unter dem Absende-Knopf, über „Forgot password?“.
 
 ### Footer
 

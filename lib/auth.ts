@@ -4,9 +4,14 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { cache } from "react";
-import { adminPluginPaths, unusedSessionPaths } from "@/lib/admin-paths";
+import {
+  adminPluginPaths,
+  unusedCodePaths,
+  unusedSessionPaths,
+} from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
 import { sendAuthMail } from "@/lib/email";
+import { emailCodePlugins, refuseConfirmed } from "@/lib/email-code";
 import { sameEmail } from "@/lib/email-match";
 import { clientIpOptions } from "@/lib/security-rules";
 import { isBannedUser } from "@/lib/session-rules";
@@ -17,8 +22,22 @@ function configureAuth() {
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, { provider: "postgresql" }),
-    disabledPaths: [...adminPluginPaths, ...unusedSessionPaths],
-    plugins: [admin({ adminRoles: ["admin"], defaultRole: "user" })],
+    disabledPaths: [
+      ...adminPluginPaths,
+      ...unusedSessionPaths,
+      ...unusedCodePaths,
+      // Would mail a confirmation link: addresses are confirmed by code.
+      "/send-verification-email",
+    ],
+    plugins: [
+      admin({ adminRoles: ["admin"], defaultRole: "user" }),
+      ...emailCodePlugins(),
+    ],
+    // As tight as the sign-in. Sending a code keeps the 3 a minute of the
+    // plugin, the same as for other mails.
+    rateLimit: {
+      customRules: { "/email-otp/verify-email": { window: 10, max: 3 } },
+    },
     advanced: {
       ipAddress: clientIpOptions,
       backgroundTasks: { handler: (task) => after(() => task) },
@@ -32,10 +51,13 @@ function configureAuth() {
       sendResetPassword: ({ user, url }) =>
         sendAuthMail(user.email, url, "reset", user.id),
     },
+    // Links only confirm the new address after a change of email. Links from
+    // before the codes keep working until they expire.
     emailVerification: {
-      sendOnSignUp: true,
+      sendOnSignUp: false,
       sendVerificationEmail: ({ user, url }) =>
         sendAuthMail(user.email, url, "verify", user.id),
+      beforeEmailVerification: refuseConfirmed,
       afterEmailVerification: async (user) => {
         await prisma.order.updateMany({
           where: { userId: null, email: sameEmail(user.email) },

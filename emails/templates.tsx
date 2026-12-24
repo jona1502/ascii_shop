@@ -20,11 +20,20 @@ import { discountText } from "../lib/discount-rules.ts";
 const sans = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
 const mono = "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace";
 
-function Frame({ title, children }: { title: string; children: ReactNode }) {
+function Frame({
+  title,
+  preview = title,
+  children,
+}: {
+  title: string;
+  /** The line inboxes show after the subject. */
+  preview?: string;
+  children: ReactNode;
+}) {
   return (
     <Html lang="en">
       <Head />
-      <Preview>{title}</Preview>
+      <Preview>{preview}</Preview>
       <Body
         style={{
           backgroundColor: "#ffffff",
@@ -64,9 +73,54 @@ function Frame({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function AuthEmail({ title, url }: { title: string; url: string }) {
+const ignore = { color: "#6b6b6b", fontSize: "14px" };
+
+export function CodeEmail({
+  title,
+  preview,
+  code,
+}: {
+  title: string;
+  preview: string;
+  code: string;
+}) {
   return (
-    <Frame title={title}>
+    <Frame title={title} preview={preview}>
+      <Text>Enter this code on the page where you signed up or signed in:</Text>
+      <Text
+        style={{
+          fontFamily: mono,
+          fontSize: "36px",
+          fontWeight: 700,
+          letterSpacing: "0.2em",
+          lineHeight: "1.25",
+          backgroundColor: "#f7f7f7",
+          borderRadius: "6px",
+          padding: "16px",
+          textAlign: "center",
+        }}
+      >
+        {code}
+      </Text>
+      <Text>The code is valid for 10 minutes.</Text>
+      <Text style={ignore}>
+        If you did not request this, you can ignore this email.
+      </Text>
+    </Frame>
+  );
+}
+
+export function AuthEmail({
+  title,
+  preview,
+  url,
+}: {
+  title: string;
+  preview: string;
+  url: string;
+}) {
+  return (
+    <Frame title={title} preview={preview}>
       <Button
         href={url}
         style={{

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 
 export function ResendLinks({
   orderId,
@@ -57,7 +57,7 @@ export function ResendLinks({
           {failure}
         </p>
       )}
-      <Toast message={message} />
+      <StatusMessage>{message}</StatusMessage>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { AuthShell } from "@/components/auth-shell";
-import { Toast } from "@/components/toast";
 import { AuthForm } from "./auth-form";
 import { getSession } from "@/lib/auth";
 import { safeReturnPath } from "@/lib/return-path";
@@ -32,23 +31,17 @@ export default async function SignInPage({
 
   return (
     <AuthShell title="Sign in" subtitle="Welcome back.">
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          The confirmation link is invalid or has expired.
-        </p>
-      )}
-      <Toast
-        message={
+      <AuthForm
+        mode="login"
+        next={next}
+        notice={
           verified
             ? "Your email address has been confirmed."
             : password === "1"
               ? "Your new password has been saved."
               : ""
         }
-      />
-      <AuthForm
-        mode="login"
-        next={next}
+        error={error ? "The confirmation link is invalid or has expired." : ""}
         support={supportEmail(process.env.SUPPORT_EMAIL)}
       />
     </AuthShell>

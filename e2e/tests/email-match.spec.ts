@@ -4,7 +4,13 @@ import { randomUUID } from "node:crypto";
 import type { APIRequestContext, Page } from "@playwright/test";
 import Stripe from "stripe";
 import { baseURL, webhookSecret } from "../env.ts";
-import { confirmByMail, signInAsAdmin, signUp } from "../support/auth";
+import {
+  codeFor,
+  confirmByCode,
+  enterCode,
+  signInAsAdmin,
+  signUp,
+} from "../support/auth";
 import {
   createAdmin,
   createScene,
@@ -13,6 +19,7 @@ import {
   unique,
 } from "../support/database";
 import { expect, test } from "../support/fixtures";
+import { labels } from "../support/labels";
 import { mailsTo, waitForMail } from "../support/standins";
 
 /**
@@ -66,7 +73,11 @@ test("confirming an address links only its own guest orders", async ({
   const customer = { ...newCustomer(), email: mine };
 
   await signUp(page, customer);
-  await confirmByMail(page, customer);
+  // Nothing is linked before the mailbox is proven.
+  await enterCode(page, "000000" === (await codeFor(mine)) ? "000001" : "000000");
+  await expect(page.getByRole("alert").filter({ hasText: labels.wrongCode })).toBeVisible();
+  expect(await userIdOf(own.id)).toBeNull();
+  await confirmByCode(page, customer);
 
   const user = await db.user.findUniqueOrThrow({ where: { email: mine } });
   await expect.poll(() => userIdOf(own.id)).toBe(user.id);

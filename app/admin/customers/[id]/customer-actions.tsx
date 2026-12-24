@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/admin-confirm-dialog";
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 
 type Props = {
   id: string;
@@ -147,6 +147,7 @@ export function CustomerActions({
           </div>
         </div>
       )}
+      <StatusMessage>{notice}</StatusMessage>
 
       <ConfirmDialog
         title="Revoke all sessions?"
@@ -216,8 +217,6 @@ export function CustomerActions({
           />
         </label>
       </ConfirmDialog>
-
-      <Toast message={notice} />
     </section>
   );
 }

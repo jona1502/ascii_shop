@@ -174,7 +174,14 @@ function deleteAccounts(db: PrismaClient, where: Where, take: number): Step {
           where: {
             OR: [
               { value: { in: goneIds } },
-              { identifier: { in: gone.map((user) => user.email) } },
+              {
+                identifier: {
+                  in: gone.flatMap(({ email }) => [
+                    email,
+                    `email-verification-otp-${email.toLowerCase()}`,
+                  ]),
+                },
+              },
             ],
           },
         });
