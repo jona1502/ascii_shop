@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { importKey, parseSceneDescription } from "../lib/scene-import.ts";
 
 const require = createRequire(import.meta.url);
 const load = () => require("../scripts/publish-rules");
@@ -194,4 +195,19 @@ test("a preview mapping is shared with sync-assets", () => {
   assert.deepEqual(previewSources("sakura"), {
     desktop: "sakura-1920x1080.mp4", quadrat: "sakura-art.mp4",
   });
+});
+
+test("the admin accepts the description the command uploads", async (t) => {
+  const { parseSceneJson, buildDescription, descriptionKey, packFiles, fileSizes } = load();
+  const root = await tree(t, names);
+  const files = packFiles("sakura").map((file) => ({ ...file, path: join(root, file.name) }));
+  const description = buildDescription(
+    "sakura", parseSceneJson(JSON.stringify(scene)), await fileSizes(files),
+  );
+  const parsed = parseSceneDescription(JSON.stringify(description), "sakura");
+  assert.ok(parsed.ok, parsed.reason);
+  assert.equal(parsed.scene.price, 300);
+  assert.equal(parsed.scene.status, "DRAFT");
+  assert.deepEqual(parsed.files, names.map((name) => ({ name, size: 1 })));
+  assert.equal(descriptionKey("sakura"), importKey("sakura"));
 });
