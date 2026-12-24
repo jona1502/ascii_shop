@@ -3,6 +3,7 @@ import categories from "../categories.json";
 import aurora from "./aurora.json";
 import campfire from "./campfire.json";
 import underwater from "./underwater.json";
+import sakura from "./sakura.json";
 import cologne from "./cologne.json";
 import cologne_day from "./cologne_day.json";
 import bielefeld from "./bielefeld.json";
@@ -14,6 +15,7 @@ const scenes = {
   aurora,
   campfire,
   underwater,
+  sakura,
   cologne,
   cologne_day,
   bielefeld,
