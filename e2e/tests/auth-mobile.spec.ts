@@ -30,6 +30,15 @@ for (const { path, button, share } of [
     await expect(submit(page, button)).toBeInViewport({ ratio: 1 });
   });
 
+// 390 x 664 is what the bars of Safari leave of an iPhone.
+test("the picture stays recognisable below browser bars", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  for (const path of ["/sign-in", "/sign-up"]) {
+    await page.goto(path);
+    expect((await art(page)).height).toBeGreaterThanOrEqual(0.27 * 664);
+  }
+});
+
 test("low and narrow screens keep the picture short", async ({ page }) => {
   for (const [path, button] of [
     ["/sign-in", labels.signIn],
@@ -37,7 +46,7 @@ test("low and narrow screens keep the picture short", async ({ page }) => {
   ]) {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(path);
-    expect((await art(page)).height).toBeLessThanOrEqual(0.2 * 568);
+    expect((await art(page)).height).toBeLessThanOrEqual(0.3 * 568);
     expect(await width(page)).toBeLessThanOrEqual(320);
 
     await page.setViewportSize({ width: 844, height: 390 });

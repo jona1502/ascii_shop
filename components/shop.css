@@ -668,10 +668,13 @@ a .shop-preview {
  * Phones and tablets: the picture on top, as tall as the form below leaves
  * room for (--auth-form is what the form and the navbar need). Never taller
  * than 88vw: that keeps the square preview's watermark out of the crop.
+ * Upright it keeps 28svh, because the bars of a phone browser take a fifth of
+ * the screen: a picture that can be recognised is worth a little scrolling.
  */
 @media (width < 1024px) {
   .auth-shell {
     --auth-form: 29rem;
+    --auth-picture-min: 4.5rem;
   }
 
   /* Three fields, or the code step. */
@@ -679,9 +682,15 @@ a .shop-preview {
     --auth-form: 37.5rem;
   }
 
+  @media (orientation: portrait) {
+    .auth-shell {
+      --auth-picture-min: 28svh;
+    }
+  }
+
   .auth-picture {
     height: clamp(
-      4.5rem,
+      var(--auth-picture-min),
       100svh - var(--auth-form),
       min(45svh, 88vw)
     );
