@@ -54,6 +54,8 @@ test("account settings and cart keep their message in place", async ({
   await page.goto("/account/settings");
   const main = page.getByRole("main");
   const save = main.getByRole("button", { name: "Save name" });
+  // The message must not push the button off the line of its neighbours.
+  const resting = (await box(save)).y;
   await save.click();
   const saved = main
     .getByRole("status")
@@ -61,7 +63,8 @@ test("account settings and cart keep their message in place", async ({
   await expect(saved).toBeVisible();
   await page.clock.fastForward(60_000);
   await expect(saved).toBeVisible();
-  expect((await box(saved)).y - (await box(save)).y).toBeLessThan(100);
+  expect((await box(save)).y).toBe(resting);
+  expect(Math.abs((await box(saved)).y - resting)).toBeLessThan(100);
 
   await page.goto(`/product/${scene.slug}`);
   const add = page.getByRole("button", { name: labels.addToCart });

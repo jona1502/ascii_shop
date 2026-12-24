@@ -59,6 +59,15 @@ function SettingsForm({
     <form className="space-y-4 border-t border-line py-6" onSubmit={submit}>
       <h2 className="text-lg font-semibold">{title}</h2>
       {children({ "aria-describedby": result?.error ? errorId : undefined })}
+      {/* Above the button, which stays at the foot of its panel. */}
+      {result?.error && (
+        <p id={errorId} role="alert" className="text-sm text-danger">
+          {result.message}
+        </p>
+      )}
+      <StatusMessage>
+        {result && !result.error && result.message}
+      </StatusMessage>
       <button
         className={
           destructive
@@ -69,14 +78,6 @@ function SettingsForm({
       >
         {button}
       </button>
-      {result?.error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
-          {result.message}
-        </p>
-      )}
-      <StatusMessage>
-        {result && !result.error && result.message}
-      </StatusMessage>
     </form>
   );
 }
