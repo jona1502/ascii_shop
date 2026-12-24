@@ -39,6 +39,7 @@ export function Preview({
   hover = false,
   priority = false,
   sizes = largeSizes,
+  onMissing,
 }: {
   /** Scene name. Leave it out where the preview is decoration. */
   name?: string;
@@ -49,6 +50,8 @@ export function Preview({
   priority?: boolean;
   /** Rendered width, to pick the poster. */
   sizes?: string;
+  /** Called when there is no picture to show after all. */
+  onMissing?: () => void;
 }) {
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [ratio, setRatio] = useState<number>();
@@ -139,7 +142,10 @@ export function Preview({
   const label = previewLabel(name, previewFormats[format]);
   function lose(remember: (file: string) => void, file: string) {
     if (media?.plain) setOutdated(media.poster);
-    else remember(file);
+    else {
+      remember(file);
+      if (remember === setMissing) onMissing?.();
+    }
   }
   return (
     <div

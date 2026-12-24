@@ -654,6 +654,60 @@ a .shop-preview {
   display: none;
 }
 
+/* The scene beside a sign-in form fills its half, cropped, never stretched. */
+.auth-shell [data-testid="auth-art"] .shop-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+/*
+ * Phones and tablets: the picture on top, as tall as the form below leaves
+ * room for (--auth-form is what the form and the navbar need). Never taller
+ * than 88vw: that keeps the square preview's watermark out of the crop.
+ * Upright it keeps 28svh, because the bars of a phone browser take a fifth of
+ * the screen: a picture that can be recognised is worth a little scrolling.
+ */
+@media (width < 1024px) {
+  .auth-shell {
+    --auth-form: 29rem;
+    --auth-picture-min: 4.5rem;
+  }
+
+  /* Three fields, or the code step. */
+  .auth-shell:has(input[name="name"], .auth-own-title) {
+    --auth-form: 37.5rem;
+  }
+
+  @media (orientation: portrait) {
+    .auth-shell {
+      --auth-picture-min: 28svh;
+    }
+  }
+
+  .auth-picture {
+    height: clamp(
+      var(--auth-picture-min),
+      100svh - var(--auth-form),
+      min(45svh, 88vw)
+    );
+  }
+
+  /* Northern lights over the mountains, the blossoming tree with the torii. */
+  .auth-picture .shop-preview :is(img, video) {
+    object-position: 50% 52%;
+  }
+
+  /* The ASCII city needs 24 rows: a low picture shows its street only. */
+  .auth-picture canvas {
+    top: auto;
+    height: max(100%, 18rem);
+  }
+}
+
 /* A later step of a form brings its own title. */
 .auth-shell:has(.auth-own-title) .auth-title {
   display: none;

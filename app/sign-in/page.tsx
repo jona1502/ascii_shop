@@ -30,7 +30,7 @@ export default async function SignInPage({
   const verified = verifiedParam === "1" && !error;
 
   return (
-    <AuthShell title="Sign in" subtitle="Welcome back.">
+    <AuthShell title="Sign in" subtitle="Welcome back." scene="aurora">
       <AuthForm
         mode="login"
         next={next}

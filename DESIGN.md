@@ -155,6 +155,10 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - **Orders:** eine Zeile pro Bestellung (Datum, Szenen, Betrag, Status, Kurznummer), aufklappbar mit ganzer Bestellnummer, Positionen und „Request new links“.
 - Leeres Konto: ein Satz und drei Szenen aus dem Shop.
 
+### Anmeldeseiten
+
+Formular links, rechts ab 1024px eine eigene Szene in Farbe über die volle Höhe (54 %). Darunter steht das Bild oben und das Formular direkt darunter, ohne Lücke: bis zu 45svh hoch (höchstens 88vw), aber nur so hoch, dass der Absende-Knopf bei 390 × 844 ohne Scrollen sichtbar bleibt, deshalb bei „Sign up“ und im Code-Schritt kürzer. Im Hochformat bleibt es mindestens 28svh hoch, auch wenn der Knopf dann auf kleinen Telefonen oder unter den Leisten des Browsers erst nach kurzem Scrollen kommt. Im Querformat schrumpft es bis auf 72px. „Sign in“ und die Passwortseiten zeigen Northern Lights (`aurora`), „Sign up“ zeigt Sakura (`sakura`); der Code-Schritt behält das Bild seiner Seite. Überall läuft die quadratische Vorschau, beschnitten, nie verzerrt; die Kartenversion (768 × 432) wäre auf Telefonen mit dreifacher Pixeldichte unscharf. Unter 1024px liegt der Ausschnitt mittig (52 %): Polarlicht über den Bergen, Baumkrone mit Torii, das Wasserzeichen liegt außerhalb. Unten links der Name der Szene als Link zur Produktseite (rechts steht das Wasserzeichen der Vorschau), das Bild selbst ist Dekoration. Ist die Szene nicht live, die Datenbank nicht erreichbar oder die Dateien laden nicht, steht dort die ASCII-Stadt.
+
 ### Meldungen
 
 Keine Pop-ups. Eine Meldung steht in 14px direkt beim Knopf oder Formular, das sie ausgelöst hat, und bleibt bis zur nächsten Aktion (`components/status-message.tsx`, `role="status"`). In den Formularen für Anmeldung und Passwort stehen Meldungen und Fehler direkt unter dem Absende-Knopf, über „Forgot password?“.
@@ -193,7 +197,7 @@ Neu und Kategorien stehen ab 1024px nebeneinander (zwei gleiche Hälften, 64px A
 - `ink` und `ink-mute` liegen auf `canvas` und `surface` über 4,5:1 (`ink-mute`: 5,33:1 und 4,98:1). `ink-faint` (2,52:1) nie für lesbaren Text, nur für deaktivierte Elemente und Dekoration. Der Rahmen eines Eingabefelds braucht 3:1, dafür gibt es `line-control`.
 - Fokus immer sichtbar.
 - Videos immer `muted`, `playsinline`, über ihrem Standbild.
-- Alles, was sich endlos bewegt (Vorschauen, Hero, Stadt auf den Login-Seiten), hält der Schalter „Pause animations“ an. Er steht einmal pro Seite, nicht auf jeder Karte, und die Wahl bleibt im Browser gespeichert (`localStorage`, Schlüssel `animations-paused`). Bei reduzierter Bewegung ist er ausgeblendet.
+- Alles, was sich endlos bewegt (Vorschauen, Hero, Bild auf den Login-Seiten), hält der Schalter „Pause animations“ an. Er steht einmal pro Seite, nicht auf jeder Karte, und die Wahl bleibt im Browser gespeichert (`localStorage`, Schlüssel `animations-paused`). Bei reduzierter Bewegung ist er ausgeblendet.
 - Vorschaubilder heißen nach der Szene. Steht der Name direkt daneben (Karten), ist das Bild für Screenreader stumm.
 - Menüs: Enter oder Leertaste öffnen, Pfeiltasten, Pos1 und Ende bewegen, Escape schließt und gibt den Fokus an den Knopf zurück.
 - Erster Tab-Stopp jeder Seite ist „Skip to content“.

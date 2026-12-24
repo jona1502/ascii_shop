@@ -14,6 +14,7 @@ export default async function RegisterPage({
   return (
     <AuthShell
       title="Sign up"
+      scene="sakura"
       subtitle="Create an account and find your downloads anytime."
     >
       <AuthForm mode="register" next={next} />

@@ -22,6 +22,7 @@ export default async function ResetPasswordPage({
   const { token, error } = await searchParams;
   return (
     <AuthShell
+      scene="aurora"
       title={token ? "Reset password" : "Forgot password"}
       subtitle={
         token
