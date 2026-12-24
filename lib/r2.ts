@@ -100,6 +100,24 @@ export async function lockDownloadLinks(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"download-links:" + orderId}, 0))`;
 }
 
+/** Ends every link of the order that could still work. Returns how many. */
+export async function revokeDownloadLinks(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+) {
+  await lockDownloadLinks(tx, orderId);
+  const now = new Date();
+  const { count } = await tx.downloadLink.updateMany({
+    where: {
+      orderItem: { orderId },
+      revokedAt: null,
+      expiresAt: { gt: now },
+    },
+    data: { revokedAt: now },
+  });
+  return count;
+}
+
 export async function createSignedLinks(
   orderId: string,
   initial = false,

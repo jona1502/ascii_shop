@@ -223,3 +223,63 @@ test("a note is trimmed, capped at 2000 characters and empty clears it", async (
   for (const bad of [undefined, null, 5, "a\u0000b"])
     assert.equal(parseNote(bad).ok, false);
 });
+
+const paidOrder = {
+  status: "PAID",
+  stripeSessionId: "cs_live_1",
+  email: "old@example.com",
+  userId: null,
+};
+
+test("an address can be corrected on a paid guest order only", async () => {
+  const { changeEmailBlocker } = await load();
+  assert.equal(changeEmailBlocker(paidOrder, {}), null);
+  for (const [changes, reason] of [
+    [{ status: "REFUNDED" }, /paid/i],
+    [{ stripeSessionId: "cs_test_1" }, /test mode/],
+    [{ email: "deleted-u1@anonymized.invalid" }, /anonymized/],
+    [{ userId: "u1" }, /account/],
+  ])
+    assert.match(
+      changeEmailBlocker(
+        { ...paidOrder, ...changes },
+        { STRIPE_SECRET_KEY: "sk_live_x" },
+      ),
+      reason,
+    );
+});
+
+test("a corrected address is one plain address, stored in lower case", async () => {
+  const { parseEmailChange } = await load();
+  const parse = (email) =>
+    parseEmailChange({ email, confirmed: true }, "Old@example.com");
+  assert.deepEqual(parse("  New.O'Neil+x@Example.com "), {
+    ok: true,
+    value: "new.o'neil+x@example.com",
+  });
+  for (const email of [
+    undefined,
+    7,
+    "",
+    "new",
+    "new@example",
+    "a@example.com,b@example.com",
+    "a@example.com b@example.com",
+    "Name <a@example.com>",
+    "a@example.com\0",
+    "a@anonymized.invalid",
+    `${"a".repeat(250)}@example.com`,
+    "old@EXAMPLE.com",
+  ])
+    assert.equal(parse(email).ok, false, String(email));
+});
+
+test("the admin has to confirm having checked the buyer", async () => {
+  const { parseEmailChange } = await load();
+  for (const confirmed of [undefined, false, "true", 1])
+    assert.equal(
+      parseEmailChange({ email: "new@example.com", confirmed }, "o@example.com")
+        .ok,
+      false,
+    );
+});
