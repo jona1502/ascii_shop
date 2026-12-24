@@ -189,7 +189,7 @@ test("the art repo comes from --source, the environment or next to the shop", { 
   await assert.rejects(findArtRoot({ shop, env: {}, source: join(root, "nope") }), /nope/);
 });
 
-test("a preview mapping is shared with sync-assets", { todo: true }, () => {
+test("a preview mapping is shared with sync-assets", () => {
   const { previewSources } = require("../scripts/scene-upload");
   assert.deepEqual(previewSources("sakura"), {
     desktop: "sakura-1920x1080.mp4", quadrat: "sakura-art.mp4",
