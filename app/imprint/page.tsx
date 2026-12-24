@@ -1,3 +1,4 @@
+import { SellerAddress } from "@/components/seller-address";
 import { sellerDetails } from "@/lib/seller";
 import { pageMetadata } from "@/lib/seo";
 
@@ -15,29 +16,22 @@ export default function ImprintPage() {
     <main className="wrap space-y-6 py-16">
       <h1>Imprint</h1>
       {seller ? (
-        <address className="space-y-4 break-words not-italic">
-          <p>
-            {[seller.name, ...seller.address].map((line, index) => (
-              <span key={index} className="block">
-                {line}
-              </span>
-            ))}
+        <>
+          <p>Information according to § 5 DDG (German Digital Services Act)</p>
+          <SellerAddress seller={seller} />
+          <p>Legal form: sole proprietorship (Einzelunternehmen)</p>
+          <h2 className="text-lg font-semibold">Consumer dispute resolution</h2>
+          <p className="max-w-[70ch]">
+            We are neither willing nor obliged to take part in dispute
+            resolution proceedings before a consumer arbitration board.
           </p>
-          <p>
-            {seller.contact.map((line, index) => (
-              <span key={index} className="block">
-                {line}
-              </span>
-            ))}
-          </p>
-        </address>
+        </>
       ) : (
         <>
           <p className="text-sm text-ink-mute">Placeholder</p>
           <p>
             Provider identification and contact details will be published here
-            before the shop launches. Replace with lawyer-approved or generated
-            text.
+            before the shop launches.
           </p>
         </>
       )}
