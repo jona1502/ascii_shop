@@ -1,11 +1,15 @@
 import { LegalPage } from "@/components/legal-page";
 import { legalTexts } from "@/content/legal";
-import { pageMetadata } from "@/lib/seo";
+import { noindex, pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({
-  path: "/withdrawal",
-  title: "Right of Withdrawal",
-});
+// It names the seller, a private person.
+export const metadata = {
+  ...pageMetadata({
+    path: "/withdrawal",
+    title: "Right of Withdrawal",
+  }),
+  robots: noindex,
+};
 
 // The seller data is only known at runtime.
 export const dynamic = "force-dynamic";

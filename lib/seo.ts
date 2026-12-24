@@ -22,7 +22,8 @@ export function siteUrl(shopUrl: string | undefined) {
 /**
  * Paths of the public pages, from the visible catalog and the slugs of the
  * shown categories in their order. Variant scenes live on the page of their
- * primary scene. The legal pages are unreviewed drafts and are left out on purpose.
+ * primary scene. The legal pages name the seller, a private person: they carry
+ * noindex and are left out on purpose.
  */
 export function sitemapPaths(
   catalog: Product[],
