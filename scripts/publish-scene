@@ -183,7 +183,7 @@ async function main() {
       const { replaced } = await rules.publishScene({ ...storage, slug, scene, files, probe, tempDir });
       console.log(replaced
         ? `\n${slug} was in storage already: the files under the same names are replaced. A scene that exists keeps the texts and price set in the admin.`
-        : `\n${slug} is in storage. Next: Admin, Catalog, "New scenes in storage", "Create draft", then set it live.`);
+        : `\n${slug} is in storage. Next: Admin, Catalog, "New scenes in storage", "Publish now", or "Create draft" to check it first.`);
     }
   } catch (error) {
     if (!interrupted) throw error;

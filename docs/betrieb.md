@@ -118,8 +118,8 @@ Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den S
    ```
 
 2. `scripts/publish-scene <szene>` im Shop-Repo ausführen. `--dry-run` rendert und prüft nur, ohne Speicherzugriff, `--keep` behält die Renderings. Gibt es den Namen zweimal, `<gruppe>/<szene>` angeben, zum Beispiel `ascii-nature/aurora`. Das Art-Repo wird als `../ascii` oder `../ascii_art` neben dem Shop gesucht, sonst `--source <ordner>` oder `ASCII_ART_DIR`. Der Interpreter ist `.venv/bin/python` im Art-Repo, sonst `--python <pfad>` oder `ASCII_ART_PYTHON`.
-3. Im Admin unter „Catalog“ bei „New scenes in storage“ auf „Create draft“ klicken.
-4. Die Szene prüfen und auf Live stellen.
+3. Im Admin unter „Catalog“ bei „New scenes in storage“ entweder „Create draft“ oder „Publish now“ wählen. „Publish now“ fragt einmal nach und stellt die Szene sofort zum Verkauf.
+4. Die Szene prüfen. Einen Entwurf danach auf Live stellen und speichern.
 
 Der Befehl rendert immer alle Dateien des Pakets neu und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
 
