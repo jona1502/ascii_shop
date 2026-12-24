@@ -11,6 +11,7 @@ import {
   type AlertDetail,
   type AlertKind,
   type OperatorMail,
+  type SaleMail,
 } from "./notify-rules";
 import { loadSettings } from "./settings";
 
@@ -46,7 +47,11 @@ async function claim(key: string, windowMs: number) {
   return rows.length > 0;
 }
 
-async function deliver(key: string, windowMs: number, mail: OperatorMail) {
+async function deliver(
+  key: string,
+  windowMs: number,
+  mail: OperatorMail | SaleMail,
+) {
   const to = operatorAddress(process.env);
   if (!to) {
     console.warn("[notify] no OPERATOR_EMAIL or ADMIN_EMAIL, mail dropped");
@@ -87,7 +92,22 @@ export function notifyNewOrder(orderId: string) {
     const recent = new Date(Date.now() - NEW_ORDER_AGE_MS);
     const order = await prisma.order.findFirst({
       where: { id: orderId, status: "PAID", createdAt: { gte: recent } },
-      select: { id: true },
+      // Nothing about the customer: the mail names the sale only.
+      select: {
+        id: true,
+        stripeSessionId: true,
+        createdAt: true,
+        currency: true,
+        total: true,
+        discount: true,
+        codeDiscount: true,
+        discountCode: true,
+        discountPercent: true,
+        items: {
+          select: { scene: true, name: true, package: true, price: true },
+          orderBy: { id: "asc" },
+        },
+      },
     });
     if (!order) return;
     await prisma.rateLimit.deleteMany({
@@ -99,7 +119,7 @@ export function notifyNewOrder(orderId: string) {
     await deliver(
       NEW_ORDER_PREFIX + orderId,
       2 * NEW_ORDER_AGE_MS,
-      newOrderMail(orderId, process.env.BETTER_AUTH_URL),
+      newOrderMail(order, process.env.BETTER_AUTH_URL),
     );
   });
 }

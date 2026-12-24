@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import {
   AuthEmail,
   CodeEmail,
+  NewOrderEmail,
   OperatorEmail,
   OrderEmail,
   textOptions,
@@ -21,7 +22,7 @@ import {
 } from "./email-log-rules";
 import { mailTexts } from "./legal-rules";
 import { notifyOperator } from "./notify";
-import type { OperatorMail } from "./notify-rules";
+import type { OperatorMail, SaleMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
 import { sellerDetails, sellerTaxNote } from "./seller";
 import { getSettings } from "./settings";
@@ -100,15 +101,24 @@ async function logged(
 }
 
 /** Not written to the mail log, which holds the mails to customers. */
-export async function sendOperatorMail(to: string, mail: OperatorMail) {
+export async function sendOperatorMail(
+  to: string,
+  mail: OperatorMail | SaleMail,
+) {
   await send(
     to,
     mail.subject,
-    createElement(OperatorEmail, {
-      title: mail.subject,
-      lines: mail.lines,
-      url: mail.url,
-    }),
+    "sale" in mail
+      ? createElement(NewOrderEmail, {
+          preview: mail.preview,
+          sale: mail.sale,
+          url: mail.url,
+        })
+      : createElement(OperatorEmail, {
+          title: mail.subject,
+          lines: mail.lines,
+          url: mail.url,
+        }),
   );
 }
 
