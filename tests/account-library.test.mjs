@@ -43,7 +43,7 @@ const order = (day, items, extra = {}) => ({
   ...extra,
 });
 
-test("each file of a pack is named by use and size", { todo: true }, async () => {
+test("each file of a pack is named by use and size", async () => {
   const { packDownloads } = await loadPack();
   const files = ["a-3840x2160.mp4", "a-1920x1080.mp4", "a-art.png", "a-3440x1440.png", "b.zip"];
   assert.deepEqual(
@@ -57,7 +57,7 @@ test("each file of a pack is named by use and size", { todo: true }, async () =>
   );
 });
 
-test("a scene bought twice has one card, from the newest order", { todo: true }, async () => {
+test("a scene bought twice has one card, from the newest order", async () => {
   const { libraryCards } = await load();
   const cards = libraryCards(
     [order("01", [item("old", "aurora")]), order("05", [item("new", "aurora")])],
@@ -68,7 +68,7 @@ test("a scene bought twice has one card, from the newest order", { todo: true },
   assert.deepEqual(cards[0].scenes.map((s) => s.itemId), ["new"]);
 });
 
-test("day and night are one card with a variant each, in shop order", { todo: true }, async () => {
+test("day and night are one card with a variant each, in shop order", async () => {
   const { libraryCards } = await load();
   const cards = libraryCards(
     [order("01", [item("d", "cologne_day"), item("n", "cologne")])],
@@ -86,7 +86,7 @@ test("day and night are one card with a variant each, in shop order", { todo: tr
   assert.equal(single[0].scenes.length, 1);
 });
 
-test("only orders that may be downloaded count", { todo: true }, async () => {
+test("only orders that may be downloaded count", async () => {
   const { libraryCards } = await load();
   const none = (orders, mode = env) => assert.deepEqual(libraryCards(orders, catalog, mode), []);
   for (const status of ["PENDING", "REFUNDED", "DISPUTED"])
@@ -106,7 +106,7 @@ test("only orders that may be downloaded count", { todo: true }, async () => {
   assert.equal(cards[0].scenes[0].itemId, "old");
 });
 
-test("the account download rule", { todo: true }, async () => {
+test("the account download rule", async () => {
   const { accountRefusal, accountQuotaKey, accountWindowDays, orderReference } = await load();
   const base = { status: "PAID", stripeSessionId: "cs_test_1", downloadsRevokedAt: null };
   assert.equal(accountRefusal(base, false, env), null);
