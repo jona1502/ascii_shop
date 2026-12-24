@@ -144,6 +144,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Label über dem Feld, 14px, Gewicht 500.
 - Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
 - Fehler unter dem Feld in `danger`, 14px.
+- Passwortfelder haben rechts im Feld einen 44px breiten Augen-Knopf („Show password“ / „Hide password“). Verborgen ist der Standard, beim Absenden wird wieder verborgen (`components/password-field.tsx`).
 - Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Delete account“ als Text-Button in `danger`.
 
 ### Meldungen

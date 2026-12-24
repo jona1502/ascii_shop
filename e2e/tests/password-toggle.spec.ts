@@ -51,7 +51,7 @@ for (const { path, endpoint, autocomplete, button } of [
     button: labels.signUp,
   },
 ])
-  test.fixme(`show and hide the password on ${path}`, async ({ page }) => {
+  test(`show and hide the password on ${path}`, async ({ page }) => {
     const sent = authPosts(page);
     const person = newCustomer();
     await page.goto(path);
@@ -102,7 +102,7 @@ for (const { path, endpoint, autocomplete, button } of [
     await expect.poll(() => sent.length).toBe(1);
   });
 
-test.fixme("password reset has the toggle, also at 320px", async ({ page }) => {
+test("password reset has the toggle, also at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/forgot-password?token=invented");
   const form = page.getByRole("main");
@@ -123,7 +123,7 @@ test.fixme("password reset has the toggle, also at 320px", async ({ page }) => {
   ).toBeLessThanOrEqual(320);
 });
 
-test.fixme("account settings: one toggle per field, cleared although shown", async ({
+test("account settings: one toggle per field, cleared although shown", async ({
   page,
 }) => {
   const person = newCustomer();

@@ -107,6 +107,10 @@
     outline-offset: 0;
     border-color: var(--color-ink);
   }
+  /* Edge brings its own reveal button, the password field has one. */
+  .field::-ms-reveal {
+    display: none;
+  }
   .form-label {
     @apply block text-sm font-medium;
   }

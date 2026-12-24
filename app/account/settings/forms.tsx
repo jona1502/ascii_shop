@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 
+import { PasswordField } from "@/components/password-field";
 import { Toast } from "@/components/toast";
 
 type Feedback = { message: string; error: boolean };
@@ -46,7 +47,8 @@ function SettingsForm({
       });
     } finally {
       for (const field of form.querySelectorAll<HTMLInputElement>(
-        'input[type="password"]',
+        // Not by type: a shown password is a text field.
+        "input[data-password]",
       ))
         field.value = "";
       setPending(false);
@@ -163,31 +165,23 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
       >
         {(field) => (
           <>
-            <label className="form-label space-y-2">
-              Current password
-              <input
-                className="field"
-                {...field}
-                name="current"
-                type="password"
-                autoComplete="current-password"
-                maxLength={128}
-                required
-              />
-            </label>
-            <label className="form-label space-y-2">
-              New password
-              <input
-                className="field"
-                {...field}
-                name="next"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                required
-              />
-            </label>
+            <PasswordField
+              label="Current password"
+              {...field}
+              name="current"
+              autoComplete="current-password"
+              maxLength={128}
+              required
+            />
+            <PasswordField
+              label="New password"
+              {...field}
+              name="next"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+            />
           </>
         )}
       </SettingsForm>
@@ -213,18 +207,14 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
               Deleting your account removes your access to your order
               history.
             </p>
-            <label className="form-label space-y-2">
-              Current password
-              <input
-                className="field"
-                {...field}
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                maxLength={128}
-                required
-              />
-            </label>
+            <PasswordField
+              label="Current password"
+              {...field}
+              name="password"
+              autoComplete="current-password"
+              maxLength={128}
+              required
+            />
           </>
         )}
       </SettingsForm>

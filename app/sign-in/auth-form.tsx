@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { authFailure } from "@/lib/auth-failure";
 import { safeReturnPath } from "@/lib/return-path";
 
+import { PasswordField } from "@/components/password-field";
 import { Toast } from "@/components/toast";
 
 type Mode = "login" | "register" | "request" | "reset";
@@ -166,19 +167,15 @@ export function AuthForm({
         </label>
       )}
       {!request && (
-        <label className="form-label space-y-2">
-          {reset ? "New password" : "Password"}
-          <input
-            className="field"
-            name="password"
-            type="password"
-            aria-describedby={described}
-            autoComplete={login ? "current-password" : "new-password"}
-            minLength={login ? undefined : 8}
-            maxLength={128}
-            required
-          />
-        </label>
+        <PasswordField
+          label={reset ? "New password" : "Password"}
+          name="password"
+          aria-describedby={described}
+          autoComplete={login ? "current-password" : "new-password"}
+          minLength={login ? undefined : 8}
+          maxLength={128}
+          required
+        />
       )}
       {failure && (
         <p id="auth-error" role="alert" className="text-sm text-danger">
