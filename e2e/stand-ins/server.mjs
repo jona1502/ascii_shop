@@ -86,6 +86,20 @@ listen(ports.resend, async (request, response) => {
   json(response, 200, { id: newId("mail") });
 });
 
+/** ListObjectsV2, always in one page. */
+function list(response, prefix) {
+  const escape = (text) =>
+    text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+  const contents = [...objects.keys()]
+    .filter((key) => key.startsWith(prefix))
+    .sort()
+    .map((key) => `<Contents><Key>${escape(key)}</Key></Contents>`);
+  response.writeHead(200, { "content-type": "application/xml" });
+  response.end(
+    `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult><IsTruncated>false</IsTruncated>${contents.join("")}</ListBucketResult>`,
+  );
+}
+
 // Virtual-hosted S3: the bucket is in the host name, the key is the path.
 listen(ports.r2, async (request, response) => {
   const url = new URL(request.url, `https://${hosts.r2}`);
@@ -94,8 +108,11 @@ listen(ports.r2, async (request, response) => {
   const signed =
     url.searchParams.has("X-Amz-Signature") ||
     request.headers.authorization?.startsWith("AWS4-HMAC-SHA256");
-  if (host !== hosts.r2 || !key || !signed)
+  const listing =
+    request.method === "GET" && url.searchParams.get("list-type") === "2";
+  if (host !== hosts.r2 || (!key && !listing) || !signed)
     return unexpected(response, "r2", request);
+  if (listing) return list(response, url.searchParams.get("prefix") ?? "");
   const stored = objects.get(key);
   if (request.method === "PUT") {
     const data = await body(request);

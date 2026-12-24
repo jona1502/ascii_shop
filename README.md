@@ -293,6 +293,7 @@ Die Schritte dafür stehen im Betriebshandbuch unter [Stripe scharfschalten und 
 Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 
 - Gerenderte Dateien werden aus `ascii_art` nach Cloudflare R2 hochgeladen, in einen privaten Bucket für die Vollversionen und einen öffentlichen für die Vorschauen.
+- Eine neue Szene rendert, prüft und lädt `scripts/publish-scene <szene>` in einem Schritt hoch, siehe [Neue Szene veröffentlichen](docs/betrieb.md#neue-szene-veröffentlichen).
 - Ein Skript in diesem Repo (`scripts/sync-assets`) liest die Szenen-Ordner von `ascii_art`, erzeugt Vorschauen mit Wasserzeichen und lädt alles hoch.
 - Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen in der Datenbank. `scripts/sync-assets` liest die Szenen von dort. Ist die Datenbank nicht erreichbar oder mit `--from-json`, nimmt es `content/products/`.
 

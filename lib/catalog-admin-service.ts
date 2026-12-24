@@ -6,11 +6,13 @@ import {
   moveInOrder,
   parseSceneInput,
   removeFileGuard,
+  slugError,
   variantNotice,
   variantProblems,
   type SceneInput,
 } from "./catalog-admin";
 import {
+  checkUploadedObject,
   confirmOutcome,
   objectKey,
   parseConfirmRequest,
@@ -23,8 +25,17 @@ import {
   deleteObject,
   headObject,
   isStorageConfigured,
+  listKeys,
   presignUpload,
+  readText,
 } from "./r2-admin";
+import {
+  importKey,
+  importName,
+  importPrefix,
+  maxDescriptionBytes,
+  parseSceneDescription,
+} from "./scene-import";
 
 // The catalog admin's database operations. Every mutation writes its audit
 // entry in the same transaction. Routes stay thin: they only wrap these in
@@ -167,44 +178,51 @@ function failOn(error: unknown, fields: Record<string, string>): never {
   categoryGone(error);
 }
 
+const slugTaken = "A scene with this slug already exists.";
+
+/** Checks a new scene against the database and writes it, without files. */
+async function insertScene(tx: Tx, input: SceneInput) {
+  if (await tx.product.findUnique({ where: { slug: input.slug } }))
+    throw reject(slugTaken, 409, "slug");
+  const categoryId = await resolveCategory(tx, input.category);
+  const problem = variantProblems(
+    { slug: input.slug, primary: input.primary, variantLabel: input.variantLabel },
+    await variantLinks(tx),
+  );
+  if (problem) throw reject(problem, 400, variantField(problem));
+  // A new scene has no files yet, so it cannot be live.
+  const blocked = liveBlocker(input.status, {
+    fileCount: 0,
+    sellable: isSellablePack({ price: input.price, files: [] }),
+  });
+  if (blocked) throw reject(blocked, 400, "status");
+  const sortOrder =
+    input.sortOrder ??
+    ((await tx.product.aggregate({ _max: { sortOrder: true } }))._max
+      .sortOrder ?? -1) + 1;
+  return tx.product.create({
+    data: {
+      slug: input.slug,
+      name: input.name,
+      description: input.description,
+      categoryId,
+      status: input.status,
+      price: input.price,
+      featured: input.featured,
+      sortOrder,
+      groupName: input.groupName,
+      variantLabel: input.variantLabel,
+      primaryId: await resolvePrimary(tx, input.primary),
+    },
+    select: { ...sceneSelect, id: true },
+  });
+}
+
 export async function createScene(body: Record<string, unknown>, audit: Audit) {
   const input = parsed(parseSceneInput(body, "create")) as SceneInput;
   try {
     await prisma.$transaction(async (tx) => {
-      if (await tx.product.findUnique({ where: { slug: input.slug } }))
-        throw reject("A scene with this slug already exists.", 409, "slug");
-      const categoryId = await resolveCategory(tx, input.category);
-      const problem = variantProblems(
-        { slug: input.slug, primary: input.primary, variantLabel: input.variantLabel },
-        await variantLinks(tx),
-      );
-      if (problem) throw reject(problem, 400, variantField(problem));
-      // A new scene has no files yet, so it cannot be live.
-      const blocked = liveBlocker(input.status, {
-        fileCount: 0,
-        sellable: isSellablePack({ price: input.price, files: [] }),
-      });
-      if (blocked) throw reject(blocked, 400, "status");
-      const sortOrder =
-        input.sortOrder ??
-        ((await tx.product.aggregate({ _max: { sortOrder: true } }))._max
-          .sortOrder ?? -1) + 1;
-      const created = await tx.product.create({
-        data: {
-          slug: input.slug,
-          name: input.name,
-          description: input.description,
-          categoryId,
-          status: input.status,
-          price: input.price,
-          featured: input.featured,
-          sortOrder,
-          groupName: input.groupName,
-          variantLabel: input.variantLabel,
-          primaryId: await resolvePrimary(tx, input.primary),
-        },
-        select: sceneSelect,
-      });
+      const created = await insertScene(tx, input);
       await audit(
         {
           action: "catalog.scene.create",
@@ -216,7 +234,7 @@ export async function createScene(body: Record<string, unknown>, audit: Audit) {
       );
     });
   } catch (error) {
-    failOn(error, { slug: "A scene with this slug already exists." });
+    failOn(error, { slug: slugTaken });
   }
   revalidateScene(input.slug, input.primary);
   return { slug: input.slug };
@@ -531,4 +549,144 @@ export async function removeFile(body: Record<string, unknown>, audit: Audit) {
     });
   revalidateCatalog(slug);
   return { key, objectDeleted, soldBefore: orderCount > 0 };
+}
+
+// Scenes the upload command left in storage (see lib/scene-import.ts).
+
+/** Time for the whole listing: the catalog page must not wait on storage. */
+const listTimeout = 3000;
+/** How long the import may take to read the description. */
+const readTimeout = 8000;
+/** Descriptions read per page view. */
+const maxNewScenes = 50;
+
+export type NewScene = { slug: string } & (
+  | { name: string; category: string; price: number; fileCount: number }
+  | { reason: string }
+);
+
+async function readDescription(slug: string, signal: AbortSignal) {
+  const object = await readText(importKey(slug), maxDescriptionBytes, signal);
+  if (object.state === "present")
+    return parseSceneDescription(object.text, slug);
+  const [reason, status] = {
+    missing: ["There is no description for this scene in storage.", 404],
+    "too-large": ["The description is too large.", 422],
+    error: ["The description could not be read from storage.", 502],
+  }[object.state] as [string, number];
+  return { ok: false as const, reason, status };
+}
+
+/**
+ * Descriptions whose scene is not in the database yet. Null when storage is
+ * not configured; `failed` when it could not be listed.
+ */
+export async function listNewScenes() {
+  if (!isStorageConfigured()) return null;
+  const signal = AbortSignal.timeout(listTimeout);
+  const listing = await listKeys(importPrefix, signal);
+  if (!listing) return { failed: true as const };
+  const names = listing.keys.flatMap((key) => importName(key) ?? []);
+  if (!names.length)
+    return { failed: false as const, scenes: [], more: listing.truncated };
+  const [existing, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { slug: { in: names } },
+      select: { slug: true },
+    }),
+    prisma.category.findMany({ select: { slug: true, name: true } }),
+  ]);
+  const taken = new Set(existing.map((scene) => scene.slug));
+  const categoryNames = new Map(categories.map((c) => [c.slug, c.name]));
+  const fresh = names.filter((slug) => !taken.has(slug));
+  const scenes = await Promise.all(
+    fresh.slice(0, maxNewScenes).map(async (slug): Promise<NewScene> => {
+      const result = await readDescription(slug, signal);
+      if (!result.ok) return { slug, reason: result.reason };
+      const category = categoryNames.get(result.scene.category);
+      if (category === undefined) return { slug, reason: noCategory };
+      const { name, price } = result.scene;
+      return { slug, name, category, price, fileCount: result.files.length };
+    }),
+  );
+  return {
+    failed: false as const,
+    scenes,
+    more: listing.truncated || fresh.length > maxNewScenes,
+  };
+}
+
+/**
+ * Creates a draft with its files from the description in storage. Nothing the
+ * client sends counts but the slug.
+ */
+export async function importScene(
+  body: Record<string, unknown>,
+  audit: Audit,
+) {
+  const slug = body.slug;
+  if (typeof slug !== "string" || slugError(slug) !== null)
+    throw reject("Invalid scene.");
+  if (!isStorageConfigured()) throw notConfigured();
+  if (await prisma.product.findUnique({ where: { slug } }))
+    throw reject(slugTaken, 409);
+  const description = await readDescription(
+    slug,
+    AbortSignal.timeout(readTimeout),
+  );
+  if (!description.ok)
+    throw reject(
+      description.reason,
+      "status" in description ? description.status : 422,
+    );
+  const { scene, files } = description;
+
+  const problems = await Promise.all(
+    files.map(async ({ name, size }) => {
+      const head = await headObject(objectKey(slug, name));
+      if (head.state === "missing")
+        return { status: 409, message: `${name} is missing in storage.` };
+      if (head.state !== "present")
+        return { status: 502, message: "Storage could not be checked. Try again." };
+      if (head.size !== size)
+        return {
+          status: 422,
+          message: `${name} has a different size in storage than described.`,
+        };
+      const problem = checkUploadedObject(name, head);
+      return problem ? { status: 422, message: `${name}: ${problem}` } : null;
+    }),
+  );
+  const problem = problems.find((entry) => entry !== null);
+  if (problem) throw reject(problem.message, problem.status);
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      const created = await insertScene(tx, scene);
+      await tx.productFile.createMany({
+        data: files.map(({ name }, sortOrder) => ({
+          productId: created.id,
+          key: name,
+          sortOrder,
+        })),
+      });
+      await audit(
+        {
+          action: "catalog.scene.create",
+          targetType: "Product",
+          targetId: slug,
+          after: {
+            ...snapshot(created),
+            files: files.map(({ name }) => name),
+            importedFrom: importKey(slug),
+          },
+        },
+        tx,
+      );
+    });
+  } catch (error) {
+    failOn(error, { slug: slugTaken });
+  }
+  revalidateScene(slug);
+  return { slug };
 }
