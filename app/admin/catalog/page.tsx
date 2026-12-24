@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import type { Prisma } from "@prisma/client";
 import {
   FeaturedToggle,
   ReorderButtons,
 } from "@/components/admin-catalog-row-actions";
+import { NewScenes } from "@/components/admin-new-scenes";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import {
@@ -65,6 +67,11 @@ export default async function AdminCatalogPage({ searchParams }: Props) {
           New scene
         </Link>
       </header>
+
+      {/* Asks storage, so the list does not wait for it. */}
+      <Suspense>
+        <NewScenes />
+      </Suspense>
 
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="form-label space-y-1">
