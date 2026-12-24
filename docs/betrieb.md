@@ -118,8 +118,8 @@ Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den S
    ```
 
 2. `scripts/publish-scene <szene>` im Shop-Repo ausführen. `--dry-run` rendert und prüft nur, ohne Speicherzugriff, `--keep` behält die Renderings. Gibt es den Namen zweimal, `<gruppe>/<szene>` angeben, zum Beispiel `ascii-nature/aurora`. Das Art-Repo wird als `../ascii` oder `../ascii_art` neben dem Shop gesucht, sonst `--source <ordner>` oder `ASCII_ART_DIR`. Der Interpreter ist `.venv/bin/python` im Art-Repo, sonst `--python <pfad>` oder `ASCII_ART_PYTHON`.
-3. Im Admin unter „Catalog“ bei „New scenes in storage“ auf „Create draft“ klicken.
-4. Die Szene prüfen und auf Live stellen.
+3. Im Admin unter „Catalog“ bei „New scenes in storage“ entweder „Create draft“ oder „Publish now“ wählen. „Publish now“ fragt einmal nach und stellt die Szene sofort zum Verkauf.
+4. Die Szene prüfen. Einen Entwurf danach auf Live stellen und speichern.
 
 Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilder in 1920x1080, 2560x1440, 3440x1440 und 3840x2160, dazu Video und Standbild im Quadrat) und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
 
@@ -616,7 +616,7 @@ Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do n
 
 **Verkäuferangaben** stehen in der `.env` und haben keinen Standardwert: `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_CONTACT` und freiwillig `SELLER_TAX_NOTE` (eine Zeile unter der Summe der Mail, Wortlaut mit dem Steuerberater klären). `|` trennt Zeilen, zum Beispiel `SELLER_ADDRESS=Straße 1|PLZ Ort|Land`, mit den eigenen Daten. Erst wenn Name, Anschrift und Kontakt gesetzt sind, erscheinen sie in der Bestellmail und auf `/imprint`. Danach `docker compose up -d --wait web` und die Health-Seite sowie `/imprint` prüfen.
 
-**Rechtstexte** (nur vom Anwalt freigegebene) kommen als `terms` und `withdrawal` in `content/legal.ts`, mit `version` und Abschnitten. Nach dem Ausspielen zeigen `/terms` und `/withdrawal` sie statt des Platzhalters. Sollen sie auch in der Bestellbestätigung stehen, `ORDER_MAIL_LEGAL_TEXTS=true` setzen, den Container neu anlegen und mit einer Testbestellung die Mail ansehen. Datenschutz und Impressumstext pflegt man weiter in den Seiten. Grenzen: [Bestellbutton, Rechtstexte und Verkäuferangaben](decisions/2026-12-22-bestellbutton-und-rechtstexte.md).
+**Rechtstexte:** AGB und Widerrufsbelehrung stehen in `content/legal.ts`, Datenschutz und Impressumstext in den Seiten. Alles sind Entwürfe vom 23.12.2026, noch ohne anwaltliche Prüfung. `{seller}` wird durch die Verkäuferangaben ersetzt. Fehlen diese, bleibt der Platzhalter stehen. Der Hinweis auf die Widerrufsfunktion erscheint nur, wenn sie eingeschaltet ist. Bei jeder Textänderung `version` anpassen. Erst nach der Freigabe `ORDER_MAIL_LEGAL_TEXTS=true` setzen, den Container neu anlegen und mit einer Testbestellung die Mail ansehen. Grenzen: [Bestellbutton, Rechtstexte und Verkäuferangaben](decisions/2026-12-22-bestellbutton-und-rechtstexte.md).
 
 ### Umsatzsteuer
 

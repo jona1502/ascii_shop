@@ -19,10 +19,7 @@ export type HomeSelection = {
  * the lists are meant to sell. A scene folded into a variant group is shown
  * as its primary scene, and every scene appears once per list.
  */
-export function homeSelection(
-  catalog: readonly Product[],
-  size = 5,
-): HomeSelection {
+export function homeSelection(catalog: readonly Product[]): HomeSelection {
   const bySlug = new Map(catalog.map((product) => [product.slug, product]));
   const resolve = (products: readonly Product[]) => {
     const seen = new Set<string>();
@@ -37,8 +34,9 @@ export function homeSelection(
   const fresh = resolve(live);
   const popular = resolve(live.filter((product) => product.featured));
   return {
-    fresh: fresh.slice(0, size),
-    popular: popular.slice(0, size),
+    // "New" shares its row with the categories as a 2x2 grid.
+    fresh: fresh.slice(0, 4),
+    popular: popular.slice(0, 5),
     hero: popular[0] ?? fresh[0],
     heroFeatured: popular.length > 0,
   };

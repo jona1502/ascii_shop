@@ -39,9 +39,43 @@ test("the health page names what is missing", async () => {
   assert.equal(sellerStatus(seller).status, "ok");
 });
 
-test("the shipped legal texts are still missing", async () => {
+test("the shipped legal texts appear only with complete seller details", async () => {
   const { legalTexts } = await import("../content/legal.ts");
-  assert.deepEqual(legalTexts, { terms: null, withdrawal: null });
+  const { legalText } = await import("../lib/legal-rules.ts");
+  for (const [name, shipped] of Object.entries(legalTexts)) {
+    assert.equal(legalText(shipped, {}, true), null, name);
+    assert.equal(
+      legalText(shipped, { ...seller, SELLER_ADDRESS: "" }, true),
+      null,
+      name,
+    );
+    const shown = JSON.stringify(legalText(shipped, seller, true));
+    assert.ok(
+      shown.includes(
+        "Example Studio, 1 Example Street, 00000 Example City, Exampleland, seller@example.test",
+      ),
+      name,
+    );
+    assert.doesNotMatch(shown, /[{]\w+[}]/, name);
+  }
+});
+
+test("the withdrawal function is named only while it is switched on", async () => {
+  const { legalTexts } = await import("../content/legal.ts");
+  const { legalText } = await import("../lib/legal-rules.ts");
+  const shown = (on) =>
+    JSON.stringify(legalText(legalTexts.withdrawal, seller, on));
+  assert.match(shown(true), /“Withdraw from contract”/);
+  assert.doesNotMatch(shown(false), /Withdraw from contract|withdrawalFunction/);
+});
+
+test("special characters in the seller details are kept", async () => {
+  const { legalText } = await import("../lib/legal-rules.ts");
+  const env = { ...seller, SELLER_NAME: "A $& B" };
+  assert.match(
+    legalText(text("To {seller}."), env, false).sections[0].paragraphs[0],
+    /^To A \$& B, 1 Example Street/,
+  );
 });
 
 test("a missing or placeholder text is never published", async () => {

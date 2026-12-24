@@ -103,3 +103,12 @@ test("The object key must carry a usable slug", async () => {
       slug,
     );
 });
+
+test("The import creates a draft unless publish is the boolean true", async () => {
+  const { importStatus } = await load();
+  assert.equal(importStatus(undefined), "DRAFT");
+  assert.equal(importStatus(false), "DRAFT");
+  assert.equal(importStatus(true), "LIVE");
+  for (const value of [null, "true", "false", "", 1, 0, {}, [true]])
+    assert.equal(importStatus(value), null, JSON.stringify(value));
+});

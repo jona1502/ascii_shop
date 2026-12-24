@@ -22,6 +22,7 @@ import { notifyOperator } from "./notify";
 import type { OperatorMail } from "./notify-rules";
 import { createSignedLinks } from "./r2";
 import { sellerDetails, sellerTaxNote } from "./seller";
+import { getSettings } from "./settings";
 import { supportEmail } from "./support";
 import type { SignedLink } from "./types";
 
@@ -172,6 +173,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
     if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
     const renewUrl = new URL("/help#new-links", origin).toString();
     const installUrl = new URL("/install", origin).toString();
+    const { withdrawalFunction } = await getSettings();
     const links = await createSignedLinks(orderId, !renewed);
     // An admin may have corrected the address since it was read, and these
     // links must not reach the old one.
@@ -197,7 +199,7 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         seller: sellerDetails(process.env),
         taxNote: sellerTaxNote(process.env),
         // A later mail must not pass off newer texts as those of the purchase.
-        legal: renewed ? [] : mailTexts(process.env, legalTexts),
+        legal: renewed ? [] : mailTexts(process.env, legalTexts, withdrawalFunction),
       }),
       renewed ? undefined : confirmationKey(orderId, order.email, links),
     );

@@ -7,6 +7,9 @@ export const metadata = pageMetadata({
   title: "Terms and Conditions",
 });
 
+// The seller data is only known at runtime.
+export const dynamic = "force-dynamic";
+
 export default function TermsPage() {
   return (
     <LegalPage title="Terms and Conditions" text={legalTexts.terms}>

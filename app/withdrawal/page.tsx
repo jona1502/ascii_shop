@@ -7,6 +7,9 @@ export const metadata = pageMetadata({
   title: "Right of Withdrawal",
 });
 
+// The seller data is only known at runtime.
+export const dynamic = "force-dynamic";
+
 export default function WithdrawalPage() {
   return (
     <LegalPage title="Right of Withdrawal" text={legalTexts.withdrawal}>

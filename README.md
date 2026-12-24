@@ -140,7 +140,7 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 ### Katalog im Admin (`/admin/catalog`)
 
 - Die Liste zeigt alle Szenen in jedem Status mit Kategorie, Preis, Dateien, Reihenfolge und Featured. Filter nach Status und Kategorie, Pfeile für die Reihenfolge, Schalter für Featured.
-- Eine Szene anlegen: Der Slug (`^[a-z0-9_]+$`, eindeutig, `new` ist reserviert) wird einmal beim Anlegen gesetzt und ist danach nicht mehr änderbar, weil Bestellungen ihn verwenden. Preis in Euro (gespeichert in Cent, größer als 0). Neue Szenen starten als Entwurf, weil sie noch keine Dateien haben.
+- Eine Szene anlegen: Der Slug (`^[a-z0-9_]+$`, eindeutig, `new` ist reserviert) wird einmal beim Anlegen gesetzt und ist danach nicht mehr änderbar, weil Bestellungen ihn verwenden. Preis in Euro (gespeichert in Cent, größer als 0). Von Hand angelegte Szenen starten als Entwurf, weil sie noch keine Dateien haben. Szenen aus dem Speicher („New scenes in storage“) haben ihre Dateien schon und lassen sich mit „Publish now“ direkt live anlegen.
 - Status `LIVE` verlangt ein verkaufbares Pack: mindestens eine Datei und einen Preis größer als 0 (`isSellablePack`). Sonst lehnt der Server mit einer klaren Meldung ab. Die letzte Datei einer Live-Szene lässt sich nicht entfernen.
 - Löschen geht nur für Szenen ohne Bestellung und ohne Varianten. Sonst bleibt „Archivieren“. Archivierte Szenen sind im Shop unsichtbar, bezahlte Bestellungen behalten ihre Downloads. Dateien im Bucket bleiben beim Löschen einer Szene liegen.
 - Varianten: Die Hauptszene bekommt Gruppenname und Label, jede Variante wählt die Hauptszene und braucht ein Label. Es gibt nur eine Ebene.
@@ -445,7 +445,7 @@ Die Einstellungen (`/admin/settings`) liegen in der Datenbank. Schlägt das Lese
 Die öffentliche Adresse kommt zur Laufzeit aus `BETTER_AUTH_URL` (Ersatzwert `https://asciishop.com`). Die Auswahl liegt in `lib/seo.ts`.
 
 - `/sitemap.xml` entsteht bei jedem Aufruf aus dem Katalog: Startseite, Kategorien mit sichtbarer Szene, Hauptszenen, `/install` und `/help`.
-- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch Platzhalter und stehen deshalb nicht in der Sitemap. Sobald die echten Texte da sind, in `sitemapPaths` ergänzen.
+- Die Rechtsseiten (`/imprint`, `/privacy`, `/terms`, `/withdrawal`) sind noch ungeprüfte Entwürfe und stehen deshalb nicht in der Sitemap. Nach der Freigabe in `sitemapPaths` ergänzen.
 - `/robots.txt` sperrt nur `/api/`. Warenkorb, Konto, Anmeldung, Checkout und Admin tragen `noindex` und dürfen nicht gesperrt werden, sonst sieht kein Crawler das `noindex`.
 - Die Canonical-Adresse einer Szene ist `/product/<Hauptszene>` ohne `?variant=`.
 - Meta-Beschreibungen sind auf 160 Zeichen gekürzt, möglichst am Satzende (`lib/description.ts`).
@@ -473,7 +473,7 @@ Was wann gelöscht wird, macht ein täglicher [Aufräumlauf](docs/betrieb.md#auf
 - Widerrufsbelehrung mit dem Hinweis auf das Erlöschen des Widerrufsrechts bei digitalen Inhalten
 - Preisangaben inklusive Umsatzsteuer
 
-Diese Texte sollten von einem Generator oder Anwalt stammen, nicht selbst formuliert sein. Die Seiten enthalten noch Platzhalter ([#35](https://github.com/jona1502/ascii_shop/issues/35)).
+Die Texte sind Entwürfe vom 23.12.2026, aus dem Verhalten des Shops abgeleitet und noch nicht anwaltlich geprüft ([#35](https://github.com/jona1502/ascii_shop/issues/35)). AGB, Widerruf und Impressum zeigen den Platzhalter, bis die `SELLER_…`-Variablen gesetzt sind.
 
 ## Umgebungsvariablen
 
