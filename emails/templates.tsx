@@ -110,9 +110,17 @@ export function CodeEmail({
   );
 }
 
-export function AuthEmail({ title, url }: { title: string; url: string }) {
+export function AuthEmail({
+  title,
+  preview,
+  url,
+}: {
+  title: string;
+  preview: string;
+  url: string;
+}) {
   return (
-    <Frame title={title}>
+    <Frame title={title} preview={preview}>
       <Button
         href={url}
         style={{

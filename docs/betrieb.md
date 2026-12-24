@@ -194,7 +194,7 @@ Solange der Wert nicht passt, antwortet der Webhook mit 400. Kunden können dann
 
 Neuen API-Key in Resend anlegen, `RESEND_API_KEY` eintragen, [Konfiguration ändern](#konfiguration-ändern). Die Health-Seite prüft nur, ob ein Key gesetzt ist, und sendet nichts. Deshalb zur Probe eine echte Mail auslösen, zum Beispiel „Forgot password“ für ein eigenes Konto, und im Posteingang prüfen. Danach den alten Key löschen.
 
-Die Absenderadresse steht in `EMAIL_FROM` und braucht eine in Resend bestätigte Domain (Issue [#41](https://github.com/jona1502/ascii_shop/issues/41)).
+Die Absenderadresse steht in `EMAIL_FROM` und braucht eine in Resend bestätigte Domain (Issue [#41](https://github.com/jona1502/ascii_shop/issues/41)). Sie gehört mit Anzeigenamen eingetragen, `EMAIL_FROM=ASCII Shop <support@example.com>`: Bei einer nackten Adresse zeigt der Posteingang als Absender nur „support“.
 
 ### Backup-Schlüssel
 

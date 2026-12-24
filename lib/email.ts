@@ -112,22 +112,15 @@ export async function sendOperatorMail(to: string, mail: OperatorMail) {
   );
 }
 
-const authTitles: Record<AuthMailKind, string> = {
-  verify: "Confirm your email address",
-  reset: "Reset your password",
-  delete: "Confirm account deletion",
-  change: "Confirm your email change",
-};
-
 export async function sendAuthMail(
   email: string,
   url: string,
   kind: AuthMailKind,
   userId?: string,
 ) {
-  const title = authTitles[kind];
+  const { title, subject, preview } = authMails[kind];
   await logged({ kind, to: email, userId }, () =>
-    send(email, title, createElement(AuthEmail, { title, url })),
+    send(email, subject, createElement(AuthEmail, { title, preview, url })),
   );
 }
 

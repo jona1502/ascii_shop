@@ -145,7 +145,7 @@ test("resetting the password signs out every device", async () => {
     data: { email: person.email, redirectTo: "/forgot-password" },
   });
   expect(requested.status()).toBe(200);
-  const link = new URL(await mailedLink(person.email, "Reset your password"));
+  const link = new URL(await mailedLink(person.email, "Reset your password for ASCII Shop"));
   const password = `${person.password}-reset`;
   const reset = await client.post("/api/auth/reset-password", {
     data: { newPassword: password, token: link.pathname.split("/").at(-1) },
@@ -163,7 +163,7 @@ test("the email address can still be changed", async () => {
     data: { newEmail, callbackURL: "/account/settings" },
   });
   expect(requested.status()).toBe(200);
-  await client.get(await mailedLink(person.email, "Confirm your email change"));
-  await client.get(await mailedLink(newEmail, "Confirm your email address"));
+  await client.get(await mailedLink(person.email, "Confirm your email change for ASCII Shop"));
+  await client.get(await mailedLink(newEmail, "Confirm your new email address for ASCII Shop"));
   expect((await session(client)).user.email).toBe(newEmail);
 });

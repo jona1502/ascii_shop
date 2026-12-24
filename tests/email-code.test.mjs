@@ -32,3 +32,12 @@ test("wrong, expired and used up codes are told apart", async () => {
   );
   assert.equal(new Set([...texts, "fallback"]).size, 4);
 });
+
+test("account mails name the shop and preview something else", async () => {
+  const { authMails } = await import("../lib/auth-mail-texts.ts");
+  for (const [kind, { subject, preview, title }] of Object.entries(authMails)) {
+    assert.match(subject, /ASCII Shop/, kind);
+    assert.ok(!preview.includes(title) && !subject.includes(preview), kind);
+    assert.doesNotMatch(`${subject} ${preview}`, /\d{6}/, kind);
+  }
+});
