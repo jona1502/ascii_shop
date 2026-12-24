@@ -46,19 +46,22 @@ test(
       scene("d", { featured: true }),
       scene("e"),
     ];
-    const { fresh, popular } = homeSelection(catalog, 3);
-    assert.deepEqual(fresh.map((p) => p.slug), ["a", "b", "c"]);
+    const { fresh, popular } = homeSelection(catalog);
+    assert.deepEqual(fresh.map((p) => p.slug), ["a", "b", "c", "d"]);
     assert.deepEqual(popular.map((p) => p.slug), ["b", "d"]);
-    assert.deepEqual(homeSelection(catalog).fresh.map((p) => p.slug), [
-      "a",
-      "b",
-      "c",
-      "d",
-      "e",
-    ]);
     assert.deepEqual(homeSelection([scene("a")]).popular, []);
   },
 );
+
+test("New shows four scenes, Popular five", async () => {
+  const { homeSelection } = await import("../lib/catalog-home.ts");
+  const catalog = ["a", "b", "c", "d", "e", "f"].map((slug) =>
+    scene(slug, { featured: true }),
+  );
+  const { fresh, popular } = homeSelection(catalog);
+  assert.deepEqual(fresh.map((p) => p.slug), ["a", "b", "c", "d"]);
+  assert.deepEqual(popular.map((p) => p.slug), ["a", "b", "c", "d", "e"]);
+});
 
 test(
   "Variants are shown as their primary scene, once",
