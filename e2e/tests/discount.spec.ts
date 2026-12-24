@@ -329,7 +329,8 @@ test("account, admin and export show the stored amounts", async ({ page }) => {
   const text = "Discount (15% quantity discount, code WELCOME)";
   await page.setViewportSize({ width: 375, height: 900 });
   await signInAsAdmin(page, admin);
-  await page.goto("/account");
+  await page.goto("/account/orders");
+  await page.locator("summary").filter({ hasText: "#" }).click();
   await expect(page.getByText(`${text}, already included: €2.35`)).toBeVisible();
   await page.goto(`/admin/orders/${order.id}`);
   await expect(page.getByText("€2.35 (15% quantity discount, code WELCOME)")).toBeVisible();
