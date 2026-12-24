@@ -96,6 +96,10 @@ Keine weitere Farbe in der Oberfläche.
 - Rechts: Warenkorb-Symbol mit Zähler als kleiner schwarzer Kreis, daneben „Sign in“ als Text-Link und „Sign up“ als Sekundärbutton. Eingeloggt ersetzt ein Konto-Menü beide.
 - Mobil: Kategorien hinter einem Menü-Symbol, Warenkorb bleibt sichtbar.
 
+### Aktionsbanner
+
+Unter der Navbar, volle Breite, Hintergrund `action`, Text weiß, 14px, Gewicht 500, zentriert, bricht um. Schwarz, damit er nicht mit dem grauen Wartungshinweis verwechselt wird. Nicht im Admin. Im Wartungsmodus erscheint nur der Wartungshinweis.
+
 ### Buttons
 
 - **Primär:** Hintergrund `action`, Text weiß, Höhe 44px, Radius `sm`, Gewicht 500. Hover `action-hover`. Pro Ansicht ein Primärbutton.

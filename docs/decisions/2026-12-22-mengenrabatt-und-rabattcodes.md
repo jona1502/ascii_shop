@@ -5,7 +5,7 @@ Datum: 2026-12-22. Zu [#68](https://github.com/jona1502/ascii_shop/issues/68).
 ## Entscheidung
 
 - **Mengenrabatt statt Bundle-Produkt.** Der Betreiber legt unter `/admin/settings` Stufen fest, etwa „ab 3 Szenen 15 %, ab 5 Szenen 25 %“. Ohne Stufen ändert sich nichts. Damit braucht es kein eigenes Produkt, keine Zusage über später erscheinende Szenen, und Bestellungen speichern weiter einzelne Szenen.
-- **Rabattcodes sind Promotion-Codes von Stripe**, als Schalter in den Einstellungen, ab Werk aus. Codes, Laufzeit und Einlösegrenzen pflegt man im Stripe-Dashboard.
+- **Rabattcodes sind Promotion-Codes von Stripe**, als Schalter in den Einstellungen, ab Werk aus. Codes, Laufzeit und Einlösegrenzen pflegt man unter `/admin/discounts` oder im Stripe-Dashboard (Ergänzung vom 24.12.2026, siehe unten).
 
 ## Zählregel
 
@@ -39,3 +39,15 @@ Der Warenkorb zeigt Summe vor Rabatt, Rabatt und Summe sowie, wie viele Szenen z
 - Die Preise der Produktseiten nennen den Mengenrabatt nicht. Er erscheint im Warenkorb und auf der Hilfeseite.
 - Codes, die im Dashboard auf bestimmte Produkte beschränkt sind, greifen nicht, weil der Shop die Positionen je Checkout neu anlegt.
 - Auch ein Code kann nur einen Rest von 0 € oder mindestens 0,50 € bezahlbar lassen. Was Stripe dazwischen anzeigt, ist nicht erprobt.
+
+## Ergänzung 24.12.2026: Verwaltung im Admin und Aktionsbanner
+
+- **Codes legt man auch im Admin an.** `/admin/discounts` erzeugt je Code einen Gutschein (`percent_off`, `duration: once`) und einen Promotion-Code, listet alle Codes und schaltet sie ab oder wieder ein. **Stripe bleibt die einzige Quelle**, die Datenbank hat keine Kopie. Idempotency Keys verhindern doppeltes Anlegen; scheitert der Promotion-Code, wird der Gutschein gelöscht.
+- Damit braucht ein eingeschränkter Key Schreibrecht auf Coupons und Promotion Codes.
+- **Aktionsbanner:** Schalter, Text und Id des Promotion-Codes stehen in der Tabelle `Setting`. Der Zustand des Codes wird etwa eine Minute im Speicher des Prozesses gehalten. Keine Seite wartet länger als 800 ms darauf, das Banner wird nachgestreamt, und im Zweifel bleibt es aus.
+- Der Bezahlablauf und der Webhook sind unverändert.
+
+### Offen: „First order only“ bei Gästen
+
+Stripe schreibt: Ist kein `customer` angegeben, gilt der Kauf als erstmalig; Sessions ohne neuen Customer erzeugen einen „guest customer“, und auf Erstkäufe beschränkte Codes werden für sie weiterhin angenommen ([Limit by first-time order](https://docs.stripe.com/payments/checkout/discounts#limit-by-first-time-order)). Der Shop übergibt nie einen `customer`, auch nicht für angemeldete Konten (nur `customer_email`). Nach der Dokumentation begrenzt die Option hier also nichts. **Selbst ausprobiert ist das nicht.** Vor einer Aktion „nur beim ersten Kauf“ mit einem Test-Key zweimal mit derselben Adresse kaufen. Abhilfe wäre, Stripe-Customers anzulegen und wiederzuverwenden oder frühere Bestellungen vor dem Checkout zu prüfen; beides ändert den Bezahlablauf und ist nicht entschieden. Bis dahin sollte der Bannertext keinen „ersten Kauf“ versprechen oder die Wiederholung in Kauf genommen werden.
+

@@ -45,10 +45,126 @@ function listen(port, handler) {
   }).listen(port, "127.0.0.1");
 }
 
+// Coupons and promotion codes as far as the admin and the banner use them.
+const coupons = new Map();
+const codes = new Map();
+/** Answers by Idempotency-Key, replayed like Stripe does. */
+const replies = new Map();
+/** Status that every coupon and promotion code request fails with, or 0. */
+let discountFailure = 0;
+/** Coupon and promotion code requests so far. */
+let discountCalls = 0;
+
+const failureTypes = { 403: "invalid_request_error", 500: "api_error" };
+
+async function discounts(request, response) {
+  const url = new URL(request.url, `https://${hosts.stripe}`);
+  const match = /^\/v1\/(coupons|promotion_codes)(?:\/([A-Za-z0-9_]+))?$/.exec(
+    url.pathname,
+  );
+  if (!match) return false;
+  const [, kind, id] = match;
+  const form = Object.fromEntries(
+    new URLSearchParams((await body(request)).toString()),
+  );
+  discountCalls++;
+  const refuse = (status, message) =>
+    json(response, status, {
+      error: { type: failureTypes[status] ?? "invalid_request_error", message },
+    });
+  if (discountFailure) {
+    refuse(discountFailure, "Invented failure that names rk_test_secret.");
+    return true;
+  }
+  const key = request.headers["idempotency-key"];
+  if (request.method === "POST" && replies.has(key)) {
+    json(response, 200, replies.get(key));
+    return true;
+  }
+  const reply = (data) => {
+    if (request.method === "POST" && key) replies.set(key, data);
+    json(response, 200, data);
+    return true;
+  };
+  const expanded = (code) => ({
+    ...code,
+    promotion: { type: "coupon", coupon: coupons.get(code.promotion.coupon) ?? null },
+  });
+  const number = (name) => (form[name] ? Number(form[name]) : null);
+
+  if (kind === "coupons" && request.method === "POST" && !id) {
+    const coupon = {
+      id: newId("co"),
+      object: "coupon",
+      valid: true,
+      percent_off: number("percent_off"),
+      amount_off: null,
+      currency: null,
+      duration: form.duration,
+      max_redemptions: null,
+      redeem_by: null,
+      times_redeemed: 0,
+    };
+    coupons.set(coupon.id, coupon);
+    return reply(coupon);
+  }
+  if (kind === "coupons" && request.method === "DELETE" && coupons.delete(id))
+    return reply({ id, object: "coupon", deleted: true });
+  if (kind !== "promotion_codes") return false;
+  if (request.method === "GET" && !id) {
+    const wanted = url.searchParams.get("code")?.toUpperCase();
+    const all = [...codes.values()]
+      .reverse()
+      .filter((code) => !wanted || code.code === wanted)
+      .filter((code) => url.searchParams.get("active") !== "true" || code.active);
+    const after = url.searchParams.get("starting_after");
+    const from = after ? all.findIndex((code) => code.id === after) + 1 : 0;
+    const limit = Number(url.searchParams.get("limit") ?? 10);
+    return reply({
+      object: "list",
+      data: all.slice(from, from + limit).map(expanded),
+      has_more: from + limit < all.length,
+    });
+  }
+  if (request.method === "POST" && !id) {
+    if ([...codes.values()].some((code) => code.active && code.code === form.code)) {
+      refuse(400, "An active promotion code with this code already exists.");
+      return true;
+    }
+    const code = {
+      id: `promo_${newId("e2e").replace("_", "")}`,
+      object: "promotion_code",
+      code: form.code,
+      active: true,
+      customer: null,
+      expires_at: number("expires_at"),
+      max_redemptions: number("max_redemptions"),
+      times_redeemed: 0,
+      restrictions: {
+        first_time_transaction:
+          form["restrictions[first_time_transaction]"] === "true",
+      },
+      promotion: { type: form["promotion[type]"], coupon: form["promotion[coupon]"] },
+    };
+    codes.set(code.id, code);
+    return reply(code);
+  }
+  const code = codes.get(id);
+  if (!code) return false;
+  if (request.method === "POST") code.active = form.active === "true";
+  return reply(expanded(code));
+}
+
 /** The code behind a promotion code id, such as "promo_WELCOME". */
 const promotion = /^\/v1\/promotion_codes\/promo_([A-Za-z0-9]+)$/;
 
 listen(ports.stripe, async (request, response) => {
+  if (
+    request.headers.host === hosts.stripe &&
+    /^\/v1\/(coupons|promotion_codes\b(?!\/promo_(?!e2e)))/.test(request.url) &&
+    (await discounts(request, response))
+  )
+    return;
   const code = promotion.exec(request.url)?.[1];
   if (code && request.method === "GET" && request.headers.host === hosts.stripe)
     return json(response, 200, {
@@ -134,6 +250,22 @@ listen(ports.r2, async (request, response) => {
 listen(ports.control, async (request, response) => {
   const url = new URL(request.url, "http://control");
   if (url.pathname === "/sessions") return json(response, 200, sessions);
+  if (url.pathname === "/discounts")
+    return json(response, 200, {
+      calls: discountCalls,
+      coupons: [...coupons.values()],
+      codes: [...codes.values()],
+    });
+  if (url.pathname === "/discounts/failure" && request.method === "PUT") {
+    discountFailure = Number(url.searchParams.get("status"));
+    return response.writeHead(204).end();
+  }
+  // What happens in Stripe without the shop: a redemption or an expiry.
+  if (url.pathname === "/discounts/code" && request.method === "PUT") {
+    const code = codes.get(url.searchParams.get("id"));
+    Object.assign(code, JSON.parse((await body(request)).toString()));
+    return response.writeHead(204).end();
+  }
   if (url.pathname === "/mails")
     return json(
       response,

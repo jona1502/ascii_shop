@@ -14,6 +14,9 @@ test("defaults keep the shop open", async () => {
     campaignPurchases: false,
     quantityDiscounts: [],
     promotionCodes: false,
+    promoBanner: false,
+    promoText: "",
+    promoCode: "",
   });
   assert.equal(checkoutOpen(defaultSettings), true);
 });
@@ -36,6 +39,9 @@ test("parseSettings reads rows and falls back per key", async () => {
     campaignPurchases: false,
     quantityDiscounts: [],
     promotionCodes: false,
+    promoBanner: false,
+    promoText: "",
+    promoCode: "",
   });
 });
 
@@ -136,4 +142,31 @@ test("discounts are off by default and validated", async () => {
   );
   assert.equal(validateSettingsInput({ quantityDiscounts: "3" }).ok, false);
   assert.equal(validateSettingsInput({ promotionCodes: "yes" }).ok, false);
+});
+
+test("the promo banner settings are validated", async () => {
+  const { validateSettingsInput, MESSAGE_MAX } = await load();
+  assert.deepEqual(
+    validateSettingsInput({
+      promoBanner: true,
+      promoText: " 50% off with WELCOME50 ",
+      promoCode: "promo_abc123",
+    }),
+    {
+      ok: true,
+      value: {
+        promoBanner: true,
+        promoText: "50% off with WELCOME50",
+        promoCode: "promo_abc123",
+      },
+    },
+  );
+  assert.equal(validateSettingsInput({ promoCode: "" }).ok, true);
+  for (const bad of [
+    { promoBanner: "on" },
+    { promoText: "x".repeat(MESSAGE_MAX + 1) },
+    { promoCode: "WELCOME50" },
+    { promoCode: "promo_../x" },
+  ])
+    assert.equal(validateSettingsInput(bad).ok, false, JSON.stringify(bad));
 });
