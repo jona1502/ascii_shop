@@ -1,11 +1,15 @@
 import { SellerAddress } from "@/components/seller-address";
 import { sellerDetails } from "@/lib/seller";
-import { pageMetadata } from "@/lib/seo";
+import { noindex, pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({
-  path: "/imprint",
-  title: "Imprint",
-});
+// It names the seller, a private person.
+export const metadata = {
+  ...pageMetadata({
+    path: "/imprint",
+    title: "Imprint",
+  }),
+  robots: noindex,
+};
 
 // The seller data is only known at runtime.
 export const dynamic = "force-dynamic";
