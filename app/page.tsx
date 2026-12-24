@@ -56,6 +56,8 @@ export default async function Home() {
     loadPreviews(),
   ]);
   const { fresh, popular, hero, heroFeatured } = homeSelection(catalog);
+  // At most four, a 2x2 grid; the navbar links all of them.
+  const shownCategories = categories.slice(0, 4);
   return (
     <main>
       {homeData(
@@ -74,35 +76,40 @@ export default async function Home() {
         }
       />
       <div className="wrap shop-home">
-        <ProductSection id="new" title="New" products={fresh} />
-        {categories.length > 0 && (
-          <section
-            id="categories"
-            className="shop-section"
-            aria-labelledby="categories-title"
-          >
-            <h2 id="categories-title">Categories</h2>
-            <div className="shop-category-grid">
-              {categories.map((category) => {
-                // A listed category has a scene, so there is always a cover.
-                const scene = coverSceneOf(category, catalog)!;
-                return (
-                  <Link
-                    key={category.slug}
-                    href={`/category/${category.slug}`}
-                    className="shop-category-card"
-                  >
-                    <Preview
-                      media={previews(scene, "desktop", true)}
-                      sizes="(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, 30vw"
-                      hover
-                    />
-                    <span>{category.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
+        {(fresh.length > 0 || shownCategories.length > 0) && (
+          // Side by side on wide screens, "New" first when stacked.
+          <div className="shop-home-top">
+            <ProductSection id="new" title="New" products={fresh} />
+            {shownCategories.length > 0 && (
+              <section
+                id="categories"
+                className="shop-section"
+                aria-labelledby="categories-title"
+              >
+                <h2 id="categories-title">Categories</h2>
+                <div className="shop-category-grid">
+                  {shownCategories.map((category) => {
+                    // A listed category has a scene, so there is always a cover.
+                    const scene = coverSceneOf(category, catalog)!;
+                    return (
+                      <Link
+                        key={category.slug}
+                        href={`/category/${category.slug}`}
+                        className="shop-category-card"
+                      >
+                        <Preview
+                          media={previews(scene, "desktop", true)}
+                          sizes="(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, 30vw"
+                          hover
+                        />
+                        <span>{category.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
         )}
         <section
           id="how-it-works"
