@@ -7,6 +7,7 @@ import type { CartEntry } from "@/lib/types";
 import { consentText } from "@/lib/consent";
 import { OwnedNotice } from "@/components/owned-notice";
 import { rememberedCampaign } from "@/lib/campaign-memory";
+import { CartCodeField, type AppliedCode } from "./cart-code";
 
 type Item = CartEntry & {
   title: string;
@@ -41,7 +42,7 @@ export function CartControls({
   priceNote,
   discount,
   discountHint,
-  promotionCodes,
+  code,
   checkoutClosed,
   signedIn,
   countCampaign,
@@ -52,11 +53,11 @@ export function CartControls({
   totalCents: number;
   /** What the total says about VAT, if anything. */
   priceNote?: string;
-  discount?: { before: string; label: string; amount: string };
+  discount?: { before: string; lines: { label: string; amount: string }[] };
   /** How far the next discount step is. */
   discountHint?: string;
-  /** Whether a code can be entered on the payment page. */
-  promotionCodes: boolean;
+  /** Set while discount codes are on. */
+  code?: { applied: AppliedCode | null; tooSmall: boolean };
   /** Notice shown instead of the checkout button while checkout is paused. */
   checkoutClosed?: string;
   signedIn: boolean;
@@ -190,10 +191,15 @@ export function CartControls({
               <dt>Sum before discount</dt>
               <dd className="price whitespace-nowrap">{discount.before}</dd>
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <dt>{discount.label}</dt>
-              <dd className="price whitespace-nowrap">{discount.amount}</dd>
-            </div>
+            {discount.lines.map((line) => (
+              <div
+                key={line.label}
+                className="flex items-start justify-between gap-4"
+              >
+                <dt className="min-w-0 break-words">{line.label}</dt>
+                <dd className="price whitespace-nowrap">{line.amount}</dd>
+              </div>
+            ))}
           </dl>
         )}
         <div className="flex items-start justify-between gap-4">
@@ -206,11 +212,7 @@ export function CartControls({
           <strong className="price whitespace-nowrap">{total}</strong>
         </div>
         {discountHint && <p className="text-sm">{discountHint}</p>}
-        {promotionCodes && (
-          <p className="text-sm text-ink-mute">
-            You can enter a discount code on the payment page.
-          </p>
-        )}
+        {code && <CartCodeField {...code} />}
         <label className="flex items-start gap-3 border-t border-line pt-4 text-sm">
           <input
             type="checkbox"
@@ -248,6 +250,7 @@ export function CartControls({
           disabled={
             Boolean(checkoutClosed) ||
             !consent ||
+            code?.tooSmall ||
             items.some((item) => !item.price)
           }
           // Busy is not disabled, so the focus stays; checkout() ignores it.

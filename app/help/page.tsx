@@ -90,7 +90,12 @@ export default async function HelpPage() {
         )}
         {promotionCodes && (
           <Answer title="Where do I enter a discount code?">
-            <p>On the Stripe payment page, after you check out in the cart.</p>
+            <p>
+              On the Stripe payment page, after you check out in the cart.
+              Codes for first orders are different: enter them in the cart and
+              sign in with a confirmed email address. They work only if you have
+              not ordered before, and cannot be combined with another code.
+            </p>
           </Answer>
         )}
         <Answer title="Which file fits my screen?">
