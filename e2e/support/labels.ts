@@ -49,3 +49,19 @@ export const twoFactorLabels = {
   continue: "Continue",
   keyHint: "No camera? Enter this key by hand:",
 };
+
+export const customerPageLabels = {
+  profile: "Profile",
+  actions: "Actions",
+  orders: "Orders",
+  sessions: "Sessions",
+  orderList: "Order list",
+  sessionList: "Session list",
+  status: "Account status",
+  auditLog: "Audit log of this account",
+  totalSpent: "Total spent",
+  revoke: "Revoke all sessions",
+  export: "Download GDPR export",
+  ban: "Ban…",
+  anonymize: "Anonymize…",
+};

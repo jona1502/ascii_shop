@@ -1,7 +1,8 @@
 // Pure rules for the admin customer management: anonymized values, guards,
-// input parsing and the GDPR export shape. No imports besides types, so the
-// tests can load this file directly.
+// input parsing and the GDPR export shape. No `@/` imports, so the tests load
+// this file directly.
 import type { OrderStatus } from "@prisma/client";
+import { isVoidTestOrder, type StripeEnv } from "./stripe-mode.ts";
 
 export const anonymizedDomain = "anonymized.invalid";
 
@@ -153,6 +154,49 @@ export function netSpent(
   refunded: number | null | undefined,
 ) {
   return Math.max(0, (total ?? 0) - (refunded ?? 0));
+}
+
+type FigureOrder = {
+  userId: string | null;
+  status: OrderStatus;
+  stripeSessionId: string;
+  total: number;
+  refundedAmount: number;
+  createdAt: Date;
+};
+
+/**
+ * Key figures of one customer, counted like the customer list: orders of the
+ * account only (no guest orders with the same address), paid ones, and no test
+ * orders while the key is live. `uncounted` says how many of the given orders
+ * are left out.
+ */
+export function customerFigures(
+  userId: string,
+  orders: FigureOrder[],
+  env: StripeEnv,
+) {
+  const counted = orders.filter(
+    (order) =>
+      order.userId === userId &&
+      (spentStatuses as readonly OrderStatus[]).includes(order.status) &&
+      !isVoidTestOrder(order.stripeSessionId, env),
+  );
+  const sum = (amount: (order: FigureOrder) => number) =>
+    counted.reduce((total, order) => total + amount(order), 0);
+  return {
+    orders: counted.length,
+    spent: netSpent(
+      sum((order) => order.total),
+      sum((order) => order.refundedAmount),
+    ),
+    lastOrder: counted.reduce<Date | null>(
+      (last, order) =>
+        last && last > order.createdAt ? last : order.createdAt,
+      null,
+    ),
+    uncounted: orders.length - counted.length,
+  };
 }
 
 const iso = (date: Date) => date.toISOString();

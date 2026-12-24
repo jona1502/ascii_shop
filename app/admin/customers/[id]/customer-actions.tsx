@@ -18,6 +18,10 @@ type Props = {
 
 type Dialog = "ban" | "revoke" | "anonymize";
 
+/** Two equal columns; long labels wrap instead of widening the panel. */
+const buttonGrid =
+  "grid grid-cols-2 gap-2 *:px-2 *:text-center *:text-sm *:leading-tight";
+
 async function post(id: string, action: string, body: object = {}) {
   const response = await fetch(`/api/admin/customers/${id}/${action}`, {
     method: "POST",
@@ -80,7 +84,7 @@ export function CustomerActions({
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={buttonGrid}>
         {!emailVerified && !anonymized && (
           <button
             className="btn-secondary"
@@ -118,21 +122,31 @@ export function CustomerActions({
             Unban
           </button>
         )}
-        {canBan && (
-          <button className="btn-secondary" disabled={busy} onClick={() => open("ban")}>
-            Ban…
-          </button>
-        )}
-        {!protectedAccount && !anonymized && (
-          <button
-            className="min-h-11 px-3 font-medium text-danger hover:underline disabled:text-ink-faint"
-            disabled={busy}
-            onClick={() => open("anonymize")}
-          >
-            Anonymize…
-          </button>
-        )}
       </div>
+      {(canBan || (!protectedAccount && !anonymized)) && (
+        <div
+          role="group"
+          aria-label="Restricting actions"
+          className="border-t border-line pt-4"
+        >
+          <div className={buttonGrid}>
+            {canBan && (
+              <button className="btn-secondary" disabled={busy} onClick={() => open("ban")}>
+                Ban…
+              </button>
+            )}
+            {!protectedAccount && !anonymized && (
+              <button
+                className="btn-secondary text-danger"
+                disabled={busy}
+                onClick={() => open("anonymize")}
+              >
+                Anonymize…
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <ConfirmDialog
         title="Revoke all sessions?"

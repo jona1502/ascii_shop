@@ -386,3 +386,54 @@ test("only the customer's own declarations give their address away", async () =>
     [],
   );
 });
+
+const figureOrder = (day, overrides = {}) => ({
+  userId: "u1",
+  status: "PAID",
+  stripeSessionId: "cs_live_a",
+  total: 1000,
+  refundedAmount: 0,
+  createdAt: new Date(`2026-03-${day}T12:00:00Z`),
+  ...overrides,
+});
+
+test("key figures count what the customer list counts", async () => {
+  const { customerFigures } = await load();
+  const figures = customerFigures(
+    "u1",
+    [
+      figureOrder("01"),
+      figureOrder("03", { status: "PARTIALLY_REFUNDED", refundedAmount: 400 }),
+      figureOrder("02", { status: "REFUNDED", refundedAmount: 1000 }),
+      figureOrder("09", { status: "PENDING" }),
+      figureOrder("08", { userId: null }),
+    ],
+    {},
+  );
+  assert.deepEqual(figures, {
+    orders: 3,
+    spent: 1600,
+    lastOrder: new Date("2026-03-03T12:00:00Z"),
+    uncounted: 2,
+  });
+});
+
+test("test orders count only while the shop has no live key", async () => {
+  const { customerFigures } = await load();
+  const orders = [figureOrder("01", { stripeSessionId: "cs_test_a" })];
+  assert.equal(customerFigures("u1", orders, {}).spent, 1000);
+  assert.deepEqual(
+    customerFigures("u1", orders, { STRIPE_SECRET_KEY: "sk_live_x" }),
+    { orders: 0, spent: 0, lastOrder: null, uncounted: 1 },
+  );
+});
+
+test("a customer without orders has empty figures", async () => {
+  const { customerFigures } = await load();
+  assert.deepEqual(customerFigures("u1", [], {}), {
+    orders: 0,
+    spent: 0,
+    lastOrder: null,
+    uncounted: 0,
+  });
+});
