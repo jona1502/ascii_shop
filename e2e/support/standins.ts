@@ -18,6 +18,36 @@ export async function checkoutRequests(scene: string) {
   );
 }
 
+type Discounts = {
+  calls: number;
+  coupons: { id: string; percent_off: number; duration: string }[];
+  codes: {
+    id: string;
+    code: string;
+    active: boolean;
+    expires_at: number | null;
+    max_redemptions: number | null;
+    restrictions: { first_time_transaction: boolean };
+    promotion: { coupon: string };
+  }[];
+};
+
+export const stripeDiscounts = () => get<Discounts>("/discounts");
+
+/** Lets coupon and promotion code requests fail; 0 ends it. */
+export async function failDiscounts(status: number) {
+  await fetch(`${controlURL}/discounts/failure?status=${status}`, {
+    method: "PUT",
+  });
+}
+
+export async function changeCode(id: string, changes: object) {
+  await fetch(`${controlURL}/discounts/code?id=${id}`, {
+    method: "PUT",
+    body: JSON.stringify(changes),
+  });
+}
+
 export function mailsTo(email: string) {
   return get<Mail[]>(`/mails?to=${encodeURIComponent(email)}`);
 }
