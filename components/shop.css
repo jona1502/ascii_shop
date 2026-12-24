@@ -231,6 +231,40 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* "New" and "Categories" on the home page: 2x2 grids at every width. */
+.shop-home-top + .shop-section {
+  margin-top: 96px;
+}
+.shop-home-top .shop-card-grid,
+.shop-home-top .shop-category-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (width < 640px) {
+  .shop-home-top .shop-card-grid,
+  .shop-home-top .shop-category-grid {
+    column-gap: 16px;
+  }
+  .shop-home-top .shop-category-card > span {
+    left: 12px;
+    bottom: 8px;
+    font-size: 16px;
+  }
+}
+
+/* Halves only while there are two sections; a lone one takes the full width. */
+@media (width >= 1024px) {
+  .shop-home-top:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 64px;
+  }
+  .shop-home-top > .shop-section + .shop-section {
+    margin-top: 0;
+  }
+}
+
 .shop-card {
   display: block;
   min-width: 0;
