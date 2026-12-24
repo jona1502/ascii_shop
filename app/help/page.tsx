@@ -95,9 +95,9 @@ export default async function HelpPage() {
         )}
         <Answer title="Which file fits my screen?">
           <p>
-            Videos come in 1920x1080, 2560x1440 and 3840x2160, plus a square
-            1080x1080 version. Each product page lists the files in the pack.
-            See{" "}
+            Videos and still images come in 1920x1080, 2560x1440, 3440x1440
+            (ultrawide) and 3840x2160, plus a square 1080x1080 version. Each
+            product page lists the files in the pack. See{" "}
             <Link className={link} href="/install">
               How to install
             </Link>{" "}

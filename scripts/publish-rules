@@ -13,11 +13,16 @@ const video = (suffix, width, height, args) => ({ suffix, width, height, args, k
 const image = (suffix, width, height, args) =>
   ({ suffix, width, height, args: [...args, "--preview", "4"], kind: "image" });
 const wide = (res) => ["--wide", "--res", String(res)];
+const ultra = ["--wide", "--ultra", "--res", "1440"];
 const pack = [
   video("-1920x1080.mp4", 1920, 1080, wide(1080)),
   video("-2560x1440.mp4", 2560, 1440, wide(1440)),
+  video("-3440x1440.mp4", 3440, 1440, ultra),
   video("-3840x2160.mp4", 3840, 2160, wide(2160)),
   image("-1920x1080.png", 1920, 1080, wide(1080)),
+  image("-2560x1440.png", 2560, 1440, wide(1440)),
+  image("-3440x1440.png", 3440, 1440, ultra),
+  image("-3840x2160.png", 3840, 2160, wide(2160)),
   video("-art.mp4", 1080, 1080, ["--art-only"]),
   image("-art.png", 1080, 1080, ["--art-only"]),
 ];

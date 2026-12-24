@@ -16,8 +16,12 @@ test("Every scene sells one wallpaper pack for 3 euros", async () => {
     const suffixes = [
       "-1920x1080.mp4",
       "-2560x1440.mp4",
+      "-3440x1440.mp4",
       "-3840x2160.mp4",
       "-1920x1080.png",
+      "-2560x1440.png",
+      "-3440x1440.png",
+      "-3840x2160.png",
       "-art.mp4",
       "-art.png",
     ];
@@ -28,6 +32,11 @@ test("Every scene sells one wallpaper pack for 3 euros", async () => {
     assert.deepEqual(
       [...pack.files].sort(),
       suffixes.map((end) => s + end).sort(),
+    );
+    assert.deepEqual(
+      pack.files,
+      suffixes.map((end) => s + end),
+      s + " file order",
     );
     for (const portrait of [s + ".mp4", s + ".png"])
       assert.ok(!pack.files.includes(portrait), s + " contains " + portrait);
@@ -84,3 +93,22 @@ test(
     );
   },
 );
+
+test("The ultrawide migration covers the seed scenes and koi_pond", async () => {
+  const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+  const migrations = (
+    await readdir(new URL("../prisma/migrations/", import.meta.url))
+  ).sort();
+  const name = migrations.find((entry) => entry.endsWith("_pack_ultrawide_stills"));
+  // Runs after the launch catalog, which adds sakura with the six file pack.
+  assert.ok(name > "20261224090000_launch_catalog", name);
+  const sql = await read(`../prisma/migrations/${name}/migration.sql`);
+  const seeded = JSON.parse(await read("../content/products/order.json"));
+  // Every list of slugs, one per statement.
+  const lists = [...sql.matchAll(/p\."slug" IN \(([^)]*)\)/g)].map((match) =>
+    [...match[1].matchAll(/'([a-z0-9_]+)'/g)].map((found) => found[1]).sort(),
+  );
+  assert.equal(lists.length, 2);
+  for (const list of lists)
+    assert.deepEqual(list, [...seeded, "koi_pond"].sort());
+});

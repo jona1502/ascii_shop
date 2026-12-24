@@ -40,7 +40,7 @@ test(
     for (const product of imported.products) {
       assert.equal(product.price, 300, product.slug);
       assert.equal(product.currency, "eur", product.slug);
-      assert.equal(product.files.length, 6, product.slug);
+      assert.equal(product.files.length, 10, product.slug);
     }
     const aurora = scenes[0];
     assert.deepEqual(row(imported, "aurora").files, aurora.packages[0].files);

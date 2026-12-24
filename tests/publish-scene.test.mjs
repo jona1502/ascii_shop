@@ -11,8 +11,9 @@ const load = () => require("../scripts/publish-rules");
 
 const scene = { name: "Sakura", description: "A cherry tree.", category: "nature", price: 3 };
 const names = [
-  "sakura-1920x1080.mp4", "sakura-2560x1440.mp4", "sakura-3840x2160.mp4",
-  "sakura-1920x1080.png", "sakura-art.mp4", "sakura-art.png",
+  "sakura-1920x1080.mp4", "sakura-2560x1440.mp4", "sakura-3440x1440.mp4", "sakura-3840x2160.mp4",
+  "sakura-1920x1080.png", "sakura-2560x1440.png", "sakura-3440x1440.png", "sakura-3840x2160.png",
+  "sakura-art.mp4", "sakura-art.png",
 ];
 
 async function tree(t, paths) {
@@ -32,13 +33,21 @@ function goodProbe(file) {
     averageRate: "60/1", pixelFormat: "yuv420p", duration: 12 };
 }
 
-test("the pack is the six files every scene sells", () => {
+test("the pack is the ten files every scene sells", () => {
   const { packFiles } = load();
   const files = packFiles("sakura");
   assert.deepEqual(files.map((file) => file.name), names);
-  assert.deepEqual(files[3].args, ["--wide", "--res", "1080", "--preview", "4"]);
-  assert.deepEqual(files[5].args, ["--art-only", "--preview", "4"]);
-  assert.deepEqual([files[4].width, files[4].height], [1080, 1080]);
+  const seeded = require("../content/products/sakura.json").packages[0].files;
+  assert.deepEqual(names, seeded);
+  assert.deepEqual(files[2].args, ["--wide", "--ultra", "--res", "1440"]);
+  assert.deepEqual(files[6].args, ["--wide", "--ultra", "--res", "1440", "--preview", "4"]);
+  assert.deepEqual(files[7].args, ["--wide", "--res", "2160", "--preview", "4"]);
+  assert.deepEqual(files[9].args, ["--art-only", "--preview", "4"]);
+  assert.deepEqual(files.map((file) => `${file.width}x${file.height}`), [
+    "1920x1080", "2560x1440", "3440x1440", "3840x2160",
+    "1920x1080", "2560x1440", "3440x1440", "3840x2160",
+    "1080x1080", "1080x1080",
+  ]);
 });
 
 test("a scene is found directly or in a group, never in a dot folder", async (t) => {
@@ -102,8 +111,8 @@ test("wrong renders are reported", () => {
   results[0] = { ...results[0], width: 1280, codec: "hevc", pixelFormat: "yuv444p" };
   results[1] = { ...results[1], rate: "30/1" };
   results[2] = { ...results[2], duration: 11.5 };
-  results[3] = { ...results[3], height: 1 };
-  results[4] = { ...results[4], duration: 6 };
+  results[4] = { ...results[4], height: 1 };
+  results[8] = { ...results[8], duration: 6 };
   const errors = checkPack(files, results).join("\n");
   for (const pattern of [/1920x1080\.mp4.*1280x1080/, /hevc/, /yuv444p/, /30\/1/,
     /11\.5/, /1920x1080\.png/, /art\.mp4/]) {

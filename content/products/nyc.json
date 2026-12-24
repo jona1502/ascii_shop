@@ -13,8 +13,12 @@
       "files": [
         "nyc-1920x1080.mp4",
         "nyc-2560x1440.mp4",
+        "nyc-3440x1440.mp4",
         "nyc-3840x2160.mp4",
         "nyc-1920x1080.png",
+        "nyc-2560x1440.png",
+        "nyc-3440x1440.png",
+        "nyc-3840x2160.png",
         "nyc-art.mp4",
         "nyc-art.png"
       ]

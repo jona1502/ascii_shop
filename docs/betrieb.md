@@ -121,7 +121,7 @@ Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den S
 3. Im Admin unter „Catalog“ bei „New scenes in storage“ entweder „Create draft“ oder „Publish now“ wählen. „Publish now“ fragt einmal nach und stellt die Szene sofort zum Verkauf.
 4. Die Szene prüfen. Einen Entwurf danach auf Live stellen und speichern.
 
-Der Befehl rendert immer alle Dateien des Pakets neu und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
+Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilder in 1920x1080, 2560x1440, 3440x1440 und 3840x2160, dazu Video und Standbild im Quadrat) und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
 
 **Szene aktualisieren:** denselben Befehl erneut ausführen. Die Dateien werden unter denselben Namen ersetzt. Name, Beschreibung, Kategorie und Preis einer vorhandenen Szene ändert man im Admin, die `scene.json` überschreibt sie nicht. Wie bei `scripts/sync-assets` nie zwei Läufe gleichzeitig starten.
 
@@ -252,7 +252,7 @@ BACKUP_R2_SECRET_ACCESS_KEY=
 docker compose run --rm --no-deps backup node scripts/backup-db
 ```
 
-Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.env` gehört in den Passwortmanager. Die verkauften Dateien entstehen aus dem Repo `ascii_art` und lassen sich mit `scripts/sync-assets` erneut hochladen.
+Nicht im Backup: die `.env` des Servers und die Dateien in R2. Eine Kopie der `.env` gehört in den Passwortmanager. Die verkauften Dateien entstehen aus dem Repo `ascii_art` und lassen sich mit `scripts/sync-assets` erneut hochladen. `scripts/sync-assets --check` zeigt, welche Dateien im privaten Bucket fehlen, und lädt dabei nichts hoch.
 
 ## Wiederherstellung
 

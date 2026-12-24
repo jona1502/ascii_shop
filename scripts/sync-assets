@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-const { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } = require("node:fs/promises");
+const { existsSync } = require("node:fs");
+const { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { basename, join, resolve } = require("node:path");
 const { parseArgs } = require("node:util");
 const { loadEnvConfig } = require("@next/env");
 const { loadJsonCatalog } = require("./catalog-json");
+const { checkFiles, describeResult } = require("./asset-check");
 const {
-  loadRemoteManifest, manifestKey, previewSources, r2FromEnv, readManifest, renderScene, uploadScene,
+  loadRemoteManifest, manifestKey, previewSources, r2Client, r2FromEnv, readManifest, renderScene, uploadScene,
 } = require("./scene-upload");
 const { mergeManifest, parseManifest } = require("../lib/preview-files.ts");
 
@@ -57,6 +59,7 @@ async function loadDbScenes() {
     });
     return rows.map((row) => ({
       slug: row.slug,
+      status: row.status,
       packages: [{ files: row.files.map((file) => file.key) }],
     }));
   } finally {
@@ -64,18 +67,50 @@ async function loadDbScenes() {
   }
 }
 
+// Returns the scenes and where the list of their files comes from.
 async function loadScenes(fromJson) {
   if (!fromJson) {
     try {
       const scenes = await loadDbScenes();
-      if (scenes.length) return scenes;
+      if (scenes.length) return { scenes, origin: "database" };
       console.warn("The database has no scenes yet; using content/products.");
     } catch (error) {
       const reason = String(error.message).trim().split("\n").at(-1);
       console.warn(`Database not reachable (${reason}); using content/products.`);
     }
   }
-  return loadJsonCatalog(projectRoot);
+  return { scenes: loadJsonCatalog(projectRoot), origin: "content/products" };
+}
+
+// Read-only: lists for every published scene whether its files are stored.
+// Drafts are left out; archived scenes stay, paid orders get links to them.
+async function runCheck(scenes, origin, sizeOf) {
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE } = process.env;
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_PRIVATE) {
+    throw new Error("R2 account, credentials and the private bucket must be set.");
+  }
+  const published = scenes.filter((scene) => scene.status !== "DRAFT");
+  const client = r2Client(R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY);
+  let total = 0;
+  let problems = 0;
+  try {
+    for (const { slug, packages } of published) {
+      const files = [...new Set(packages.flatMap((pack) => pack.files))];
+      const expected = [];
+      for (const file of files) expected.push({ key: `${slug}/${file}`, size: await sizeOf(file) });
+      const results = await checkFiles(client, R2_BUCKET_PRIVATE, expected);
+      const bad = results.filter((result) => result.state !== "ok").length;
+      console.log(`${slug}: ${files.length - bad} of ${files.length} ok`);
+      for (const result of results) console.log(`  ${describeResult(result)}`);
+      // A published scene without any file cannot be delivered either.
+      problems += bad + (files.length ? 0 : 1);
+      total += files.length;
+    }
+  } finally {
+    client.destroy();
+  }
+  console.log(`Checked ${total} files of ${published.length} scenes, list from ${origin}. Problems: ${problems}`);
+  if (problems) process.exitCode = 1;
 }
 
 async function main() {
@@ -85,14 +120,16 @@ async function main() {
       "dry-run": { type: "boolean" },
       local: { type: "boolean" },
       "from-json": { type: "boolean" },
+      check: { type: "boolean" },
     },
     allowPositionals: true,
   });
   if (values.help) {
-    console.log("Usage: scripts/sync-assets [--dry-run] [--local] [--from-json] [source-dir [scene]]");
+    console.log("Usage: scripts/sync-assets [--dry-run] [--local] [--from-json] [--check] [source-dir [scene]]");
     console.log("Default source: ../ascii_art. Requires ffmpeg with libx264, libsvtav1, libaom-av1 and drawtext.");
     console.log("--local writes videos and posters to public/previews/ and allows missing full versions.");
     console.log(`Besides them: AV1, a card version, AVIF posters and ${manifestKey}, which lists what exists.`);
+    console.log("--check uploads nothing: it asks the private bucket for every file of every published scene and compares sizes with the source files found. Exit code 1 if something is missing.");
     console.log("Scenes and their files come from the database; --from-json (or an unreachable database) uses content/products.");
     return;
   }
@@ -100,12 +137,14 @@ async function main() {
 
   const [sourceDir = resolve(projectRoot, "../ascii_art"), selectedScene] = positionals;
   loadEnvConfig(projectRoot);
-  const catalog = await loadScenes(values["from-json"]);
+  const { scenes: catalog, origin } = await loadScenes(values["from-json"]);
   const products = catalog.filter((product) => !selectedScene || product.slug === selectedScene);
   if (!products.length) throw new Error(`Scene not in product catalog: ${selectedScene}`);
 
+  // --check also works without renders at hand, unless a directory was named.
+  const noSources = values.check && !positionals.length && !existsSync(sourceDir);
   // A day's variants can share the original scene directory, as cologne_day does.
-  const sceneDirs = [sourceDir, ...(await readdir(sourceDir, { withFileTypes: true }))
+  const sceneDirs = noSources ? [] : [sourceDir, ...(await readdir(sourceDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
     .map((entry) => join(sourceDir, entry.name))];
   const sources = new Map();
@@ -123,6 +162,14 @@ async function main() {
     const paths = sources.get(file) ?? [];
     if (paths.length > 1) throw new Error(`Ambiguous source file: ${file} (${paths.join(", ")})`);
     return paths[0];
+  }
+
+  if (values.check) {
+    await runCheck(products, origin, async (file) => {
+      const source = findSource(file);
+      return source ? (await stat(source)).size : undefined;
+    });
+    return;
   }
 
   const plans = products.map(({ slug, packages }) => {
