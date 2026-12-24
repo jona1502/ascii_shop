@@ -164,7 +164,7 @@ test("a first-order code from the cart to the order, once", async ({
   const customer = await createCustomer();
   const form = page.getByRole("main");
   await form.getByLabel(labels.email).fill(customer.email);
-  await form.getByLabel(labels.password).fill(customer.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(customer.password);
   await form.getByRole("button", { name: labels.signIn }).click();
   await page.waitForURL((url) => url.pathname === "/cart");
 
