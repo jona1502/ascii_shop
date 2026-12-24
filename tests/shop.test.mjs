@@ -94,15 +94,21 @@ test(
   },
 );
 
-test("The ultrawide migration covers exactly the seed scenes", async () => {
+test("The ultrawide migration covers the seed scenes and koi_pond", async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-  const sql = await read(
-    "../prisma/migrations/20261222120000_pack_ultrawide_stills/migration.sql",
-  );
-  const list = /p\."slug" IN \(([^)]*)\)/.exec(sql)[1];
+  const migrations = (
+    await readdir(new URL("../prisma/migrations/", import.meta.url))
+  ).sort();
+  const name = migrations.find((entry) => entry.endsWith("_pack_ultrawide_stills"));
+  // Runs after the launch catalog, which adds sakura with the six file pack.
+  assert.ok(name > "20261224090000_launch_catalog", name);
+  const sql = await read(`../prisma/migrations/${name}/migration.sql`);
   const seeded = JSON.parse(await read("../content/products/order.json"));
-  assert.deepEqual(
-    [...list.matchAll(/'([a-z0-9_]+)'/g)].map((match) => match[1]).sort(),
-    [...seeded].sort(),
+  // Every list of slugs, one per statement.
+  const lists = [...sql.matchAll(/p\."slug" IN \(([^)]*)\)/g)].map((match) =>
+    [...match[1].matchAll(/'([a-z0-9_]+)'/g)].map((found) => found[1]).sort(),
   );
+  assert.equal(lists.length, 2);
+  for (const list of lists)
+    assert.deepEqual(list, [...seeded, "koi_pond"].sort());
 });
