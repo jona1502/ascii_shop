@@ -33,6 +33,7 @@ import {
   importKey,
   importName,
   importPrefix,
+  importStatus,
   maxDescriptionBytes,
   parseSceneDescription,
 } from "./scene-import";
@@ -180,8 +181,11 @@ function failOn(error: unknown, fields: Record<string, string>): never {
 
 const slugTaken = "A scene with this slug already exists.";
 
-/** Checks a new scene against the database and writes it, without files. */
-async function insertScene(tx: Tx, input: SceneInput) {
+/**
+ * Checks a new scene against the database and writes it. `fileKeys` are the
+ * files the caller writes in the same transaction; they count for LIVE.
+ */
+async function insertScene(tx: Tx, input: SceneInput, fileKeys: string[] = []) {
   if (await tx.product.findUnique({ where: { slug: input.slug } }))
     throw reject(slugTaken, 409, "slug");
   const categoryId = await resolveCategory(tx, input.category);
@@ -190,10 +194,9 @@ async function insertScene(tx: Tx, input: SceneInput) {
     await variantLinks(tx),
   );
   if (problem) throw reject(problem, 400, variantField(problem));
-  // A new scene has no files yet, so it cannot be live.
   const blocked = liveBlocker(input.status, {
-    fileCount: 0,
-    sellable: isSellablePack({ price: input.price, files: [] }),
+    fileCount: fileKeys.length,
+    sellable: isSellablePack({ price: input.price, files: fileKeys }),
   });
   if (blocked) throw reject(blocked, 400, "status");
   const sortOrder =
@@ -617,8 +620,9 @@ export async function listNewScenes() {
 }
 
 /**
- * Creates a draft with its files from the description in storage. Nothing the
- * client sends counts but the slug.
+ * Creates a scene with its files from the description in storage: a draft, or
+ * live right away with `publish: true`. The client only sends the slug and
+ * that flag; all scene data comes from the description.
  */
 export async function importScene(
   body: Record<string, unknown>,
@@ -627,6 +631,8 @@ export async function importScene(
   const slug = body.slug;
   if (typeof slug !== "string" || slugError(slug) !== null)
     throw reject("Invalid scene.");
+  const status = importStatus(body.publish);
+  if (!status) throw reject("Invalid request.");
   if (!isStorageConfigured()) throw notConfigured();
   if (await prisma.product.findUnique({ where: { slug } }))
     throw reject(slugTaken, 409);
@@ -662,7 +668,11 @@ export async function importScene(
 
   try {
     await prisma.$transaction(async (tx) => {
-      const created = await insertScene(tx, scene);
+      const created = await insertScene(
+        tx,
+        { ...scene, status },
+        files.map(({ name }) => name),
+      );
       await tx.productFile.createMany({
         data: files.map(({ name }, sortOrder) => ({
           productId: created.id,

@@ -55,6 +55,15 @@ function record(value: unknown, keys: readonly string[]) {
 const invalid = (reason: string) => ({ ok: false as const, reason });
 
 /**
+ * The status an imported scene gets, from the request's `publish` field: a
+ * draft unless it is `true`. Null for anything that is not a boolean.
+ */
+export function importStatus(publish: unknown) {
+  if (publish === undefined || publish === false) return "DRAFT";
+  return publish === true ? "LIVE" : null;
+}
+
+/**
  * Parses the description stored for `slug`. The scene fields go through the
  * same rules as the admin's scene form; whether the category exists and the
  * files are in storage is checked by the caller.
