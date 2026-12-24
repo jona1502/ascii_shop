@@ -130,3 +130,36 @@ test("an invalid description shows its reason", async ({ page }) => {
   await expect(item).toContainText("Enter a price above 0");
   await expect(item.getByRole("button")).toHaveCount(0);
 });
+
+test("the import API publishes only for the boolean true", async ({ page }) => {
+  const scene = await upload();
+  await scene.store();
+  await scene.describe();
+  await signInAsAdmin(page, await createAdmin());
+  await page.goto("/admin/catalog");
+  // From the page itself, so the request carries the shop's origin.
+  const post = (body: object) =>
+    page.evaluate(
+      async (json) =>
+        (
+          await fetch("/api/admin/catalog/import", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: json,
+          })
+        ).status,
+      JSON.stringify(body),
+    );
+
+  for (const publish of ["true", "false", 1, null, {}])
+    expect(await post({ slug: scene.slug, publish })).toBe(400);
+  expect(
+    await db.product.findUnique({ where: { slug: scene.slug } }),
+  ).toBeNull();
+
+  expect(await post({ slug: scene.slug, publish: false })).toBe(200);
+  const stored = await db.product.findUniqueOrThrow({
+    where: { slug: scene.slug },
+  });
+  expect(stored.status).toBe("DRAFT");
+});
