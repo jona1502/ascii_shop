@@ -140,7 +140,14 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Label über dem Feld, 14px, Gewicht 500.
 - Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
 - Fehler unter dem Feld in `danger`, 14px.
-- Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Delete account“ als Text-Button in `danger`.
+- Kontoeinstellungen: Abschnitte Profil und E-Mail links, Passwort rechts (ab 1024px, darunter alles untereinander), getrennt durch `line`. Unten über beide Spalten die „Danger zone“ mit „Delete account“ als Text-Button in `danger`.
+
+### Konto
+
+- Kopf auf allen Kontoseiten: „Signed in as …“, „Sign out“ und die Reiter „My wallpapers“, „Orders“, „Settings“. Der aktive Reiter in `ink` mit 2px Unterstrich.
+- **My wallpapers:** eine Karte pro gekaufter Szene mit Vorschau, Name und den Downloads nach Verwendung und Größe (wie „What you get“), als Knöpfe von 44px Höhe. Gekaufte Varianten teilen sich eine Karte mit dem Pill-Umschalter. Meldungen als Text in der Karte, nicht unten rechts.
+- **Orders:** eine Zeile pro Bestellung (Datum, Szenen, Betrag, Status, Kurznummer), aufklappbar mit ganzer Bestellnummer, Positionen und „Request new links“.
+- Leeres Konto: ein Satz und drei Szenen aus dem Shop.
 
 ### Meldungen
 
