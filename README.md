@@ -25,7 +25,7 @@ Jede Szene aus `ascii_art` ist ein Produkt. Jede Szene liegt in diesen Formaten 
 | Quadrat | `<szene>-art.mp4` | 1080x1080 |
 | Standbilder | `<szene>-1920x1080.png`, `<szene>-2560x1440.png`, `<szene>-3440x1440.png`, `<szene>-3840x2160.png`, `<szene>-art.png` | wie die Videos |
 
-Alle Videos: H.264, 60 fps, 12 Sekunden, nahtloser Loop.
+Alle Videos: H.264, 60 fps, nahtloser Loop. Die Länge hängt von der Szene ab.
 
 ### Pakete
 
@@ -47,9 +47,9 @@ Jede Szene gehört zu einer Kategorie. Die Kategorien liegen in der Datenbank un
 
 | Kategorie | Slug | Szenen |
 |---|---|---|
-| Natur | `nature` | `aurora`, `campfire`, `underwater` |
+| Natur | `nature` | `aurora`, `campfire`, `underwater`, `sakura` |
 | Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
-| Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
+| Fußball | `football` | `fc_koeln`, `arminia` (Entwurf, nicht im Shop sichtbar, siehe unten) |
 
 Mögliche Erweiterungen, später zu entscheiden:
 
@@ -59,7 +59,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 
 ## Rechtlicher Hinweis zu den Fußball-Szenen
 
-`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Coming soon“.
+`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin sind beide Szenen Entwürfe: Der Shop zeigt weder sie noch die Kategorie Fußball. Die Vorschaudateien liegen weiter im öffentlichen Bucket.
 
 ## Stack
 
@@ -99,7 +99,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 |---|---|
 | `/` | Showcase: große animierte Szene als Hero, Bereiche „New“ und „Popular“, eine Kachel pro sichtbarer Kategorie. Hero-Link und Listen kommen aus dem Katalog (siehe „Katalog im Admin“) |
 | `/category/[slug]` | Raster aller Szenen der Kategorie, Vorschau läuft beim Hover |
-| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung (Leerzeilen trennen Absätze), Paketname mit Inhalt, Preis, Button „Add to cart“, Liste der enthaltenen Dateien |
+| `/product/[slug]` | Links die Vorschau (Video oder Bild, umschaltbar zwischen Desktop und Quadrat). Rechts Titel, Beschreibung (Leerzeilen trennen Absätze), Preis, Button „Add to cart“, Paketinhalt nach Verwendung, ausklappbare Dateiliste |
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
@@ -108,6 +108,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/install` | Anleitung zum Einrichten der Wallpaper |
 | `/help` | Kontakt (nur mit `SUPPORT_EMAIL`), kurze Antworten und das Formular für neue Download-Links, ohne Konto erreichbar über den Footer und die Bestellmail |
 | `/imprint`, `/privacy`, `/terms`, `/withdrawal` | Rechtliche Seiten (Impressum, Datenschutz, AGB, Widerruf) |
+| `/withdraw` | Elektronische Widerrufsfunktion, nur wenn unter Admin, Settings eingeschaltet (ab Werk aus), sonst 404. [Entscheidung](docs/decisions/2026-12-22-widerrufsfunktion.md) |
 
 ### Warenkorb und Konto
 
@@ -123,6 +124,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 - `Cart`, `CartItem` (Szene, Paket): nur für eingeloggte Kunden
 - `Order` (Stripe-Session-ID, Payment-Intent-ID, E-Mail, optional `User`, Summe, Status, Zeitpunkt einer fehlgeschlagenen Zahlung, erstatteter Betrag, Stand eines Streitfalls, Zeitpunkt und Wortlaut der Zustimmung), `OrderItem` (Szene, Name beim Kauf, Paket, Preis)
 - `DownloadLink` (Bestellposition, Datei, Ablaufdatum, Zähler, Zeitpunkt des Widerrufs), `DownloadEvent` (Protokoll der Downloads)
+- `Withdrawal`: Widerrufserklärungen aus `/withdraw`, ohne Fremdschlüssel zur Bestellung
 - `Category`, `Product`, `ProductFile`: der Katalog. Pro Szene gibt es ein Wallpaper-Pack: `Product.price` ist der Preis in Cent, `ProductFile` listet die Dateinamen im privaten Bucket (unter `<slug>/`). Varianten wie Cologne Day/Night hängen per `primaryId` an der Hauptszene.
 
 Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle für den ersten Import:
@@ -181,7 +183,7 @@ Ohne R2-Einstellungen (lokale Entwicklung) zeigt der Admin „Storage not config
 ## Ablauf eines Kaufs
 
 1. Kunde öffnet eine Produktseite, sieht die animierte Vorschau (kleine, komprimierte Version mit Wasserzeichen), legt das Paket in den Warenkorb.
-2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen.
+2. Im Warenkorb klickt der Kunde auf „Checkout“ und wird zu Stripe Checkout weitergeleitet. Preise werden dabei serverseitig aus der Datenbank gelesen, nie aus dem Browser übernommen. Der Browser nennt nur die angezeigte Summe, damit nie mehr berechnet wird als gezeigt. Mengenrabatt und Rabattcodes sind möglich und ab Werk aus, siehe [Rabatte](docs/betrieb.md#rabatte).
 3. Vor der Zahlung stimmt der Kunde ausdrücklich zu, dass die Lieferung sofort beginnt und er damit sein Widerrufsrecht verliert (Pflicht bei digitalen Inhalten). Der Wortlaut steht an einer Stelle (`lib/consent.ts`) und wird mit der Bestellung gespeichert. Eine Warenkorbseite, die noch einen älteren Wortlaut zeigt, muss vor dem Kauf neu geladen werden.
 4. Stripe meldet den abgeschlossenen Checkout per Webhook (`checkout.session.completed`) an den Shop. Der Shop prüft die Signatur und speichert die Bestellung in Postgres. Ist die Zahlung noch nicht bestätigt, etwa bei einer Lastschrift, bleibt die Bestellung ausstehend, und erst `checkout.session.async_payment_succeeded` löst Schritt 5 aus, siehe [Zahlungsarten](docs/betrieb.md#zahlungsarten).
 5. Der Shop erzeugt Download-Links für alle Dateien der gekauften Pakete und schickt sie per Resend als E-Mail. Zusätzlich erscheinen sie auf der Bestätigungsseite.
@@ -209,7 +211,7 @@ Die Route prüft Bestellstatus, Widerruf, Ablauf (7 Tage) und Limit und leitet d
 - Setzt ein Browser einen Download nach mehr als 10 Minuten fort, kann R2 die alte Adresse ablehnen. Dann den Link erneut anklicken.
 - Eine schon ausgestellte R2-Adresse lässt sich nicht widerrufen. Nach einer Erstattung oder einem Widerruf bleibt sie höchstens 10 Minuten nutzbar.
 
-Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), angestoßen vom ersten gezählten Seitenaufruf eines Tages.
+Die Nutzung eines gültig signierten Links landet in `DownloadEvent`: Zeit, Link, Bestellung, Datei, Ergebnis (`redirected`, `forbidden`, `revoked`, `expired`, `limit`) und ein HMAC der IP-Adresse aus `cf-connecting-ip`. Jede Weiterleitung wird festgehalten, eine Ablehnung höchstens einmal pro Link, Ergebnis und Stunde (UTC), damit wiederholte Aufrufe die Tabelle nicht füllen. Zu anonymisierten Bestellungen wird kein IP-Hash gespeichert. `redirected` heißt, dass der Shop weitergeleitet hat, nicht dass die Datei vollständig ankam, und kann auch von einem Mail-Scanner stammen. Das Protokoll wird nach 180 Tagen gelöscht (`lib/download-rules.ts`), abgelaufene Links 180 Tage nach ihrem Ablauf, beides vom täglichen [Aufräumlauf](docs/betrieb.md#aufräumlauf).
 
 Übergang: Vor dieser Version verschickte Mails enthalten direkte R2-Adressen. Sie gelten bis zu ihrem Ablauf (höchstens 7 Tage) weiter, lassen sich nicht widerrufen und werden nicht protokolliert. Sieben Tage nach dem Deploy können dieser Absatz, der Punkt „Übergang“ unter „Bestellungen im Admin“ und der zweite Absatz im Widerrufs-Dialog (`order-actions.tsx`) weg.
 
@@ -296,6 +298,7 @@ Die Schritte dafür stehen im Betriebshandbuch unter [Stripe scharfschalten und 
 Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 
 - Gerenderte Dateien werden aus `ascii_art` nach Cloudflare R2 hochgeladen, in einen privaten Bucket für die Vollversionen und einen öffentlichen für die Vorschauen.
+- Eine neue Szene rendert, prüft und lädt `scripts/publish-scene <szene>` in einem Schritt hoch, siehe [Neue Szene veröffentlichen](docs/betrieb.md#neue-szene-veröffentlichen).
 - Ein Skript in diesem Repo (`scripts/sync-assets`) liest die Szenen-Ordner von `ascii_art`, erzeugt Vorschauen mit Wasserzeichen und lädt alles hoch.
 - Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen in der Datenbank. `scripts/sync-assets` liest die Szenen von dort. Ist die Datenbank nicht erreichbar oder mit `--from-json`, nimmt es `content/products/`.
 
@@ -460,6 +463,8 @@ Better Auth begrenzt Anmeldeversuche pro IP-Adresse und liest sie aus `cf-connec
 
 Alles zum Betrieb steht im [Betriebshandbuch](docs/betrieb.md): Deploy, Rollback, Wechsel der Schlüssel, [Backups](docs/betrieb.md#backups), [Wiederherstellung](docs/betrieb.md#wiederherstellung), [Überwachung](docs/betrieb.md#überwachung), Störungen und Hilfe für Kunden ohne Dateien.
 
+Was wann gelöscht wird, macht ein täglicher [Aufräumlauf](docs/betrieb.md#aufräumlauf). Die Übersicht je Tabelle für Anwalt und Steuerberater steht im [Löschkonzept](docs/loeschkonzept.md).
+
 ## Rechtliche Seiten (Pflicht in Deutschland)
 
 - Impressum
@@ -491,9 +496,20 @@ R2_PUBLIC_URL=
 RESEND_API_KEY=
 EMAIL_FROM=
 SUPPORT_EMAIL=
+SELLER_NAME=
+SELLER_ADDRESS=
+SELLER_CONTACT=
+SELLER_TAX_NOTE=
+SHOP_TAX_MODE=
+ORDER_MAIL_LEGAL_TEXTS=
 ADMIN_EMAIL=
 ADMIN_PASSWORD=
 OPERATOR_EMAIL=
+CLEANUP_UNCONFIRMED_ACCOUNT_DAYS=
+CLEANUP_MAIL_LOG_DAYS=
+CLEANUP_STRIPE_EVENT_DAYS=
+CLEANUP_AUDIT_LOG_DAYS=
+CLEANUP_BAN_REASON_DAYS=
 BACKUP_AGE_RECIPIENT=
 BACKUP_R2_BUCKET=
 BACKUP_R2_ACCESS_KEY_ID=
@@ -501,9 +517,11 @@ BACKUP_R2_SECRET_ACCESS_KEY=
 POSTGRES_PASSWORD=
 ```
 
-`BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
+`BACKUP_…` und `POSTGRES_PASSWORD` braucht nur der Server, siehe [Betriebshandbuch](docs/betrieb.md#konfiguration). Die `CLEANUP_…`-Werte sind Fristen in Tagen und leer, bis sie entschieden sind, siehe [Aufräumlauf](docs/betrieb.md#aufräumlauf). Was beim Wechsel eines Werts passiert, steht unter [Schlüssel und Passwörter wechseln](docs/betrieb.md#schlüssel-und-passwörter-wechseln).
 
 `SUPPORT_EMAIL` ist optional und wird zur Laufzeit gelesen. Ist sie gesetzt, steht die Adresse auf `/help`, in der Bestellmail und in der Meldung für gesperrte Konten. Ohne sie erscheint nirgends ein Kontakt.
+
+Die `SELLER_…`-Variablen und `ORDER_MAIL_LEGAL_TEXTS` sind ab Werk leer, siehe [Verkäufer und Rechtstexte](docs/betrieb.md#verkäufer-und-rechtstexte). `SHOP_TAX_MODE` schaltet zwischen Stripe Tax (`stripe`, auch leer) und keiner Umsatzsteuer (`none`), siehe [Umsatzsteuer](docs/betrieb.md#umsatzsteuer).
 
 `ADMIN_EMAIL` und `ADMIN_PASSWORD` legen beim Serverstart das Admin-Konto an oder aktualisieren es (Passwort mindestens 12 Zeichen). Ändert sich das Passwort in der Datei, werden bestehende Admin-Sitzungen beendet. Ändert sich die E-Mail, wandert die Admin-Rolle auf das neue Konto. Die Admin-Seite liegt unter `/admin`.
 
@@ -534,7 +552,7 @@ Grenzen:
 
 `/admin/sessions` zeigt die laufenden Sitzungen des angemeldeten Admins mit Browser, IP-Adresse, Beginn, letzter Verlängerung (höchstens einmal am Tag, also nicht der letzte Klick) und Ablauf. Einzelne oder alle anderen Sitzungen lassen sich beenden, das wirkt ab der nächsten Anfrage und steht im Audit-Log. Die eigene Sitzung endet über „Sign out“. Die Sitzungs-Endpunkte von Better Auth (`list-sessions`, `revoke-session`, `revoke-sessions`, `revoke-other-sessions`) sind abgeschaltet: Der erste gibt Sitzungs-Tokens an den Browser, die anderen beenden Sitzungen ohne Audit-Eintrag.
 
-Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund eines Kunden bleibt auch nach dem Anonymisieren sichtbar, weil das Log nur angefügt wird.
+Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund eines Kunden bleibt auch nach dem Anonymisieren sichtbar. Das ändert erst der [Aufräumlauf](docs/betrieb.md#aufräumlauf), wenn dafür eine Frist gesetzt ist.
 
 ### Kundenverwaltung
 
@@ -547,11 +565,11 @@ Die Ansicht zeigt nur, was in den Einträgen steht. Freitext wie der Sperrgrund 
 - Ein Admin-Verify (E-Mail als verifiziert markieren) verknüpft keine Gast-Bestellungen mit dem Konto. Das passiert nur über die normale Verifizierung per Link.
 - Nach dem Anonymisieren bleibt bestehen und ist gegebenenfalls separat zu behandeln:
   - `DownloadEvent` ohne IP-Hash: Die bis dahin gespeicherten Hashes werden gelöscht, Zeit, Datei und Ergebnis bleiben bis zum Ende der Frist als Liefernachweis. Schon verschickte Links funktionieren weiter, neue Nutzungen werden ohne IP-Hash protokolliert.
-  - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden (der Log ist append-only)
+  - ältere `AuditLog`-Einträge, etwa Sperrgründe, die vor dem Anonymisieren geschrieben wurden. Der [Aufräumlauf](docs/betrieb.md#aufräumlauf) entfernt sie nur, wenn dafür eine Frist gesetzt ist
   - Daten bei Stripe (Kunden, Zahlungen, Belege)
   - laufende Checkouts: eine bereits gestartete Stripe-Sitzung kann nach dem Anonymisieren noch bezahlt werden, die Bestellung hängt dann an der alten Adresse
 - Bei den umgeschriebenen Mail-Log-Einträgen wird auch der Fehlertext (`EmailLog.error`) geleert.
-- Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten.
+- Offen für den Steuerberater oder Anwalt: Aufbewahrung und Löschfristen für die oben genannten Daten, siehe [Löschkonzept](docs/loeschkonzept.md).
 
 ## Stand und Meilensteine
 
@@ -565,6 +583,6 @@ Gebaut sind Shop, Konto, Warenkorb, Zahlung, Auslieferung, Vorschauen und Admin.
 - Umsatzsteuer: Kleinunternehmerregelung, OSS oder Regelbesteuerung ([#34](https://github.com/jona1502/ascii_shop/issues/34))
 - Ob der Shop eine Widerrufsfunktion braucht ([#38](https://github.com/jona1502/ascii_shop/issues/38))
 - Ob und wie die Fußball-Szenen verkauft werden dürfen ([#45](https://github.com/jona1502/ascii_shop/issues/45))
-- Bundles und Rabattcodes samt Preis ([#68](https://github.com/jona1502/ascii_shop/issues/68))
+- Stufen des Mengenrabatts und ob es Rabattcodes gibt ([#68](https://github.com/jona1502/ascii_shop/issues/68)). Beides ist gebaut und aus.
 
 Entschieden: Domain `asciishop.com`, Besucherstatistik selbst und ohne Cookies ([Entscheidung](docs/decisions/2026-12-22-besucherstatistik-ohne-cookies.md)).

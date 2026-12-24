@@ -1,4 +1,5 @@
 /** Pure helpers for the admin traffic page. No app imports. */
+import { campaigns, type Campaign } from "./campaign-rules.ts";
 
 export type DayRow = {
   /** Berlin calendar day as YYYY-MM-DD. */
@@ -67,6 +68,45 @@ export function buildSeries(
     months.set(key, month);
   }
   return { unit: "month", points: [...months.values()] };
+}
+
+/** A count of one channel for a row: a day or a product. */
+export type ChannelCount = { key: string; channel: string; count: number };
+
+export type ChannelTable = {
+  /** Only channels that occur, in the order of the campaign list. */
+  channels: Campaign[];
+  /** `counts` follows `channels`. */
+  rows: { key: string; counts: number[] }[];
+};
+
+/**
+ * Turns counts into a table with one column per channel. Names off the
+ * campaign list are ignored. `month` adds days up by month.
+ */
+export function channelTable(
+  counts: ChannelCount[],
+  unit: Series["unit"] | "key" = "key",
+): ChannelTable {
+  const known = counts.filter((row) =>
+    (campaigns as readonly string[]).includes(row.channel),
+  );
+  const channels = campaigns.filter((name) =>
+    known.some((row) => row.channel === name),
+  );
+  const rows = new Map<string, number[]>();
+  for (const { key, channel, count } of known) {
+    const rowKey = unit === "month" ? key.slice(0, 7) : key;
+    const values = rows.get(rowKey) ?? channels.map(() => 0);
+    values[channels.indexOf(channel as Campaign)] += count;
+    rows.set(rowKey, values);
+  }
+  return {
+    channels,
+    rows: [...rows]
+      .map(([key, values]) => ({ key, counts: values }))
+      .sort((a, b) => a.key.localeCompare(b.key)),
+  };
 }
 
 /** `part / whole`, or null when there is nothing to divide by. */

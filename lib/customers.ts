@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { sameEmail } from "@/lib/email-match";
 import {
   netSpent,
   pageCount,
@@ -15,7 +16,7 @@ function ordersOf(user: { id: string; email: string }): Prisma.OrderWhereInput {
   return {
     OR: [
       { userId: user.id },
-      { email: { equals: user.email, mode: "insensitive" } },
+      { email: sameEmail(user.email) },
     ],
   };
 }
@@ -175,7 +176,7 @@ export async function buildCustomerExport(id: string, now = new Date()) {
       where: {
         OR: [
           { userId: id },
-          { to: { equals: user.email, mode: "insensitive" } },
+          { to: sameEmail(user.email) },
           { orderId: { in: ownOrders.map((order) => order.id) } },
         ],
       },
@@ -195,8 +196,29 @@ export async function buildCustomerExport(id: string, now = new Date()) {
     }),
   ]);
 
+  // By address only: a declaration naming the order may come from a stranger.
+  const withdrawals = await prisma.withdrawal.findMany({
+    where: {
+      // "in", not "equals": that one reads "_" and "%" as wildcards.
+      email: {
+        in: [user.email, ...orders.map((order) => order.email)],
+        mode: "insensitive",
+      },
+    },
+    orderBy: { createdAt: "asc" },
+    select: {
+      createdAt: true,
+      name: true,
+      email: true,
+      orderNumber: true,
+      items: true,
+      confirmationSentAt: true,
+      handledAt: true,
+    },
+  });
+
   return shapeCustomerExport(
-    { user, accounts, sessions, orders, emails, downloads },
+    { user, accounts, sessions, orders, emails, downloads, withdrawals },
     now,
   );
 }

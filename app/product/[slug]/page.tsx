@@ -14,6 +14,7 @@ import { relatedScenes } from "@/lib/related";
 import { pageMetadata, posterImage, siteUrl } from "@/lib/seo";
 import { getCategories } from "@/lib/categories";
 import { breadcrumbData, productData } from "@/lib/structured-data";
+import { priceNote } from "@/lib/tax-mode";
 import { pickVariant, variantParam } from "@/lib/variants";
 
 type Props = {
@@ -123,6 +124,7 @@ export default async function ProductPage(props: Props) {
           checkoutOpen(settings) ? undefined : checkoutClosedMessage
         }
         owned={[...owned]}
+        priceNote={priceNote(process.env)}
         sources={Object.fromEntries(
           scenes.map(({ slug }) => [
             slug,
@@ -134,11 +136,14 @@ export default async function ProductPage(props: Props) {
         )}
       />
       {related.length > 0 && (
-        <section className="shop-section shop-related" aria-labelledby="related">
+        <section
+          className="shop-section shop-related"
+          aria-labelledby="related"
+        >
           <h2 id="related">More scenes</h2>
-          <div className="shop-card-grid">
+          <div className="shop-card-grid shop-card-grid-related">
             {related.map((scene) => (
-              <ProductCard key={scene.slug} product={scene} />
+              <ProductCard key={scene.slug} product={scene} large />
             ))}
           </div>
         </section>

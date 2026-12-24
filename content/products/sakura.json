@@ -1,0 +1,23 @@
+{
+  "slug": "sakura",
+  "name": "Sakura",
+  "description": "Petals drift from an old cherry tree beside a moonlit lake.",
+  "category": "nature",
+  "available": true,
+  "featured": true,
+  "packages": [
+    {
+      "id": "komplett",
+      "name": "Wallpaper pack",
+      "price": 300,
+      "files": [
+        "sakura-1920x1080.mp4",
+        "sakura-2560x1440.mp4",
+        "sakura-3840x2160.mp4",
+        "sakura-1920x1080.png",
+        "sakura-art.mp4",
+        "sakura-art.png"
+      ]
+    }
+  ]
+}

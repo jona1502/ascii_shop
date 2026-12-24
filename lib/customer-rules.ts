@@ -17,6 +17,38 @@ export function isAnonymizedEmail(email: string, userId: string) {
   return email.toLowerCase() === anonymizedEmail(userId).toLowerCase();
 }
 
+/**
+ * An address anonymizing wrote, whoever it was for. Nothing can be delivered to
+ * this domain.
+ */
+export function isRemovedAddress(email: string) {
+  return email.toLowerCase().endsWith(`@${anonymizedDomain}`);
+}
+
+const comparable = (text: string) =>
+  text.replace(/\s+/g, " ").trim().toLowerCase();
+
+/**
+ * Of the declarations on a customer's orders, the addresses that are the
+ * customer's: one they ordered with, or one signed with the name of the
+ * account. Anyone who knows an order number can name it, so the order alone
+ * says nothing about who wrote.
+ */
+export function ownDeclarationAddresses(
+  declarations: { name: string; email: string }[],
+  customer: { name: string | null; emails: string[] },
+) {
+  const name = comparable(customer.name ?? "");
+  const known = new Set(customer.emails.map((email) => email.toLowerCase()));
+  return declarations
+    .filter(
+      (declaration) =>
+        known.has(declaration.email.toLowerCase()) ||
+        (name !== "" && comparable(declaration.name) === name),
+    )
+    .map((declaration) => declaration.email);
+}
+
 /** What an anonymized user row looks like. Banned so it can never sign in. */
 export function anonymizedUserData(userId: string) {
   return {
@@ -158,6 +190,8 @@ export type CustomerExportInput = {
     country: string | null;
     currency: string;
     refundedAmount: number;
+    discount?: number | null;
+    discountCode?: string | null;
     stripeSessionId: string;
     paymentIntentId: string | null;
     note: string | null;
@@ -169,6 +203,7 @@ export type CustomerExportInput = {
       package: string;
       name: string | null;
       price: number;
+      listPrice?: number | null;
       links: { file: string; createdAt: Date; expiresAt: Date }[];
     }[];
   }[];
@@ -179,6 +214,15 @@ export type CustomerExportInput = {
     result: string;
     ipHash: string | null;
     createdAt: Date;
+  }[];
+  withdrawals?: {
+    createdAt: Date;
+    name: string;
+    email: string;
+    orderNumber: string;
+    items: string;
+    confirmationSentAt: Date | null;
+    handledAt: Date | null;
   }[];
 };
 
@@ -228,6 +272,10 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       country: order.country,
       currency: order.currency,
       refundedAmount: order.refundedAmount,
+      ...(order.discount && {
+        discount: order.discount,
+        discountCode: order.discountCode ?? null,
+      }),
       stripeSessionId: order.stripeSessionId,
       paymentIntentId: order.paymentIntentId,
       note: order.note,
@@ -239,6 +287,7 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
         package: item.package,
         name: item.name,
         price: item.price,
+        ...(item.listPrice && { listPrice: item.listPrice }),
         downloadLinks: item.links.map((link) => ({
           file: link.file,
           createdAt: iso(link.createdAt),
@@ -250,6 +299,17 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       kind: mail.kind,
       status: mail.status,
       createdAt: iso(mail.createdAt),
+    })),
+    withdrawals: (input.withdrawals ?? []).map((withdrawal) => ({
+      createdAt: iso(withdrawal.createdAt),
+      name: withdrawal.name,
+      email: withdrawal.email,
+      orderNumber: withdrawal.orderNumber,
+      items: withdrawal.items,
+      confirmationSentAt: withdrawal.confirmationSentAt
+        ? iso(withdrawal.confirmationSentAt)
+        : null,
+      handledAt: withdrawal.handledAt ? iso(withdrawal.handledAt) : null,
     })),
     downloads: input.downloads.map((event) => ({
       orderId: event.orderId,

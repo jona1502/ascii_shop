@@ -2,7 +2,11 @@
 // directly.
 
 export type AuthMailKind = "verify" | "reset" | "delete" | "change";
-export type MailKind = AuthMailKind | "order" | "order_renewed";
+export type MailKind =
+  | AuthMailKind
+  | "order"
+  | "order_renewed"
+  | "withdrawal";
 
 export const maxMailErrorLength = 300;
 

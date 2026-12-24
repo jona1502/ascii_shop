@@ -24,15 +24,18 @@ test("Each file shows resolution and format read from its name", async () => {
   assert.equal(describeFile(""), "");
 });
 
-test("The pack description follows the files", async () => {
-  const { packSummary } = await load();
-  assert.equal(
-    packSummary(current),
-    "Desktop video in FHD, 2K and 4K · Square video · Still images in FHD and square",
-  );
+test("The pack is grouped by use, sizes ascending", async () => {
+  const { packGroups } = await load();
+  const summary = (files) =>
+    packGroups(files).map(({ title, sizes }) => [title, ...sizes]);
+  assert.deepEqual(summary(current), [
+    ["Live wallpaper", "Full HD", "2K", "4K"],
+    ["Still wallpaper", "Full HD"],
+    ["Square version", "Video", "Still image"],
+  ]);
   // Order of the files does not matter; ultrawide and more stills (pull request 24).
-  assert.equal(
-    packSummary(
+  assert.deepEqual(
+    summary(
       names(
         "-art.png",
         "-3840x2160.png",
@@ -46,24 +49,41 @@ test("The pack description follows the files", async () => {
         "-art.mp4",
       ),
     ),
-    "Desktop video in FHD, 2K, ultrawide and 4K · Square video · Still images in FHD, 2K, ultrawide, 4K and square",
+    [
+      ["Live wallpaper", "Full HD", "2K", "Ultrawide", "4K"],
+      ["Still wallpaper", "Full HD", "2K", "Ultrawide", "4K"],
+      ["Square version", "Video", "Still image"],
+    ],
   );
 });
 
-test("Small and unknown packs are described without crashing", async () => {
-  const { packSummary } = await load();
-  assert.equal(packSummary(names("-art.png")), "Square still image");
-  assert.equal(packSummary(names("-1280x720.png")), "Still image in 1280x720");
+test("Small and unknown packs are grouped without crashing", async () => {
+  const { packGroups } = await load();
+  assert.deepEqual(packGroups(names("-art.png")), [
+    { title: "Square version", detail: "1080x1080", sizes: ["Still image"] },
+  ]);
+  assert.deepEqual(packGroups(names("-1280x720.png"))[0].sizes, ["1280x720"]);
+  assert.deepEqual(
+    packGroups(["a-1920x1080.mp4", "intro.mp4", "notes"]).map(
+      ({ title, detail }) => [title, detail],
+    ),
+    [
+      ["Live wallpaper", "Seamless video loop, 60 fps, MP4"],
+      ["Extras", "2 other files"],
+    ],
+  );
+  assert.equal(packGroups(["bonus.zip"])[0].detail, "1 other file");
+  assert.deepEqual(packGroups([]), []);
+});
+
+test("A card names the kinds and the largest size", async () => {
+  const { packHighlights } = await load();
+  assert.equal(packHighlights(current), "Video and still · up to 4K");
   assert.equal(
-    packSummary(["a-1920x1080.mp4", "intro.mp4", "notes"]),
-    "Desktop video in FHD · 2 other files",
+    packHighlights(names("-1920x1080.png")),
+    "Still · up to Full HD",
   );
-  assert.equal(packSummary(["bonus.zip"]), "1 other file");
-  assert.equal(packSummary([]), "");
-});
-
-test("Frame rate and loop length are named only for packs with a video", async () => {
-  const { videoNote } = await load();
-  assert.equal(videoNote(current), "Videos: H.264, 60 fps, 12 second seamless loop");
-  assert.equal(videoNote(names("-art.png")), undefined);
+  assert.equal(packHighlights(names("-art.mp4")), "Video");
+  assert.equal(packHighlights(["bonus.zip"]), "");
+  assert.equal(packHighlights([]), "");
 });

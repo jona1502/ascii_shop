@@ -50,6 +50,7 @@ export function OrderActions({
   email,
   mailed,
   mailBlocker,
+  emailBlocker,
   linkBlocker,
   revocableLinks,
   refundedAmount,
@@ -62,6 +63,7 @@ export function OrderActions({
   mailed: boolean;
   /** Why the action is not possible, or null. */
   mailBlocker: string | null;
+  emailBlocker: string | null;
   linkBlocker: string | null;
   /** Unexpired links that are not revoked yet. */
   revocableLinks: number;
@@ -84,6 +86,10 @@ export function OrderActions({
   const refundAmount = parseEuroAmount(refundText);
   const refundValid =
     !outdated && refundAmount !== null && refundAmount <= refundable;
+  // Null while the dialog is closed.
+  const [newEmail, setNewEmail] = useState<string | null>(null);
+  const changingEmail = newEmail !== null;
+  const [checked, setChecked] = useState(false);
   const mailLabel = mailed ? "Resend email" : "Send order email";
   const reasons = [
     ...new Set([mailBlocker, linkBlocker, refundBlocker]),
@@ -111,6 +117,28 @@ export function OrderActions({
     if (data) setRevoking(false);
   }
 
+  async function changeEmail() {
+    if (!checked || !newEmail?.trim()) return;
+    const data = await run<{ mail: "sent" | "already" | "unpaid" | "failed" }>(
+      "email",
+      { email: newEmail, confirmed: checked },
+      ({ mail }) =>
+        mail === "sent" || mail === "already"
+          ? "Email address changed and order email sent."
+          : "Email address changed.",
+    );
+    if (!data) return;
+    setNewEmail(null);
+    if (data.mail === "failed")
+      setError(
+        "The address was changed, but the email could not be sent. Old links are revoked. Use “Send order email” to try again.",
+      );
+    if (data.mail === "unpaid")
+      setError(
+        "The address was changed, but no email was sent: the order has no downloads any more.",
+      );
+  }
+
   async function refund() {
     if (!refundValid) return;
     const data = await run<{ replayed: boolean; status: string | null }>(
@@ -132,7 +160,7 @@ export function OrderActions({
       <h2 id="actions-title" className="text-xl font-semibold">
         Actions
       </h2>
-      {error && !confirming && !revoking && !refunding && (
+      {error && !confirming && !revoking && !refunding && !changingEmail && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
@@ -147,6 +175,17 @@ export function OrderActions({
           }}
         >
           {mailLabel}…
+        </button>
+        <button
+          className="btn-secondary"
+          disabled={busy || emailBlocker !== null}
+          onClick={() => {
+            setError("");
+            setChecked(false);
+            setNewEmail("");
+          }}
+        >
+          Change email…
         </button>
         <button
           className="btn-secondary"
@@ -184,6 +223,9 @@ export function OrderActions({
           ? reasons.join(" ")
           : "Renewing sends no email. Links sent earlier stay valid until they expire or are revoked."}
       </p>
+      {emailBlocker && emailBlocker !== mailBlocker && (
+        <p className="text-sm text-ink-mute">{emailBlocker}</p>
+      )}
 
       <ConfirmDialog
         title={`${mailLabel}?`}
@@ -203,6 +245,53 @@ export function OrderActions({
             : "The order confirmation with download links goes to "}
           <span className="break-all font-mono">{email}</span>.
         </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        title="Change email address?"
+        open={changingEmail}
+        busy={busy}
+        error={error}
+        confirmLabel="Change and send"
+        confirmDisabled={!checked || !newEmail?.trim()}
+        onClose={() => {
+          setNewEmail(null);
+          setError("");
+        }}
+        onConfirm={changeEmail}
+      >
+        <p className="text-sm text-ink-mute">
+          Current address: <span className="break-all font-mono">{email}</span>
+        </p>
+        <p className="text-sm text-ink-mute">
+          All download links sent so far stop working, and the order
+          confirmation with new links goes to the new address. If that address
+          belongs to a verified account, the order moves to it and the address
+          cannot be changed again.
+        </p>
+        <label className="block space-y-1 text-sm">
+          <span>New email address</span>
+          <input
+            className="field"
+            type="email"
+            autoComplete="off"
+            required
+            value={newEmail ?? ""}
+            onChange={(event) => setNewEmail(event.target.value)}
+          />
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={checked}
+            onChange={(event) => setChecked(event.target.checked)}
+          />
+          <span>
+            I checked that the person asking is the buyer, and the new address
+            is theirs.
+          </span>
+        </label>
       </ConfirmDialog>
 
       <ConfirmDialog

@@ -6,7 +6,10 @@ export type AlertKind =
   | "webhook"
   | "order-mail"
   | "backup"
-  | "payment-methods";
+  | "payment-methods"
+  | "cleanup"
+  | "withdrawal"
+  | "withdrawal-mail";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -16,6 +19,10 @@ export const alertWindowMs: Record<AlertKind, number> = {
   "order-mail": HOUR,
   backup: 24 * HOUR,
   "payment-methods": 24 * HOUR,
+  cleanup: 24 * HOUR,
+  // One per hour: per named order, and one for all without an order.
+  withdrawal: HOUR,
+  "withdrawal-mail": HOUR,
 };
 
 export function operatorAddress(env: Record<string, string | undefined>) {
@@ -34,14 +41,20 @@ export type AlertDetail = {
   methods?: string;
   problem?: MethodAlert["problem"];
   reason?: string;
+  cleanup?: string;
+  withdrawalId?: string;
 };
 
 /**
  * The rate limit slot of an alert, one mail each per window. A typo in the
  * setting must not hide a refused method. The number of slots is fixed.
  */
-export function alertKey(kind: AlertKind, { problem, methods }: AlertDetail) {
+export function alertKey(
+  kind: AlertKind,
+  { problem, methods, orderId }: AlertDetail,
+) {
   const key = `notify:${kind}`;
+  if (kind === "withdrawal" && orderId) return `${key}:${orderId}`;
   if (kind !== "payment-methods" || !problem) return key;
   return problem === "not-offered" && isSupportedMethod(methods)
     ? `${key}:${problem}:${methods}`
@@ -73,7 +86,16 @@ function paymentMethodLines({ methods, problem, reason }: AlertDetail) {
 
 export function alertMail(
   kind: AlertKind,
-  { stripeEventId, orderId, backup, methods, problem, reason }: AlertDetail,
+  {
+    stripeEventId,
+    orderId,
+    backup,
+    methods,
+    problem,
+    reason,
+    cleanup,
+    withdrawalId,
+  }: AlertDetail,
   shopUrl: string | undefined,
 ): OperatorMail {
   const quiet = "Further failures of this kind are not mailed for an hour.";
@@ -97,6 +119,26 @@ export function alertMail(
       ],
       url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
     };
+  if (kind === "withdrawal")
+    return {
+      subject: "[ascii_shop] Withdrawal declaration received",
+      lines: [
+        orderId
+          ? `A withdrawal declaration ${withdrawalId} names order ${orderId}.`
+          : `A withdrawal declaration ${withdrawalId} matches no order. Further ones of this kind are not mailed for an hour.`,
+        "Nothing is refunded automatically.",
+      ],
+      url: adminUrl(shopUrl, "/admin/withdrawals"),
+    };
+  if (kind === "withdrawal-mail")
+    return {
+      subject: "[ascii_shop] Withdrawal confirmation not sent",
+      lines: [
+        `The confirmation of receipt for declaration ${withdrawalId} was not sent.`,
+        "Send it from the list of withdrawals. Further cases are not mailed for an hour.",
+      ],
+      url: adminUrl(shopUrl, "/admin/withdrawals"),
+    };
   if (kind === "payment-methods")
     return {
       subject: "[ascii_shop] A payment method is not offered",
@@ -104,6 +146,12 @@ export function alertMail(
         ...paymentMethodLines({ methods, problem, reason }),
         "The same problem is not mailed again for a day.",
       ],
+      url: adminUrl(shopUrl, "/admin/settings/health"),
+    };
+  if (kind === "cleanup")
+    return {
+      subject: "[ascii_shop] Data cleanup needs attention",
+      lines: [cleanup ?? "The cleanup did not succeed."],
       url: adminUrl(shopUrl, "/admin/settings/health"),
     };
   return {

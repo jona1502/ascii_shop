@@ -1,148 +1,22 @@
 #!/usr/bin/env node
-const { execFileSync } = require("node:child_process");
-const { createHash } = require("node:crypto");
-const { createReadStream, existsSync } = require("node:fs");
-const { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } = require("node:fs/promises");
+const { existsSync } = require("node:fs");
+const { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
-const { basename, extname, join, resolve } = require("node:path");
+const { basename, join, resolve } = require("node:path");
 const { parseArgs } = require("node:util");
 const { loadEnvConfig } = require("@next/env");
 const { loadJsonCatalog } = require("./catalog-json");
 const { checkFiles, describeResult } = require("./asset-check");
-const { GetObjectCommand, PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
-const { hashedName, mergeManifest, parseManifest } = require("../lib/preview-files.ts");
+const {
+  loadRemoteManifest, manifestKey, previewSources, r2Client, r2FromEnv, readManifest, renderScene, uploadScene,
+} = require("./scene-upload");
+const { mergeManifest, parseManifest } = require("../lib/preview-files.ts");
 
 const projectRoot = resolve(__dirname, "..");
-const contentTypes = {
-  ".mp4": "video/mp4", ".png": "image/png", ".jpg": "image/jpeg",
-  ".avif": "image/avif", ".json": "application/json",
-};
-// Lists the variants that exist; the shop asks for nothing else.
-const manifestKey = "manifest.json";
-// Cards are at most about 400 CSS pixels wide. Narrower than this, the grid
-// of characters turns into stripes.
-const cardWidth = 768;
-const posterWidths = [480, 960];
 const fallbackCrop = {
   desktop: "crop=iw:trunc(iw*9/32)*2",
   quadrat: "crop=iw:iw",
 };
-
-async function upload(client, bucket, key, path, cacheControl) {
-  const size = (await stat(path)).size;
-  if (!size) throw new Error(`Empty file: ${path}`);
-
-  await client.send(new PutObjectCommand({
-    Bucket: bucket,
-    Key: key,
-    Body: createReadStream(path),
-    ContentLength: size,
-    ContentType: contentTypes[extname(path)],
-    ...(cacheControl ? { CacheControl: cacheControl } : {}),
-  }));
-  console.log(`Uploaded: ${bucket}/${key}`);
-}
-
-function ffmpeg(input, args) {
-  execFileSync("ffmpeg", ["-nostdin", "-hide_banner", "-loglevel", "error", "-i", input, ...args], {
-    // SVT-AV1 reports its settings regardless of -loglevel.
-    env: { ...process.env, SVT_LOG: "1" },
-    stdio: "inherit",
-  });
-}
-
-const h264 = ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "medium",
-  "-crf", "28", "-movflags", "+faststart"];
-const av1 = ["-c:v", "libsvtav1", "-pix_fmt", "yuv420p", "-preset", "5",
-  "-crf", "44", "-svtav1-params", "tune=0", "-movflags", "+faststart"];
-const avif = ["-frames:v", "1", "-c:v", "libaom-av1", "-still-picture", "1",
-  "-pix_fmt", "yuv420p", "-crf", "28", "-b:v", "0", "-update", "1"];
-
-// Renders one format into `directory` and returns the names of all files
-// made, with their entry for the manifest.
-async function renderPreview(source, directory, format, crop) {
-  const video = join(directory, `${format}.mp4`);
-  const poster = join(directory, `${format}.jpg`);
-  const filters = [
-    ...(crop ? [crop] : []),
-    "scale=w=960:h=960:force_original_aspect_ratio=decrease:force_divisible_by=2",
-    "setsar=1",
-    "fps=30",
-    `drawtext=text=ASCII SHOP / ${crop ? "CROP" : "PREVIEW"}:x=w-tw-14:y=h-th-14:fontsize=h/24:fontcolor=white:box=1:boxcolor=black@0.75:boxborderw=6`,
-  ];
-  const from = (more = []) => ["-map", "0:v:0", "-an", "-vf", [...filters, ...more].join(",")];
-  ffmpeg(source, [...from(), ...h264, video]);
-  ffmpeg(video, ["-frames:v", "1", "-q:v", "3", "-update", "1", poster]);
-
-  const files = [`${format}.mp4`, `${format}.jpg`];
-  // Copies under a name with the checksum of the content, to be cached for good.
-  async function listed(name, path = join(directory, name)) {
-    const digest = createHash("sha256").update(await readFile(path)).digest("hex");
-    const target = hashedName(name, digest);
-    await copyFile(path, join(directory, target));
-    files.push(target);
-    return target;
-  }
-  // AV1 and the card version count only if they save something.
-  async function encode(name, args, limit, more) {
-    const path = join(directory, `.${name}`);
-    ffmpeg(source, [...from(more), ...args, path]);
-    const smaller = (await stat(path)).size < limit;
-    const result = smaller ? await listed(name, path) : undefined;
-    await rm(path);
-    return result;
-  }
-  const size = (await stat(video)).size;
-  const entry = {
-    jpg: await listed(`${format}.jpg`),
-    mp4: await listed(`${format}.mp4`),
-    av1: await encode(`${format}-av1.mp4`, av1, size),
-    posters: [],
-  };
-  // Only the desktop format is shown on cards.
-  if (format === "desktop") {
-    const scale = [`scale=${cardWidth}:-2:flags=lanczos`];
-    const mp4 = await encode(`${format}-card.mp4`, h264, size, scale);
-    if (mp4) {
-      const limit = (await stat(join(directory, mp4))).size;
-      entry.card = { mp4, av1: await encode(`${format}-card-av1.mp4`, av1, limit, scale) };
-    }
-  }
-  for (const width of posterWidths) {
-    const file = await encode(`${format}-${width}.avif`, avif, Infinity, [`scale=${width}:-2:flags=lanczos`]);
-    entry.posters.push({ file, width });
-  }
-  return { files, entry };
-}
-
-// The entries of one scene; a format without a source keeps its old one.
-async function renderScene(previews, directory) {
-  const files = [];
-  const entry = {};
-  for (const { format, source, crop } of previews) {
-    const rendered = await renderPreview(source, directory, format, crop);
-    files.push(...rendered.files);
-    entry[format] = rendered.entry;
-  }
-  return { files, entry };
-}
-
-// A manifest that cannot be read must not be replaced by an empty one.
-function readManifest(text) {
-  const data = JSON.parse(text);
-  if (data.version !== 1) throw new Error(`Unknown version of ${manifestKey}.`);
-  return parseManifest(data);
-}
-
-async function loadRemoteManifest(client, bucket) {
-  try {
-    const { Body } = await client.send(new GetObjectCommand({ Bucket: bucket, Key: manifestKey }));
-    return readManifest(await Body.transformToString());
-  } catch (error) {
-    if (error.name === "NoSuchKey") return parseManifest(undefined);
-    throw error;
-  }
-}
 
 async function writeLocalPreviews(plans) {
   const root = join(projectRoot, "public", "previews");
@@ -208,15 +82,6 @@ async function loadScenes(fromJson) {
   return { scenes: loadJsonCatalog(projectRoot), origin: "content/products" };
 }
 
-function privateClient(accountId, accessKeyId, secretAccessKey) {
-  return new S3Client({
-    region: "auto",
-    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-    credentials: { accessKeyId, secretAccessKey },
-    requestChecksumCalculation: "WHEN_REQUIRED",
-  });
-}
-
 // Read-only: lists for every published scene whether its files are stored.
 // Drafts are left out; archived scenes stay, paid orders get links to them.
 async function runCheck(scenes, origin, sizeOf) {
@@ -225,7 +90,7 @@ async function runCheck(scenes, origin, sizeOf) {
     throw new Error("R2 account, credentials and the private bucket must be set.");
   }
   const published = scenes.filter((scene) => scene.status !== "DRAFT");
-  const client = privateClient(R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY);
+  const client = r2Client(R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY);
   let total = 0;
   let problems = 0;
   try {
@@ -308,10 +173,7 @@ async function main() {
   }
 
   const plans = products.map(({ slug, packages }) => {
-    const previewFiles = {
-      desktop: `${slug}-1920x1080.mp4`,
-      quadrat: `${slug}-art.mp4`,
-    };
+    const previewFiles = previewSources(slug);
     const files = values.local ? [] : [...new Set(packages.flatMap((pack) => pack.files))];
     for (const file of files) {
       if (!findSource(file)) missing.push(file);
@@ -347,34 +209,15 @@ async function main() {
     return;
   }
 
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_PRIVATE, R2_BUCKET_PUBLIC } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_PRIVATE || !R2_BUCKET_PUBLIC) {
-    throw new Error("R2 account, credentials and both buckets must be set.");
-  }
-  if (R2_BUCKET_PRIVATE === R2_BUCKET_PUBLIC) throw new Error("Full versions and previews need separate buckets.");
-  const client = privateClient(R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY);
+  const { client, buckets } = r2FromEnv(process.env);
   const tempDir = await mkdtemp(join(tmpdir(), "ascii-shop-previews-"));
   try {
-    let manifest = await loadRemoteManifest(client, R2_BUCKET_PUBLIC);
+    let manifest = await loadRemoteManifest(client, buckets.publicBucket);
     for (const { slug, files, previews } of plans) {
-      if (previews.length) {
-        const rendered = await renderScene(previews, tempDir);
-        // The plain names keep their hour; a name with a checksum never changes.
-        const plain = previews.flatMap(({ format }) => [`${format}.mp4`, `${format}.jpg`]);
-        for (const file of rendered.files) {
-          await upload(client, R2_BUCKET_PUBLIC, `${slug}/${file}`, join(tempDir, file),
-            plain.includes(file) ? "public, max-age=3600" : "public, max-age=31536000, immutable");
-          await rm(join(tempDir, file));
-        }
-        // Uploaded after the files it names, so the shop never asks in vain.
-        manifest = mergeManifest(manifest, slug, rendered.entry);
-        const path = join(tempDir, manifestKey);
-        await writeFile(path, JSON.stringify(manifest));
-        await upload(client, R2_BUCKET_PUBLIC, manifestKey, path, "public, max-age=60");
-      }
-      for (const file of files) {
-        await upload(client, R2_BUCKET_PRIVATE, `${slug}/${basename(file)}`, findSource(file));
-      }
+      manifest = await uploadScene({
+        client, buckets, manifest, slug, previews, tempDir,
+        files: files.map((file) => ({ name: basename(file), path: findSource(file) })),
+      });
     }
   } finally {
     client.destroy();

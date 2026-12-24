@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { getPreviewSources } from "@/components/preview-source";
 import { getSession } from "@/lib/auth";
+import { nextStepText, quote } from "@/lib/discount-rules";
 import { getCart, resolveCartEntries } from "@/lib/cart";
 import { getOwnedScenes } from "@/lib/ownership";
 import { getSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { CartControls } from "./cart-controls";
 import { noindex } from "@/lib/seo";
+import { priceNote } from "@/lib/tax-mode";
 
 export const metadata = { title: "Cart", robots: noindex };
 
@@ -37,10 +39,15 @@ export default async function CartPage() {
         ".jpg",
       ),
       price: resolved ? formatPrice.format(resolved.plan.price / 100) : null,
-      subtotal: resolved?.plan.price ?? 0,
       owned: owned.has(entry.scene),
     };
   });
+  // Unavailable entries do not count: checkout refuses them.
+  const price = quote(
+    resolvedEntries.flatMap((entry) => (entry ? [entry.plan.price] : [])),
+    settings.quantityDiscounts,
+  );
+  const money = (cents: number) => formatPrice.format(cents / 100);
 
   return (
     <main className="wrap py-12 md:py-16">
@@ -49,10 +56,22 @@ export default async function CartPage() {
         <CartControls
           items={items}
           signedIn={Boolean(session)}
+          countCampaign={settings.campaignPurchases}
           checkoutClosed={checkoutClosed ? checkoutClosedMessage : undefined}
-          total={formatPrice.format(
-            items.reduce((sum, item) => sum + item.subtotal, 0) / 100,
-          )}
+          total={money(price.total)}
+          priceNote={priceNote(process.env)}
+          totalCents={price.total}
+          discount={
+            price.discount
+              ? {
+                  before: money(price.subtotal),
+                  label: `Quantity discount (${price.percent}% from ${price.step!.quantity} scenes)`,
+                  amount: `−${money(price.discount)}`,
+                }
+              : undefined
+          }
+          discountHint={price.next ? nextStepText(price.next) : undefined}
+          promotionCodes={settings.promotionCodes}
         />
       ) : (
         <div className="grid gap-4">

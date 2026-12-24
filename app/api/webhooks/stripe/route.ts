@@ -1,12 +1,17 @@
 import type { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
+import { countCampaignPurchase } from "@/lib/campaign-purchases";
 import {
+  becomesPaid,
   checkoutOutcome,
   orderStep,
   type CheckoutOutcome,
 } from "@/lib/checkout-rules";
 import { prisma } from "@/lib/db";
+import { maxPercent, settlePayment } from "@/lib/discount-rules";
+import { promotionCodeOf } from "@/lib/promotion-code";
+import { sameEmail } from "@/lib/email-match";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import { isAnonymizedAddress } from "@/lib/order-admin-rules";
 import { deliverOrderMail } from "@/lib/order-delivery";
@@ -37,35 +42,55 @@ function purchaseDetails(checkout: Stripe.Checkout.Session) {
     .map(([, value]) => {
       const values: unknown = JSON.parse(value);
       if (!Array.isArray(values)) throw new Error("Invalid order item.");
-      const [scene, packageId, price] = values;
+      // The fourth value is only there when a quantity discount was given.
+      const [scene, packageId, price, listPrice = price] = values;
       const entry = parseCartEntry({ scene, package: packageId });
       if (
         !entry ||
         typeof price !== "number" ||
         !Number.isSafeInteger(price) ||
-        price <= 0
+        price <= 0 ||
+        typeof listPrice !== "number" ||
+        !Number.isSafeInteger(listPrice) ||
+        listPrice < price
       ) {
         throw new Error("Invalid order item.");
       }
-      return { ...entry, price };
+      return { ...entry, price, listPrice };
     });
   const distinct = new Set(
     items.map((item) => `${item.scene}:${item.package}`),
   );
-  if (
-    !items.length ||
-    distinct.size !== items.length ||
-    items.reduce((sum, item) => sum + item.price, 0) !== total
-  ) {
+  // Stripe reports what a promotion code took off. Nothing else may differ.
+  const settled = settlePayment(
+    items,
+    total,
+    checkout.total_details?.amount_discount ?? 0,
+  );
+  if (!items.length || distinct.size !== items.length || !settled) {
     throw new Error("Order items do not match the payment.");
   }
+  const percent = Number(metadata.discount_percent);
   return {
     email,
     total,
     consentAt,
     // Missing for checkouts opened before the wording was passed on.
     consentText: metadata.consent_text || null,
-    items,
+    items: items.map((item, index) => ({
+      ...item,
+      price: settled.paid[index],
+      listPrice: settled.discount ? item.listPrice : null,
+    })),
+    discount: settled.discount || null,
+    codeDiscount: settled.codeDiscount || null,
+    discountPercent:
+      settled.discount > settled.codeDiscount &&
+      Number.isInteger(percent) &&
+      percent > 0 &&
+      percent <= maxPercent
+        ? percent
+        : null,
     ...orderFieldsFromSession(checkout),
   };
 }
@@ -83,6 +108,12 @@ async function recordCheckout(
   const products = await getProductsAnyStatus(
     purchase.items.map((item) => item.scene),
   );
+  // Set only by the delivery that brings the money, never by a replay.
+  let paidNow = false;
+  // Outside of the transaction: it asks Stripe.
+  const discountCode = purchase.codeDiscount
+    ? await promotionCodeOf(checkout)
+    : null;
   const payment = {
     paymentIntentId: purchase.paymentIntentId,
     country: purchase.country,
@@ -115,8 +146,9 @@ async function recordCheckout(
     const existing = await tx.order.findUnique({
       where: { stripeSessionId: checkout.id },
     });
+    const step = orderStep(existing, outcome);
+    paidNow = becomesPaid(step, outcome);
     if (existing) {
-      const step = orderStep(existing, outcome);
       const where = { id: existing.id };
       if (step === "fail")
         return tx.order.update({
@@ -141,7 +173,7 @@ async function recordCheckout(
     const account = await tx.user.findFirst({
       where: {
         emailVerified: true,
-        email: { equals: purchase.email, mode: "insensitive" },
+        email: sameEmail(purchase.email),
       },
       select: { id: true },
     });
@@ -155,6 +187,10 @@ async function recordCheckout(
         total: purchase.total,
         consentAt: purchase.consentAt,
         consentText: purchase.consentText,
+        discount: purchase.discount,
+        codeDiscount: purchase.codeDiscount,
+        discountCode,
+        discountPercent: purchase.discountPercent,
         userId: account?.id,
         currency: purchase.currency,
         items: {
@@ -168,6 +204,8 @@ async function recordCheckout(
     if (outcome !== "failed") await emptyCart(tx);
     return saved;
   });
+  if (paidNow)
+    await countCampaignPurchase(checkout.metadata?.channel, checkout.id);
   notifyNewOrder(order.id);
 
   // A replay must not mail an order that was refunded or disputed since, and
@@ -196,7 +234,11 @@ function shopCheckout(event: Stripe.Event) {
     checkout.metadata?.source !== checkoutSource
   )
     return null;
-  const outcome = checkoutOutcome(event.type, checkout.payment_status);
+  const outcome = checkoutOutcome(
+    event.type,
+    checkout.payment_status,
+    checkout.amount_total,
+  );
   return outcome && { checkout, outcome };
 }
 

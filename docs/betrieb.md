@@ -12,6 +12,7 @@ Inhalt:
 - [Backups](#backups)
 - [Wiederherstellung](#wiederherstellung)
 - [Überwachung](#überwachung)
+- [Aufräumlauf](#aufräumlauf)
 - [Störungen](#störungen)
 - [Kunde bekommt keine Dateien](#kunde-bekommt-keine-dateien)
 - [Stripe scharfschalten und zurück](#stripe-scharfschalten-und-zurück)
@@ -100,6 +101,29 @@ docker compose up -d --wait
 ```
 
 Das legt die betroffenen Container neu an. Ein `docker compose restart` liest die Datei **nicht** neu ein. Danach `/admin/settings/health` prüfen und die Kopie im Passwortmanager aktualisieren.
+
+## Neue Szene veröffentlichen
+
+Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den Speicher des Shops. Er läuft auf dem eigenen Rechner und braucht GPU, `ffmpeg` mit `ffprobe` (siehe [README](../README.md#neue-vorschauen-erzeugen-und-hochladen)) und die `R2_`-Werte in der `.env.local`.
+
+1. Im Szenenordner des Art-Repos eine `scene.json` anlegen. Der Slug ist der Ordnername (Kleinbuchstaben, Ziffern, `_`), `category` der Slug einer Kategorie, `price` in Euro:
+
+   ```json
+   {
+     "name": "Sakura",
+     "description": "A cherry tree by a moonlit lake.",
+     "category": "nature",
+     "price": 3
+   }
+   ```
+
+2. `scripts/publish-scene <szene>` im Shop-Repo ausführen. `--dry-run` rendert und prüft nur, ohne Speicherzugriff, `--keep` behält die Renderings. Gibt es den Namen zweimal, `<gruppe>/<szene>` angeben, zum Beispiel `ascii-nature/aurora`. Das Art-Repo wird als `../ascii` oder `../ascii_art` neben dem Shop gesucht, sonst `--source <ordner>` oder `ASCII_ART_DIR`. Der Interpreter ist `.venv/bin/python` im Art-Repo, sonst `--python <pfad>` oder `ASCII_ART_PYTHON`.
+3. Im Admin unter „Catalog“ bei „New scenes in storage“ auf „Create draft“ klicken.
+4. Die Szene prüfen und auf Live stellen.
+
+Der Befehl rendert immer alle Dateien des Pakets neu und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
+
+**Szene aktualisieren:** denselben Befehl erneut ausführen. Die Dateien werden unter denselben Namen ersetzt. Name, Beschreibung, Kategorie und Preis einer vorhandenen Szene ändert man im Admin, die `scene.json` überschreibt sie nicht. Wie bei `scripts/sync-assets` nie zwei Läufe gleichzeitig starten.
 
 ## Schlüssel und Passwörter wechseln
 
@@ -312,9 +336,12 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 | Storage (R2) | Privater Bucket nicht erreichbar oder Variable fehlt | [R2](#r2-ausfall) |
 | Email (Resend) | Nur ob `RESEND_API_KEY` und `EMAIL_FROM` gesetzt sind. Ein OK sagt nichts über die Zustellung | [Mail](#mail-resend) |
 | Settings | Einstellungen nicht lesbar, es gelten die Standardwerte (Shop offen, Checkout an) | [Datenbank](#datenbank) |
+| Seller details | Name, Anschrift oder Kontakt des Verkäufers fehlen, Mail und Impressum zeigen sie nicht | [Verkäufer und Rechtstexte](#verkäufer-und-rechtstexte) |
+| Legal texts in mail | `ORDER_MAIL_LEGAL_TEXTS=true`, aber AGB oder Widerrufsbelehrung fehlen. Aus ist kein Problem | [Verkäufer und Rechtstexte](#verkäufer-und-rechtstexte) |
 | Last webhook | Letztes Stripe-Ereignis mit Empfangs- und Verarbeitungszeit. „processed never“ heißt: noch nicht verarbeitet | Log von `web`, Zustellungen im Stripe-Dashboard |
 | Refused webhook | Ein Ereignis der letzten sieben Tage passte nicht zum Modus und wurde nicht angewendet. Erscheint nur dann | README, [Webhook und Modus](../README.md#webhook-und-modus) |
 | Last backup | Aus, unvollständig eingerichtet, fehlgeschlagen oder älter als 48 Stunden | `docker compose logs backup`, [Backup von Hand](#backups) |
+| Data cleanup | Lauf fehlgeschlagen, seit 48 Stunden keiner gelungen oder eine `CLEANUP_`-Variable nicht angewendet | [Aufräumlauf](#aufräumlauf) |
 | App | Version und Commit des laufenden Images | nur Anzeige |
 
 ### Mails an den Betreiber
@@ -326,14 +353,67 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | `[ascii_shop] Stripe webhook failed` | eine pro Stunde | Das genannte Ereignis im Stripe-Dashboard und das Log von `web` ansehen (`Stripe event could not be processed`). Stripe wiederholt selbst. Ist die Ursache behoben und die Wiederholung vorbei, das Ereignis erneut senden |
 | `[ascii_shop] Order mail failed` | eine pro Stunde | Die verlinkte Bestellung und den Filter „Mail not sent“ prüfen, siehe [Mail](#mail-resend) |
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
+| `[ascii_shop] Data cleanup needs attention` | eine pro Tag | Zeile „Data cleanup“, `docker compose logs web` (`[cleanup]`), siehe [Aufräumlauf](#aufräumlauf) |
 | `[ascii_shop] A payment method is not offered` | eine pro Tag je Art des Problems, bei weggelassenen Methoden je Methode | Ein Eintrag in der Einstellung ist unbekannt, oder ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
 | `[ascii_shop] New order` | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus) |
+| `[ascii_shop] Withdrawal declaration received` | je Bestellung eine pro Stunde, ohne passende Bestellung insgesamt eine pro Stunde | Admin, Withdrawals, siehe [Widerrufsfunktion](#widerrufsfunktion) |
+| `[ascii_shop] Withdrawal confirmation not sent` | eine pro Stunde | Dort die Einträge mit „Not sent“ prüfen |
 
 Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird frühestens nach fünf Minuten beim nächsten Anlass erneut gesendet, der Fehler steht im Log (`[notify]`). Ist Resend kaputt oder die Datenbank weg, kommt keine Mail. Ein abgewiesenes Webhook-Ereignis (Antwort 400 oder 503) löst ebenfalls keine aus. Dafür sind der Uptime-Dienst, die Dashboards von Stripe und Resend und der Filter „Mail not sent“ da.
 
 ### Logs
 
 `docker compose logs --tail=200 web` (oder `backup`, `db`). Die Logs sind auf 5 Dateien zu 10 MB je Dienst begrenzt.
+
+## Aufräumlauf
+
+`web` löscht einmal am Tag, was fällig ist, unabhängig von Besuchern. Was je Tabelle gilt und was rechtlich offen ist, steht im [Löschkonzept](loeschkonzept.md).
+
+### Ablauf
+
+- `web` sieht 15 Sekunden nach dem Start und dann alle 5 Minuten nach. Fällig ist ein Lauf pro Kalendertag in Europe/Berlin, also in der Regel kurz nach Mitternacht. Nach einer Ausfallzeit wird er einmal nachgeholt.
+- Auch mehrere Prozesse ergeben nur einen Lauf: Der Tag wird in der Tabelle `Setting` belegt.
+- Stirbt der Prozess mittendrin, übernimmt ein anderer, sobald der alte 5 Minuten nichts gemeldet hat. Doppelt Löschen ist unmöglich, es wird nur gelöscht, was noch fällig ist.
+- Vor dem Löschen vergleicht `web` die eigene Uhr mit der Uhr der Datenbank. Weichen sie um mehr als 5 Minuten ab, wird nichts gelöscht, und der Lauf gilt als fehlgeschlagen.
+- Schlägt eine Tabelle fehl, laufen die anderen weiter. Der Lauf gilt als fehlgeschlagen und wird nach einer Stunde wiederholt.
+- Gelöscht wird in Blöcken zu 1000 Zeilen mit kurzen Pausen. Im Log stehen nur Anzahlen.
+
+Immer gelöscht werden: abgelaufene Sitzungen, Prüf-Tokens und Zähler für Limits, Download-Links 180 Tage nach Ablauf, Download-Protokoll nach 180 Tagen, Seitenaufrufe nach 25 Monaten und alte Tages-Schlüssel der Statistik. Bestellungen nie.
+
+### Fristen einschalten
+
+Ohne diese Variablen bleiben die Daten. Werte sind ganze Tage von 1 bis 36500.
+
+| Variable | Löscht |
+|---|---|
+| `CLEANUP_UNCONFIRMED_ACCOUNT_DAYS` | Nie bestätigte Konten ohne jede Spur, älter als die Frist |
+| `CLEANUP_MAIL_LOG_DAYS` | Einträge im Mail-Log |
+| `CLEANUP_STRIPE_EVENT_DAYS` | Verarbeitete Stripe-Ereignisse, mindestens 30, weil sie doppelte Verarbeitung verhindern |
+| `CLEANUP_AUDIT_LOG_DAYS` | Einträge im Audit-Log |
+| `CLEANUP_BAN_REASON_DAYS` | Den Text des Sperrgrunds im Audit-Log, so viele Tage nach dem Anonymisieren |
+
+Vorgehen, weil sich Gelöschtes nur aus einem Backup zurückholen lässt:
+
+1. Unter `/admin/settings/cleanup` („Preview“ auf der Health-Seite) die Frist im Formular ausprobieren. Die Seite zählt nur.
+2. Ein [Backup von Hand](#backups) anstoßen.
+3. Variable in die `.env` eintragen, [Konfiguration ändern](#konfiguration-ändern).
+4. Health-Seite prüfen: Die Zeile „Data cleanup“ nennt die eingeschalteten Regeln.
+
+Die Kontenregel braucht Fristen, die zusammenpassen: Ist `CLEANUP_MAIL_LOG_DAYS` oder `CLEANUP_AUDIT_LOG_DAYS` gesetzt und kürzer als `CLEANUP_UNCONFIRMED_ACCOUNT_DAYS`, wird kein Konto gelöscht. Sonst verschwände erst die Spur, die ein Konto schützt, und beim nächsten Lauf das Konto. Die Health-Seite und die Vorschau nennen den Widerspruch, die Log-Fristen selbst gelten weiter.
+
+Mit `CLEANUP_STRIPE_EVENT_DAYS` verliert ein ruhiger Shop die Angabe in „Last webhook“ auf der Health-Seite: Kommt länger als die Frist kein Ereignis, steht dort „No events received yet“, bis das nächste eintrifft. Das ist dann kein Fehler.
+
+Die neue Frist wirkt beim nächsten Lauf. War der Lauf des Tages schon da, ist das nach Mitternacht, sonst wenige Sekunden nach dem Neustart.
+
+Ein ungültiger Wert oder ein unbekannter Name mit `CLEANUP_` löscht für diese Regel nichts, steht auf der Health-Seite und wird gemailt. Die anderen Regeln laufen weiter.
+
+### Wenn er fehlschlägt
+
+1. Die Zeile „Data cleanup“ nennt Regel und Fehlercode, zum Beispiel `sessions (P2010)`.
+2. `docker compose logs --tail=200 web` und nach `[cleanup]` suchen. Ist die Datenbank nicht erreichbar, steht dort `could not run`, eine Mail kommt dann nicht.
+3. Nach der Behebung läuft er von selbst, spätestens nach einer Stunde.
+
+Bei `clock (CLOCK_SKEW)` geht eine der beiden Uhren falsch. Auf dem Server mit `timedatectl` prüfen, ob die Zeit synchronisiert ist.
 
 ## Störungen
 
@@ -402,7 +482,25 @@ In dieser Reihenfolge:
 7. **Links funktionieren nicht:** Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
 8. **„Download not available right now“:** Datenbank oder Konfiguration, siehe Log (`[download] failed`).
 9. **R2 zeigt einen XML-Fehler wie `NoSuchKey`:** Die Datei fehlt im privaten Bucket. Im Admin unter Catalog bei der Szene steht „Missing in storage“. Datei hochladen.
-10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse lässt sich im Admin nicht ändern. Auf der Bestellseite stehen die aktiven Links. Ob und nach welcher Prüfung man sie an eine andere Adresse weitergibt, ist noch nicht entschieden.
+10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse auf der Bestellseite korrigieren, siehe [unten](#falsche-e-mail-adresse-korrigieren). Die aktiven Links nicht von Hand weitergeben.
+
+### Falsche E-Mail-Adresse korrigieren
+
+Damit gehen bezahlte Dateien an eine neue Adresse. Deshalb zuerst prüfen, ob wirklich der Käufer fragt:
+
+1. Bestellnummer erfragen, falls die Person sie hat, sonst Datum der Zahlung, Betrag und die letzten vier Ziffern der Karte.
+2. Die Angaben mit der Zahlung im Stripe-Dashboard vergleichen („Open in Stripe“ auf der Bestellseite). Bei einer Zahlung ohne Karte die dort sichtbaren Angaben zur Zahlungsart nehmen.
+3. **Nie** nach der vollständigen Kartennummer, dem Ablaufdatum oder der Prüfziffer fragen. Passt etwas nicht, die Adresse nicht ändern.
+4. Auf der Bestellseite unter „Downloads“ nachsehen, ob schon jemand geladen hat.
+5. „Change email…“, neue Adresse eintragen, die Prüfung bestätigen.
+
+Der Shop widerruft alle bisherigen Download-Links und schickt die vollständige Bestellbestätigung mit neuen Links an die neue Adresse. Gehört die Adresse zu einem bestätigten Konto, wandert die Bestellung in dieses Konto. Scheitert der Versand, bleibt die neue Adresse stehen, und „Send order email“ holt ihn nach.
+
+Grenzen:
+
+- Nicht möglich bei Bestellungen, die schon zu einem Konto gehören (auch wenn die falsche Adresse zufällig das bestätigte Konto einer anderen Person ist), bei anonymisierten Bestellungen und bei Bestellungen ohne Downloads.
+- Bereits geladene Dateien lassen sich nicht zurückholen.
+- Die alte Adresse bleibt im Mail-Log der Bestellung. Im Audit-Log stehen keine Adressen.
 
 ## Stripe scharfschalten und zurück
 
@@ -413,8 +511,8 @@ Wie der Shop den Modus bestimmt und was der Webhook in welchem Fall antwortet, s
 Vorher müssen die Rechtsseiten fertig und die Steuerfrage geklärt sein. Der Server muss eine Version mit dieser Funktion ausführen.
 
 1. Stripe-Konto verifizieren: Unternehmensangaben, Identität, Auszahlungskonto, Name auf der Kartenabrechnung. Zwei-Faktor-Anmeldung bei Stripe einschalten.
-2. Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
-3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
+2. Nur bei `SHOP_TAX_MODE=stripe` (siehe [Umsatzsteuer](#umsatzsteuer)): Stripe Tax im Livemodus prüfen: Absenderadresse, Steuerregistrierungen und Standard-Steuerkategorie für digitale Güter. Registrierungen aus dem Testmodus gelten dort nicht automatisch. Ohne gültige Einstellungen schlägt der Checkout fehl.
+3. Eingeschränkten Live-Key anlegen mit den Rechten: Checkout Sessions (Schreiben), Refunds (Schreiben), Payment Intents (Lesen), Charges (Lesen), Balance (Lesen), für Rabattcodes zusätzlich Coupons und Promotion Codes (Lesen). Vorher mit einem Test-Key mit denselben Rechten einen Kauf und eine Erstattung durchspielen. Fehlt ein Recht, nennt die Meldung von Stripe im Log, welches.
 4. Im Livemodus den Webhook-Endpunkt `https://<shop-domain>/api/webhooks/stripe` anlegen mit genau diesen sechs Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Signing Secret notieren. Einen Test-Endpunkt, der auf den Shop zeigt, deaktivieren.
 5. Im Admin unter Einstellungen den Checkout ausschalten.
 6. In der `.env` auf dem Server gemeinsam setzen: `STRIPE_SECRET_KEY` (Live), `STRIPE_WEBHOOK_SECRET` (vom Live-Endpunkt), `STRIPE_LIVE_MODE=true`, `BETTER_AUTH_URL=https://<shop-domain>`. Dann `docker compose up -d --wait web`. Ein bloßer Neustart liest die Datei nicht neu ein.
@@ -460,6 +558,75 @@ Ausschalten: die Methode aus der Variable nehmen und den Container neu anlegen. 
 
 Ausstehende und fehlgeschlagene Zahlungen zeigt der Status-Filter „Payment pending or failed“ unter `/admin/orders`. Eine ausstehende Zahlung lässt sich nicht aus dem Admin erstatten. Eine Lastschrift erst erstatten, wenn sie bestätigt ist, sonst droht eine doppelte Gutschrift.
 
+## Widerrufsfunktion
+
+Ab Werk aus. Nur nach Rücksprache mit dem Anwalt einschalten, Hintergrund in [der Entscheidung](decisions/2026-12-22-widerrufsfunktion.md). Voraussetzung sind funktionierende [Mails](#mail-resend), sinnvoll ist eine gesetzte `SUPPORT_EMAIL`.
+
+- Einschalten und ausschalten: Admin, Settings, „Withdrawal function“. Wirkt sofort, ohne Neustart. Danach einmal selbst durchspielen und den Eingang der Mail prüfen.
+- Eingegangene Erklärungen: Admin, Withdrawals, außerdem an der Bestellung. Sie bleiben auch nach dem Ausschalten sichtbar.
+- Bearbeiten: Zuordnung prüfen („Order match“), bei „other email address“ oder „No order“ beim Absender nachfragen. Ob ein Widerruf wirksam ist, entscheidet der Betreiber. Erstattet wird nur an der Bestellung, danach „Mark as handled“.
+- „Confirmation: Not sent“: Die Mail ist fehlgeschlagen oder wurde zurückgehalten, weil an nicht zur Bestellung passende Adressen nur wenige gehen. Ursache im Mail-Log und im Log von `web` prüfen, dann „Send confirmation“. Die Bestätigung ist unverzüglich geschuldet, also nicht liegen lassen. Bei erkennbar fremden Adressen nicht nachsenden.
+- Viele unsinnige Einträge: Die Funktion begrenzt selbst. Bei Bedarf in Cloudflare eine Regel für `/withdraw` setzen. Zum Ausschalten den Anwalt einbeziehen, falls die Funktion Pflicht ist.
+
+## Herkunft messen und Bio-Links
+
+Unter `/admin/traffic` zeigt „Channels“, wie viele Besucher über Links mit Kampagnennamen kamen, pro Tag und pro Produkt. Fertige Links für die Profile:
+
+| Kanal | Link |
+|---|---|
+| TikTok (Bio) | `https://asciishop.com/?from=tiktok` |
+| Instagram (Bio) | `https://asciishop.com/?from=instagram` |
+| YouTube | `https://asciishop.com/?from=youtube` |
+| Pinterest | `https://asciishop.com/?from=pinterest` |
+| Newsletter | `https://asciishop.com/?from=newsletter` |
+
+Für ein einzelnes Produkt: `https://asciishop.com/product/<slug>?from=tiktok`, mit dem Slug der Hauptszene. Die Weiterleitung von einer Varianten-Szene verliert den Namen. Nur diese fünf Namen zählen, klein geschrieben. Ein neuer Name braucht eine Änderung in `lib/campaign-rules.ts` und im Datenschutztext.
+
+Nach dem Setzen testen: Link am Handy aus dem Profil öffnen und unter `/admin/traffic` nachsehen. Als angemeldeter Admin, mit Do Not Track oder Global Privacy Control wird nichts gezählt.
+
+Käufe pro Kanal sind ab Werk aus. Einschalten unter Admin, Settings, „Count purchases per campaign“, erst nach anwaltlicher Prüfung des Datenschutztexts (siehe [Entscheidung](decisions/2026-12-22-besucherstatistik-ohne-cookies.md)). Gezählt wird nur ein Kauf im selben Besuch ohne Neuladen, und erst, wenn das Geld da ist (bei SEPA-Lastschrift also Tage später, am Tag des Eingangs). Wird der Schalter vorher ausgeschaltet, zählt der Kauf nicht.
+
+## Rabatte
+
+Ab Werk gibt es keine. Beides wird unter `/admin/settings` geschaltet und im Audit-Log festgehalten. Regeln und Grenzen: [Mengenrabatt und Rabattcodes](decisions/2026-12-22-mengenrabatt-und-rabattcodes.md). Vor dem Einschalten die dort genannte rechtliche Prüfung klären.
+
+### Mengenrabatt einschalten
+
+1. Unter „Quantity discount“ mit „Add step“ Stufen anlegen, etwa 3 Szenen und 15 %, dann speichern.
+2. Testen: Szenen in den Warenkorb legen. Er zeigt Summe vor Rabatt, Rabatt, Summe und den Abstand zur nächsten Stufe. Mit Test-Key bis zur Zahlungsseite gehen, dort müssen dieselben Beträge stehen.
+3. Ausschalten: alle Stufen entfernen und speichern.
+
+### Rabattcodes einschalten
+
+1. Reicht der Key nicht aus: Ein eingeschränkter Key (`rk_…`) braucht zusätzlich Leserecht auf Coupons und Promotion Codes. Ohne dieses Recht fehlt nur der Name des Codes an der Bestellung.
+2. Im Stripe-Dashboard einen Gutschein und darin einen Promotion-Code anlegen, für Test- und Livemodus getrennt ([Anleitung](https://docs.stripe.com/payments/checkout/discounts)). Nicht auf einzelne Produkte beschränken.
+3. Im Admin „Discount codes“ ankreuzen und speichern.
+4. Mit Test-Key und `stripe listen` durchspielen, jeweils Bestellmail, Admin und Konto ansehen:
+   - Teilrabatt mit Testkarte: Der Betrag stimmt, der Code steht an der Bestellung.
+   - Code über 100 %: Die Bestellung entsteht ohne Zahlung und wird geliefert.
+   - Code zusammen mit dem Mengenrabatt.
+   - Teil erstatten.
+5. Ausschalten: den Haken entfernen. Bereits offene Zahlungsseiten nehmen den Code noch bis zu 24 Stunden an.
+
+Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do not match the payment.` und Stripe wiederholt das Ereignis.
+
+**Vor einem Rollback** auf ein Image ohne diese Funktion die Codes ausschalten und warten, bis offene Zahlungen abgeschlossen sind. Das alte Image lehnt Bestellungen mit Code ab und liefert Bestellungen über 0 € nicht. Bestellungen mit Mengenrabatt allein verarbeitet es.
+
+## Verkäufer und Rechtstexte
+
+**Verkäuferangaben** stehen in der `.env` und haben keinen Standardwert: `SELLER_NAME`, `SELLER_ADDRESS`, `SELLER_CONTACT` und freiwillig `SELLER_TAX_NOTE` (eine Zeile unter der Summe der Mail, Wortlaut mit dem Steuerberater klären). `|` trennt Zeilen, zum Beispiel `SELLER_ADDRESS=Straße 1|PLZ Ort|Land`, mit den eigenen Daten. Erst wenn Name, Anschrift und Kontakt gesetzt sind, erscheinen sie in der Bestellmail und auf `/imprint`. Danach `docker compose up -d --wait web` und die Health-Seite sowie `/imprint` prüfen.
+
+**Rechtstexte** (nur vom Anwalt freigegebene) kommen als `terms` und `withdrawal` in `content/legal.ts`, mit `version` und Abschnitten. Nach dem Ausspielen zeigen `/terms` und `/withdrawal` sie statt des Platzhalters. Sollen sie auch in der Bestellbestätigung stehen, `ORDER_MAIL_LEGAL_TEXTS=true` setzen, den Container neu anlegen und mit einer Testbestellung die Mail ansehen. Datenschutz und Impressumstext pflegt man weiter in den Seiten. Grenzen: [Bestellbutton, Rechtstexte und Verkäuferangaben](decisions/2026-12-22-bestellbutton-und-rechtstexte.md).
+
+### Umsatzsteuer
+
+Welcher Modus gilt, entscheidet der Steuerberater, nicht der Shop. Eingestellt wird er mit `SHOP_TAX_MODE` in der `.env`:
+
+- `stripe` oder leer (Standard): Stripe Tax berechnet die Umsatzsteuer, die Preise enthalten sie, Produktseite und Warenkorb zeigen „incl. VAT“.
+- `none`: Es wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung). Statt „incl. VAT“ steht dort `SELLER_TAX_NOTE`, deshalb auch diese setzen, mit dem Wortlaut vom Steuerberater.
+
+Danach den Container mit `docker compose up -d --wait web` neu anlegen (ein bloßer Neustart liest die `.env` nicht neu ein) und auf der Health-Seite „Tax mode“ prüfen. Bereits offene Zahlungsseiten behalten den alten Modus, bis zu 24 Stunden lang. Bei jedem anderen Wert lehnt der Checkout ab.
+
 ## Offene Punkte
 
 Das weiß nur der Betreiber oder ist noch nicht entschieden:
@@ -468,4 +635,4 @@ Das weiß nur der Betreiber oder ist noch nicht entschieden:
 - Ob das Image auf ghcr.io ohne Anmeldung ladbar ist und wie lange alte Images aufbewahrt werden ([#59](https://github.com/jona1502/ascii_shop/issues/59)).
 - Backups auf dem Server einrichten und einmal mit einer echten Datei aus R2 wiederherstellen ([#42](https://github.com/jona1502/ascii_shop/issues/42)).
 - Uptime-Dienst einrichten ([#43](https://github.com/jona1502/ascii_shop/issues/43)).
-- Vorgehen bei falsch eingegebener E-Mail-Adresse.
+- Fristen für Konten, Mail-Log, Stripe-Ereignisse und Audit-Log ([#58](https://github.com/jona1502/ascii_shop/issues/58), [Löschkonzept](loeschkonzept.md)).

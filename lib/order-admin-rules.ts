@@ -11,6 +11,7 @@ import {
   hasDownloads,
   statusLabels,
 } from "./order-status.ts";
+import { isEmail, maxLengths } from "./withdrawal-rules.ts";
 import { isVoidTestOrder, type StripeEnv } from "./stripe-mode.ts";
 import { addDays, dayString, parseDay, startOfDay } from "./report-period.ts";
 
@@ -200,6 +201,41 @@ export function mailBlocker(
   return isAnonymizedAddress(order.email)
     ? "The email address is anonymized."
     : null;
+}
+
+/** Why the order's email address may not be changed, or null. */
+export function changeEmailBlocker(
+  order: DownloadOrder & { email: string; userId: string | null },
+  env: StripeEnv = process.env,
+) {
+  return (
+    mailBlocker(order, env) ??
+    (order.userId
+      ? "The order belongs to an account, so its email address cannot be changed."
+      : null)
+  );
+}
+
+/** The body of an address correction. The result is in lower case. */
+export function parseEmailChange(
+  body: { email?: unknown; confirmed?: unknown },
+  current: string,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const fail = (error: string) => ({ ok: false as const, error });
+  const value =
+    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (
+    value.length > maxLengths.email ||
+    value.includes("\0") ||
+    !isEmail(value) ||
+    isAnonymizedAddress(value)
+  )
+    return fail("Enter one valid email address.");
+  if (value === current.toLowerCase())
+    return fail("The order already has this email address.");
+  if (body.confirmed !== true)
+    return fail("Confirm that you checked that this person is the buyer.");
+  return { ok: true, value };
 }
 
 export function parseNote(

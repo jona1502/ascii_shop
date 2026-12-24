@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { discountText } from "@/lib/discount-rules";
 import {
   canDownload,
   hasDownloads,
@@ -68,6 +69,12 @@ export default async function AccountPage() {
                   {money.format(order.total / 100)}
                 </span>
               </p>
+              {order.discount ? (
+                <p className="break-words text-sm text-ink-mute">
+                  {discountText(order)}, already included:{" "}
+                  {money.format(order.discount / 100)}
+                </p>
+              ) : null}
               <ul className="space-y-1">
                 {order.items.map((item) => {
                   const product = products.get(item.scene);

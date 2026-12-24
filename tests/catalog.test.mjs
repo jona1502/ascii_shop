@@ -49,7 +49,7 @@ test(
 );
 
 test(
-  "Import turns available:false into COMING_SOON and everything else into LIVE",
+  "Import keeps the football scenes as drafts and puts everything else on sale",
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const imported = importCatalog(scenes, categoryNames);
@@ -57,10 +57,15 @@ test(
       assert.equal(
         product.status,
         ["fc_koeln", "arminia"].includes(product.slug)
-          ? "COMING_SOON"
+          ? "DRAFT"
           : "LIVE",
         product.slug,
       );
+    const status = (change) =>
+      importCatalog([{ ...scenes[0], ...change }], categoryNames).products[0]
+        .status;
+    assert.equal(status({ available: false }), "COMING_SOON");
+    assert.equal(status({ available: true, draft: true }), "DRAFT");
   },
 );
 
@@ -144,7 +149,12 @@ test(
     const { buildProducts } = await import("../lib/catalog-map.ts");
     const products = buildProducts(asDbRows(importCatalog(scenes, categoryNames)));
     // Same shape as the JSON scenes, with `available` derived from the status.
-    assert.deepEqual(products, scenes);
+    const shown = scenes.map((scene) => {
+      const copy = { ...scene };
+      delete copy.draft;
+      return copy;
+    });
+    assert.deepEqual(products, shown);
   },
 );
 
@@ -168,7 +178,7 @@ test(
 );
 
 test(
-  "Only COMING_SOON scenes are unavailable; hidden group members drop out of the variants",
+  "Only the football scenes are unavailable; hidden group members drop out of the variants",
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const { buildProducts } = await import("../lib/catalog-map.ts");
@@ -197,13 +207,13 @@ test("order.json lists every scene file exactly once", async () => {
 });
 
 test(
-  "Import carries the featured flag; the shipped scenes keep today's Popular list",
+  "Import carries the featured flag; the shipped scenes fill the Popular list",
   async () => {
     const { importCatalog } = await import("../lib/catalog-import.ts");
     const imported = importCatalog(scenes, categoryNames);
     assert.deepEqual(
       imported.products.filter((p) => p.featured).map((p) => p.slug).sort(),
-      ["aurora", "campfire", "cologne", "nyc", "underwater"],
+      ["aurora", "campfire", "cologne", "nyc", "sakura", "underwater"],
     );
     const plain = { ...scenes[0], featured: undefined };
     assert.equal(importCatalog([plain], categoryNames).products[0].featured, false);
@@ -215,7 +225,7 @@ test(
 );
 
 test(
-  "The featured defaults migration lists exactly the featured scenes",
+  "The featured defaults migration lists the scenes featured back then",
   async () => {
     const { readFileSync } = await import("node:fs");
     const sql = readFileSync(

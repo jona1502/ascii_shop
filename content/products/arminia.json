@@ -4,6 +4,7 @@
   "description": "An evening in black, white and blue.",
   "category": "football",
   "available": false,
+  "draft": true,
   "packages": [
     {
       "id": "komplett",

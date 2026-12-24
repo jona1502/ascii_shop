@@ -52,23 +52,29 @@ export default async function CategoryPage(props: Props) {
         <span>{category.name}</span>
       </nav>
       <header className="shop-catalog-header">
-        <h1 className="shop-title">{category.name}</h1>
-        <p className="shop-muted">
-          {products.length} {products.length === 1 ? "scene" : "scenes"}
-        </p>
-        {category.description && (
-          <p className="shop-muted whitespace-pre-line">
-            {category.description}
+        <div>
+          <h1 className="shop-title">{category.name}</h1>
+          <p className="shop-muted">
+            {products.length} {products.length === 1 ? "scene" : "scenes"}
           </p>
-        )}
-        <MotionToggle className="mt-3" />
+          {category.description && (
+            <p className="shop-muted whitespace-pre-line">
+              {category.description}
+            </p>
+          )}
+        </div>
+        <MotionToggle />
       </header>
       <h2 className="sr-only">Scenes</h2>
-      <section className="shop-card-grid" aria-label="Scenes">
+      <section
+        className="shop-card-grid shop-card-grid-large"
+        aria-label="Scenes"
+      >
         {products.map((product, index) => (
           <ProductCard
             key={product.slug}
             product={product}
+            large
             priority={index === 0}
           />
         ))}

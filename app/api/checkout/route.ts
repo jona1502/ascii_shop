@@ -8,6 +8,8 @@ import {
   resolveCartEntries,
 } from "@/lib/cart";
 import { consentProblem, consentText } from "@/lib/consent";
+import { checkoutCampaign } from "@/lib/page-view-rules";
+import { priceChangedMessage, quote } from "@/lib/discount-rules";
 import { notifyOperator } from "@/lib/notify";
 import {
   methodAlerts,
@@ -18,12 +20,25 @@ import {
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
+import { checkoutTax, taxMode } from "@/lib/tax-mode";
 
 export async function POST(request: Request) {
   if (!isShopOrigin(request))
     return Response.json({ error: "Invalid origin." }, { status: 403 });
-  if (!checkoutOpen(await loadSettings()))
+  const settings = await loadSettings();
+  if (!checkoutOpen(settings))
     return Response.json({ error: checkoutClosedMessage }, { status: 503 });
+  const mode = taxMode(process.env);
+  if (!mode) {
+    console.error(
+      "Checkout refused: SHOP_TAX_MODE is neither \"stripe\" nor \"none\".",
+    );
+    return Response.json(
+      { error: "Checkout is temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+  const { automaticTax, priceTax } = checkoutTax(mode);
   const body: unknown = await request.json().catch(() => null);
   const problem = consentProblem(body);
   if (problem) return Response.json({ error: problem }, { status: 400 });
@@ -45,26 +60,49 @@ export async function POST(request: Request) {
     );
   }
 
+  // The same rule as the cart. Never more than the customer was shown: prices
+  // or discount steps may have changed since.
+  const price = quote(
+    items.map(({ plan }) => plan.price),
+    settings.quantityDiscounts,
+  );
+  const shown = (body as { expectedTotal?: unknown }).expectedTotal;
+  if (typeof shown !== "number" || price.total > shown)
+    return Response.json({ error: priceChangedMessage }, { status: 409 });
+
   const shopOrigin = new URL(process.env.BETTER_AUTH_URL ?? request.url).origin;
   const metadata: Record<string, string> = {
     source: checkoutSource,
     consent_at: new Date().toISOString(),
     consent_text: consentText,
   };
+  // Only the campaign name, and only while the owner has counting switched on.
+  const channel = checkoutCampaign(
+    settings.campaignPurchases,
+    request.headers,
+    body,
+  );
+  if (channel) metadata.channel = channel;
   if (account?.user.emailVerified) metadata.user_id = account.user.id;
+  // Without a discount the metadata is what it was before discounts existed.
+  if (price.discount) metadata.discount_percent = String(price.percent);
   for (const [index, { entry, plan }] of items.entries()) {
     metadata[`item_${index}`] = JSON.stringify([
       entry.scene,
       entry.package,
-      plan.price,
+      price.prices[index],
+      ...(price.discount ? [plan.price] : []),
     ]);
   }
   const { methods, ignored } = paymentMethods(process.env);
   const create = (allowed: string[]) =>
     getStripe().checkout.sessions.create({
       mode: "payment",
+      // Stripe's default for one-time payments, pinned because it decides the
+      // wording of the button that binds the customer.
+      submit_type: "pay",
       allowed_payment_method_types: allowed,
-      automatic_tax: { enabled: true },
+      automatic_tax: automaticTax,
       billing_address_collection: "required",
       success_url: `${shopOrigin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${shopOrigin}/cart`,
@@ -72,16 +110,24 @@ export async function POST(request: Request) {
         ? { customer_email: account.user.email }
         : {}),
       metadata,
+      // Stripe does not combine this with `discounts`, so the quantity
+      // discount is part of the line item prices instead.
+      ...(settings.promotionCodes ? { allow_promotion_codes: true } : {}),
       // Marks the charge as ours, so that the webhook can tell its refunds
       // from those of other payments in the Stripe account.
       payment_intent_data: { metadata: { source: checkoutSource } },
-      line_items: items.map(({ product, plan }) => ({
+      line_items: items.map(({ product, plan }, index) => ({
         quantity: 1,
         price_data: {
           currency,
-          unit_amount: plan.price,
-          tax_behavior: "inclusive",
-          product_data: { name: `${product.name} · ${plan.name}` },
+          unit_amount: price.prices[index],
+          ...priceTax,
+          product_data: {
+            name: `${product.name} · ${plan.name}`,
+            ...(price.prices[index] < plan.price
+              ? { description: `${price.percent}% quantity discount included` }
+              : {}),
+          },
         },
       })),
     });

@@ -59,6 +59,14 @@ const backupState = {
   stale: "error",
 } as const;
 
+const cleanupState = {
+  ok: "ok",
+  pending: "none",
+  invalid: "error",
+  failed: "error",
+  stale: "error",
+} as const;
+
 export default async function AdminHealthPage() {
   await requireAdmin();
   const health = await loadHealth();
@@ -91,6 +99,15 @@ export default async function AdminHealthPage() {
             ? "Last load used the defaults (database read failed)"
             : "Last load read from the database"}
         </Row>
+        <Row label="Seller details" status={health.seller.status}>
+          {health.seller.detail}
+        </Row>
+        <Row label="Tax mode" status={health.tax.status}>
+          {health.tax.detail}
+        </Row>
+        <Row label="Legal texts in mail" status={health.legalMail.status}>
+          {health.legalMail.detail}
+        </Row>
         <Row label="Last webhook" status={webhook.error ? "error" : "none"}>
           {webhook.error ? (
             "Could not read events"
@@ -114,6 +131,10 @@ export default async function AdminHealthPage() {
         )}
         <Row label="Last backup" status={backupState[health.backup.level]}>
           {health.backup.detail}
+        </Row>
+        <Row label="Data cleanup" status={cleanupState[health.cleanup.level]}>
+          {health.cleanup.detail}{" "}
+          <Link href="/admin/settings/cleanup">Preview</Link>
         </Row>
         <Row label="App">
           Version {health.app.version} · commit {health.app.commit}

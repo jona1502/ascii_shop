@@ -7,6 +7,9 @@ import {
   type BackupAssessment,
 } from "@/lib/backup-rules";
 import { readBackupStatus } from "@/lib/backup-status";
+import { readCleanupStatus } from "@/lib/cleanup-daily";
+import { cleanupConfig } from "@/lib/cleanup-rules";
+import { assessCleanup, type CleanupAssessment } from "@/lib/cleanup-schedule";
 import { prisma } from "@/lib/db";
 import { settingsFellBack } from "@/lib/settings";
 import {
@@ -22,6 +25,10 @@ import {
   revenueWhere,
   shopStripe,
 } from "@/lib/stripe-mode";
+import { sellerStatus } from "@/lib/seller";
+import { taxStatus } from "@/lib/tax-mode";
+import { legalTexts } from "@/content/legal";
+import { mailTextsStatus } from "@/lib/legal-rules";
 
 const TIMEOUT_MS = 3000;
 
@@ -41,7 +48,11 @@ export type Health = {
     error: boolean;
   };
   settingsFallback: boolean;
+  seller: ReturnType<typeof sellerStatus>;
+  tax: ReturnType<typeof taxStatus>;
+  legalMail: ReturnType<typeof mailTextsStatus>;
   backup: BackupAssessment;
+  cleanup: CleanupAssessment;
   app: { version: string; commit: string };
 };
 
@@ -131,6 +142,16 @@ async function loadBackup(): Promise<BackupAssessment> {
   return found ?? { level: "failed", detail: "Could not read the status" };
 }
 
+async function loadCleanup(): Promise<CleanupAssessment> {
+  let found: CleanupAssessment | undefined;
+  await runCheck(async () => {
+    const status = await readCleanupStatus(prisma);
+    found = assessCleanup(cleanupConfig(process.env), status, new Date());
+    return "ok";
+  }, TIMEOUT_MS);
+  return found ?? { level: "failed", detail: "Could not read the status" };
+}
+
 async function loadRefused(): Promise<Health["refused"]> {
   let found: Health["refused"] = null;
   // A failed read shows in the database and webhook rows already.
@@ -173,7 +194,17 @@ export async function loadHealth(): Promise<Health> {
   const refusedLiveKey =
     stripeMode === "live" && shopStripe(env).mode === null;
   const controller = new AbortController();
-  const [database, stripe, r2, resend, webhook, backup, refused, methods] =
+  const [
+    database,
+    stripe,
+    r2,
+    resend,
+    webhook,
+    backup,
+    refused,
+    methods,
+    cleanup,
+  ] =
     await Promise.all([
     runCheck(checkDatabase, TIMEOUT_MS),
     refusedLiveKey
@@ -209,6 +240,7 @@ export async function loadHealth(): Promise<Health> {
     loadBackup(),
     loadRefused(),
     loadMethods(),
+    loadCleanup(),
   ]);
   controller.abort();
   return {
@@ -221,7 +253,11 @@ export async function loadHealth(): Promise<Health> {
     resend,
     webhook,
     settingsFallback: settingsFellBack(),
+    seller: sellerStatus(env),
+    tax: taxStatus(env),
+    legalMail: mailTextsStatus(env, legalTexts),
     backup,
+    cleanup,
     app: {
       version: (pkg as { version?: string }).version ?? "unversioned",
       commit: (env.GIT_SHA ?? env.SOURCE_COMMIT ?? "").slice(0, 12) || "unknown",

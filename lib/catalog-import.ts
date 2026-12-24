@@ -26,6 +26,8 @@ export type SeedScene = {
   description: string;
   category: string;
   available: boolean;
+  /** Imported as a draft, so not shown in the shop at all. */
+  draft?: boolean;
   /** Shown in the home page's Popular list and as the hero target. */
   featured?: boolean;
   packages: { id: string; name: string; price: number; files: string[] }[];
@@ -129,7 +131,7 @@ export function importCatalog(
       name: scene.name,
       description: scene.description,
       category: scene.category,
-      status: scene.available ? "LIVE" : "COMING_SOON",
+      status: scene.draft ? "DRAFT" : scene.available ? "LIVE" : "COMING_SOON",
       price: pack.price,
       currency: "eur",
       groupName: scene.groupName ?? null,

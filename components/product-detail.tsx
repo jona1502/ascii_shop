@@ -11,7 +11,7 @@ import { priceText } from "./price-text";
 import { OwnedNotice } from "./owned-notice";
 import { MotionToggle } from "./motion-toggle";
 import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
-import { describeFile, packSummary, videoNote } from "@/lib/pack-files";
+import { describeFile, packGroups } from "@/lib/pack-files";
 import { descriptionParagraphs } from "@/lib/description";
 
 // Shown instead of the internal pack id, which orders keep.
@@ -25,6 +25,7 @@ export function ProductDetail({
   sources,
   checkoutClosed,
   owned = [],
+  priceNote,
 }: {
   product: Product;
   /** Name of its category, with a link while the shop offers it. */
@@ -38,6 +39,8 @@ export function ProductDetail({
   checkoutClosed?: string;
   /** Scenes (or variants) the signed-in customer has bought already. */
   owned?: string[];
+  /** What the price says about VAT, if anything. */
+  priceNote?: string;
 }) {
   const [variantId, setVariantId] = useState(initialVariant);
   const variant = variants.find(({ param }) => param === variantId);
@@ -50,7 +53,6 @@ export function ProductDetail({
   const [reading, setReading] = useState(false);
   const router = useRouter();
   const selected = product.packages[0];
-  const note = videoNote(selected.files);
 
   useEffect(() => {
     if (!notice || reading) return;
@@ -101,22 +103,22 @@ export function ProductDetail({
             priority
           />
         </div>
-        <fieldset className="shop-formats">
-          <legend className="sr-only">Preview format</legend>
-          {(Object.keys(previewFormats) as PreviewFormat[]).map((key) => (
-            <label key={key}>
-              <input
-                className="sr-only"
-                type="radio"
-                name="preview-format"
-                checked={key === format}
-                onChange={() => setFormat(key)}
-              />
-              <span>{previewFormats[key]}</span>
-            </label>
-          ))}
-        </fieldset>
-        <div className="mt-3 flex justify-center">
+        <div className="shop-preview-controls">
+          <fieldset className="shop-formats">
+            <legend className="sr-only">Preview format</legend>
+            {(Object.keys(previewFormats) as PreviewFormat[]).map((key) => (
+              <label key={key}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="preview-format"
+                  checked={key === format}
+                  onChange={() => setFormat(key)}
+                />
+                <span>{previewFormats[key]}</span>
+              </label>
+            ))}
+          </fieldset>
           <MotionToggle />
         </div>
       </section>
@@ -158,20 +160,12 @@ export function ProductDetail({
             {paragraph}
           </p>
         ))}
-        <div className="shop-pack">
-          <span className="font-medium">{selected.name}</span>
-          <small>{packSummary(selected.files)}</small>
-          {note && <small>{note}</small>}
-          <small>
-            <Link href="/install">How to install</Link>
-          </small>
-        </div>
         {owned.includes(product.slug) && <OwnedNotice />}
         {product.available ? (
           <div className="shop-purchase">
             <p>
               <span className="price">{priceText(selected.price)}</span>{" "}
-              <span className="shop-muted">incl. VAT</span>
+              {priceNote && <span className="shop-muted">{priceNote}</span>}
             </p>
             {checkoutClosed && (
               <p role="status" className="text-sm text-ink-mute">
@@ -217,8 +211,35 @@ export function ProductDetail({
             </p>
           )}
         </div>
-        <div className="shop-files">
-          <h2>Included files</h2>
+        <div className="shop-pack">
+          <h2>What you get</h2>
+          <ul>
+            {packGroups(selected.files).map(({ title, detail, sizes }) => (
+              <li key={title}>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                </div>
+                {sizes.length > 0 && (
+                  <ul
+                    className="shop-pack-sizes"
+                    aria-label={`${title}: sizes`}
+                  >
+                    {sizes.map((size) => (
+                      <li key={size}>{size}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Link href="/install">How to install</Link>
+        </div>
+        <details className="shop-files">
+          <summary>
+            Show {selected.files.length}{" "}
+            {selected.files.length === 1 ? "file" : "files"}
+          </summary>
           <div className="shop-file-tree">
             <p>{packFolder}/</p>
             <ul>
@@ -240,7 +261,7 @@ export function ProductDetail({
               ))}
             </ul>
           </div>
-        </div>
+        </details>
       </section>
     </div>
   );
