@@ -102,6 +102,29 @@ docker compose up -d --wait
 
 Das legt die betroffenen Container neu an. Ein `docker compose restart` liest die Datei **nicht** neu ein. Danach `/admin/settings/health` prüfen und die Kopie im Passwortmanager aktualisieren.
 
+## Neue Szene veröffentlichen
+
+Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den Speicher des Shops. Er läuft auf dem eigenen Rechner und braucht GPU, `ffmpeg` mit `ffprobe` (siehe [README](../README.md#neue-vorschauen-erzeugen-und-hochladen)) und die `R2_`-Werte in der `.env.local`.
+
+1. Im Szenenordner des Art-Repos eine `scene.json` anlegen. Der Slug ist der Ordnername (Kleinbuchstaben, Ziffern, `_`), `category` der Slug einer Kategorie, `price` in Euro:
+
+   ```json
+   {
+     "name": "Sakura",
+     "description": "A cherry tree by a moonlit lake.",
+     "category": "nature",
+     "price": 3
+   }
+   ```
+
+2. `scripts/publish-scene <szene>` im Shop-Repo ausführen. `--dry-run` rendert und prüft nur, ohne Speicherzugriff, `--keep` behält die Renderings. Gibt es den Namen zweimal, `<gruppe>/<szene>` angeben, zum Beispiel `ascii-nature/aurora`. Das Art-Repo wird als `../ascii` oder `../ascii_art` neben dem Shop gesucht, sonst `--source <ordner>` oder `ASCII_ART_DIR`. Der Interpreter ist `.venv/bin/python` im Art-Repo, sonst `--python <pfad>` oder `ASCII_ART_PYTHON`.
+3. Im Admin unter „Catalog“ bei „New scenes in storage“ auf „Create draft“ klicken.
+4. Die Szene prüfen und auf Live stellen.
+
+Der Befehl rendert immer alle Dateien des Pakets neu und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
+
+**Szene aktualisieren:** denselben Befehl erneut ausführen. Die Dateien werden unter denselben Namen ersetzt. Name, Beschreibung, Kategorie und Preis einer vorhandenen Szene ändert man im Admin, die `scene.json` überschreibt sie nicht. Wie bei `scripts/sync-assets` nie zwei Läufe gleichzeitig starten.
+
 ## Schlüssel und Passwörter wechseln
 
 Grundsätzlich: neuen Schlüssel anlegen, eintragen, prüfen, erst dann den alten beim Anbieter löschen. Ist ein Schlüssel in fremde Hände geraten, den alten sofort löschen und die Unterbrechung hinnehmen.
