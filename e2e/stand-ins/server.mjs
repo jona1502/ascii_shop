@@ -165,6 +165,13 @@ listen(ports.stripe, async (request, response) => {
     (await discounts(request, response))
   )
     return;
+  // The health page only checks that the key is accepted.
+  if (
+    request.headers.host === hosts.stripe &&
+    request.method === "GET" &&
+    request.url === "/v1/balance"
+  )
+    return json(response, 200, { object: "balance" });
   const code = promotion.exec(request.url)?.[1];
   if (code && request.method === "GET" && request.headers.host === hosts.stripe)
     return json(response, 200, {
@@ -226,6 +233,9 @@ listen(ports.r2, async (request, response) => {
     request.headers.authorization?.startsWith("AWS4-HMAC-SHA256");
   const listing =
     request.method === "GET" && url.searchParams.get("list-type") === "2";
+  // HeadBucket of the health page.
+  if (host === hosts.r2 && !key && request.method === "HEAD" && signed)
+    return response.writeHead(200).end();
   if (host !== hosts.r2 || (!key && !listing) || !signed)
     return unexpected(response, "r2", request);
   if (listing) return list(response, url.searchParams.get("prefix") ?? "");
