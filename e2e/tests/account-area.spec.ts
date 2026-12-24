@@ -122,7 +122,7 @@ test("a refunded order is refused", async () => {
 });
 
 test("a revoked order is refused until new links are made", async () => {
-  const { customer, order, client } = await setup();
+  const { order, client } = await setup();
   const admin = await signedIn(await createAdmin());
   // All mail links have expired, there is still something to revoke.
   const revoked = await admin.post(`/api/admin/orders/${order.id}/revoke-links`, { data: {} });
@@ -131,7 +131,6 @@ test("a revoked order is refused until new links are made", async () => {
   const renewed = await admin.post(`/api/admin/orders/${order.id}/renew-links`, { data: {} });
   expect(renewed.status()).toBe(200);
   expect((await ask(client, order.item, "desktop.mp4")).status()).toBe(200);
-  expect(customer.email).toBeTruthy();
 });
 
 test("the limit of 50 downloads per file holds", async () => {
