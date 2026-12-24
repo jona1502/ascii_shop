@@ -135,7 +135,7 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 ### Katalog im Admin (`/admin/catalog`)
 
 - Die Liste zeigt alle Szenen in jedem Status mit Kategorie, Preis, Dateien, Reihenfolge und Featured. Filter nach Status und Kategorie, Pfeile für die Reihenfolge, Schalter für Featured.
-- Eine Szene anlegen: Der Slug (`^[a-z0-9_]+$`, eindeutig, `new` ist reserviert) wird einmal beim Anlegen gesetzt und ist danach nicht mehr änderbar, weil Bestellungen ihn verwenden. Preis in Euro (gespeichert in Cent, größer als 0). Neue Szenen starten als Entwurf, weil sie noch keine Dateien haben.
+- Eine Szene anlegen: Der Slug (`^[a-z0-9_]+$`, eindeutig, `new` ist reserviert) wird einmal beim Anlegen gesetzt und ist danach nicht mehr änderbar, weil Bestellungen ihn verwenden. Preis in Euro (gespeichert in Cent, größer als 0). Von Hand angelegte Szenen starten als Entwurf, weil sie noch keine Dateien haben. Szenen aus dem Speicher („New scenes in storage“) haben ihre Dateien schon und lassen sich mit „Publish now“ direkt live anlegen.
 - Status `LIVE` verlangt ein verkaufbares Pack: mindestens eine Datei und einen Preis größer als 0 (`isSellablePack`). Sonst lehnt der Server mit einer klaren Meldung ab. Die letzte Datei einer Live-Szene lässt sich nicht entfernen.
 - Löschen geht nur für Szenen ohne Bestellung und ohne Varianten. Sonst bleibt „Archivieren“. Archivierte Szenen sind im Shop unsichtbar, bezahlte Bestellungen behalten ihre Downloads. Dateien im Bucket bleiben beim Löschen einer Szene liegen.
 - Varianten: Die Hauptszene bekommt Gruppenname und Label, jede Variante wählt die Hauptszene und braucht ein Label. Es gibt nur eine Ebene.
