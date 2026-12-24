@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { AsciiCity } from "@/components/ascii-city";
+import { AuthArt } from "@/components/auth-art";
 import { MotionToggle } from "@/components/motion-toggle";
+import { loadPreviews } from "@/components/preview-media";
+import { loadAuthScene } from "@/lib/auth-scene";
+import { getProduct } from "@/lib/catalog";
 
 /**
  * Two-column layout for sign-in, sign-up and password pages:
- * form on the left, ASCII city art on the right (from 1024px up).
+ * form on the left, a scene of the shop on the right (from 1024px up).
  * Below 1024px the art becomes a short strip above the form.
  * The shell fills the viewport below the navbar; the site footer is hidden
  * on these pages (see .auth-shell in shop.css) and replaced by a small
@@ -17,25 +20,26 @@ const legalLinks = [
   ["terms", "Terms"],
 ] as const;
 
-export function AuthShell({
+export async function AuthShell({
   title,
   subtitle,
+  scene,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** Slug of the scene beside the form. */
+  scene: string;
   children: ReactNode;
 }) {
+  const art = await loadAuthScene(scene, getProduct, loadPreviews);
   return (
     <main className="auth-shell flex flex-1 flex-col lg:flex-row">
       <div
-        aria-hidden="true"
+        data-testid="auth-art"
         className="relative order-first h-28 shrink-0 sm:h-36 overflow-hidden border-b border-line bg-surface lg:order-last lg:h-auto lg:w-[54%] lg:border-b-0 lg:border-l"
       >
-        <AsciiCity className="absolute inset-0" />
-        <span className="absolute bottom-3 right-4 bg-surface px-1 font-mono text-xs text-ink-mute">
-          night_city.txt
-        </span>
+        <AuthArt scene={art} />
       </div>
       <div className="flex flex-1 flex-col px-4 py-8 sm:px-8 lg:px-16 lg:py-10">
         <div className="m-auto w-full max-w-[400px] space-y-6">

@@ -654,6 +654,16 @@ a .shop-preview {
   display: none;
 }
 
+/* The scene beside a sign-in form fills its half, cropped, never stretched. */
+.auth-shell [data-testid="auth-art"] .shop-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
 /* A later step of a form brings its own title. */
 .auth-shell:has(.auth-own-title) .auth-title {
   display: none;
