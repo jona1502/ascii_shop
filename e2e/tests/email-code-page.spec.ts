@@ -4,7 +4,7 @@ import { newCustomer } from "../support/database";
 import { expect, test } from "../support/fixtures";
 import { labels } from "../support/labels";
 
-test.fixme("the code step has a title of its own", async ({ page }) => {
+test("the code step has a title of its own", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const person = { ...newCustomer(), email: `a${Date.now()}@example.test` };
   await signUp(page, person);

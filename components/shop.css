@@ -654,6 +654,11 @@ a .shop-preview {
   display: none;
 }
 
+/* A later step of a form brings its own title. */
+.auth-shell:has(.auth-own-title) .auth-title {
+  display: none;
+}
+
 /* Not-found page */
 .shop-page:has(> .notfound) {
   display: flex;

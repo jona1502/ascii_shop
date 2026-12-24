@@ -145,7 +145,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
 - Fehler in `danger`, 14px, unter dem Absende-Knopf.
 - Passwortfelder haben rechts im Feld einen 44px breiten Augen-Knopf („Show password“ / „Hide password“). Verborgen ist der Standard, beim Absenden wird wieder verborgen (`components/password-field.tsx`).
-- Bestätigen der Adresse: Nach „Sign up“ (oder „Sign in“ mit unbestätigter Adresse) ersetzt der Schritt „Confirm your email“ das Formular: ein Feld für den 6-stelligen Code, „Confirm“, „Resend code“ mit sichtbarer Wartezeit (höchstens 5 Codes je Adresse und Stunde, ohne dass die Seite das Erreichen verrät) und „Use a different address“. Die Überschrift bekommt den Fokus.
+- Bestätigen der Adresse: Nach „Sign up“ (oder „Sign in“ mit unbestätigter Adresse) ersetzt der Schritt „Confirm your email“ das Formular samt Seitentitel (als eigene `h1`): ein Feld für den 6-stelligen Code, „Confirm“, „Resend code“ mit sichtbarer Wartezeit (höchstens 5 Codes je Adresse und Stunde, ohne dass die Seite das Erreichen verrät) und „Use a different address“. Die Überschrift bekommt den Fokus.
 - Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Delete account“ als Text-Button in `danger`.
 
 ### Meldungen

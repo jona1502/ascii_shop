@@ -97,18 +97,25 @@ export function ConfirmCode({
 
   return (
     <form className="space-y-4" onSubmit={confirm}>
-      <h2
-        ref={heading}
-        tabIndex={-1}
-        className="text-lg font-semibold focus:outline-none"
-        aria-describedby="code-intro"
-      >
-        Confirm your email
-      </h2>
+      {/* Takes the place of the title of the page, see .auth-own-title. */}
+      <div className="auth-own-title space-y-2">
+        <p aria-hidden="true" className="font-mono text-sm text-ink-mute">
+          {"> confirm your email"}
+        </p>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="focus:outline-none"
+          aria-describedby="code-intro"
+        >
+          Confirm your email
+        </h1>
+      </div>
       <p id="code-intro">
-        If a confirmation is pending for{" "}
-        <strong className="break-all">{email}</strong>, you&apos;ll receive a
-        6-digit code by email.
+        If a confirmation is pending for
+        {/* On a line of its own, so it only breaks if it cannot fit. */}
+        <strong className="block break-words">{email}</strong>
+        you&apos;ll receive a 6-digit code by email.
       </p>
       <p className="text-sm text-ink-mute">
         It is valid for 10 minutes. Check your spam folder too.
