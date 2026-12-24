@@ -1,7 +1,7 @@
 import { inter, mono } from "./fonts";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Brand, Navbar } from "@/components/navbar";
 import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/seo";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
 import { PageViewTracker } from "@/components/page-view-tracker";
+import { PromoSlot } from "@/components/promo-slot";
 import "./globals.css";
 import "@/components/shop.css";
 
@@ -68,6 +69,9 @@ export default async function RootLayout({
         />
         {!isAdmin(session?.user) && <PageViewTracker />}
         {banner && <MaintenanceBanner text={banner} />}
+        <Suspense>
+          <PromoSlot settings={settings} />
+        </Suspense>
         <div id="content" className="shop-page" tabIndex={-1}>
           {children}
         </div>
