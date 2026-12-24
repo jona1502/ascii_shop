@@ -708,6 +708,16 @@ a .shop-preview {
   }
 }
 
+/*
+ * Beside the form the picture is a little taller than its box: the watermark
+ * takes the lowest 5% of the preview and falls below the edge.
+ */
+@media (width >= 1024px) {
+  .auth-shell [data-testid="auth-art"] .shop-preview {
+    height: 108%;
+  }
+}
+
 /* A later step of a form brings its own title. */
 .auth-shell:has(.auth-own-title) .auth-title {
   display: none;
