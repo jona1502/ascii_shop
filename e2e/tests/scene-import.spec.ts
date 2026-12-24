@@ -163,3 +163,71 @@ test("the import API publishes only for the boolean true", async ({ page }) => {
   });
   expect(stored.status).toBe("DRAFT");
 });
+
+test("the admin publishes an uploaded scene after confirming", async ({ page }) => {
+  const scene = await upload();
+  await scene.store();
+  await scene.describe();
+  await signInAsAdmin(page, await createAdmin());
+  await page.goto("/admin/catalog");
+  const item = entry(page, scene.slug);
+  const publish = item.getByRole("button", { name: "Publish now" });
+  const dialog = page.getByRole("dialog", { name: "Publish scene?" });
+
+  await publish.click();
+  await expect(dialog).toContainText(scene.name);
+  await expect(dialog).toContainText("€4.50");
+  await expect(dialog).toContainText("goes on sale immediately");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(publish).toBeFocused();
+  expect(
+    await db.product.findUnique({ where: { slug: scene.slug } }),
+  ).toBeNull();
+
+  await publish.click();
+  await dialog.getByRole("button", { name: "Publish now" }).click();
+  await page.waitForURL(`**/admin/catalog/${scene.slug}`);
+
+  const stored = await db.product.findUniqueOrThrow({
+    where: { slug: scene.slug },
+    include: { files: true },
+  });
+  expect(stored.status).toBe("LIVE");
+  expect(stored.files).toHaveLength(scene.files.length);
+  const audit = await db.auditLog.findFirstOrThrow({
+    where: { action: "catalog.scene.create", targetId: scene.slug },
+  });
+  expect(audit.after).toMatchObject({ status: "LIVE" });
+
+  expect((await page.goto(`/product/${scene.slug}`))?.status()).toBe(200);
+  for (const path of ["/", "/category/nature"]) {
+    await page.goto(path);
+    await expect(
+      page.locator(`a[href="/product/${scene.slug}"]`).first(),
+    ).toBeVisible();
+  }
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(await sitemap.text()).toContain(`/product/${scene.slug}`);
+});
+
+test("publishing with a missing file shows why and creates nothing", async ({
+  page,
+}) => {
+  const scene = await upload();
+  await scene.store([scene.files[0].name]);
+  await scene.describe();
+  await signInAsAdmin(page, await createAdmin());
+  await page.goto("/admin/catalog");
+  const item = entry(page, scene.slug);
+
+  await item.getByRole("button", { name: "Publish now" }).click();
+  const dialog = page.getByRole("dialog", { name: "Publish scene?" });
+  await dialog.getByRole("button", { name: "Publish now" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    `${scene.files[1].name} is missing in storage.`,
+  );
+  expect(
+    await db.product.findUnique({ where: { slug: scene.slug } }),
+  ).toBeNull();
+});
