@@ -201,12 +201,11 @@ test("the admin publishes an uploaded scene after confirming", async ({ page }) 
   expect(audit.after).toMatchObject({ status: "LIVE" });
 
   expect((await page.goto(`/product/${scene.slug}`))?.status()).toBe(200);
-  for (const path of ["/", "/category/nature"]) {
-    await page.goto(path);
-    await expect(
-      page.locator(`a[href="/product/${scene.slug}"]`).first(),
-    ).toBeVisible();
-  }
+  // Not the home page: it shows the first few live scenes only.
+  await page.goto("/category/nature");
+  await expect(
+    page.locator(`a[href="/product/${scene.slug}"]`).first(),
+  ).toBeVisible();
   const sitemap = await page.request.get("/sitemap.xml");
   expect(await sitemap.text()).toContain(`/product/${scene.slug}`);
 });
