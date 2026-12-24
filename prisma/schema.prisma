@@ -138,6 +138,9 @@ model Order {
   disputeLostAmount Int       @default(0)
   /// Internal note of the admin. Cleared when the customer is anonymized.
   note            String?
+  /// Set by "Revoke links", cleared when new links are made. The account
+  /// downloads need no link, so this is what stops them.
+  downloadsRevokedAt DateTime?
   items           OrderItem[]
 
   @@index([userId])
