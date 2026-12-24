@@ -121,7 +121,7 @@ Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den S
 3. Im Admin unter „Catalog“ bei „New scenes in storage“ auf „Create draft“ klicken.
 4. Die Szene prüfen und auf Live stellen.
 
-Der Befehl rendert immer alle Dateien des Pakets neu und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
+Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilder in 1920x1080, 2560x1440, 3440x1440 und 3840x2160, dazu Video und Standbild im Quadrat) und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
 
 **Szene aktualisieren:** denselben Befehl erneut ausführen. Die Dateien werden unter denselben Namen ersetzt. Name, Beschreibung, Kategorie und Preis einer vorhandenen Szene ändert man im Admin, die `scene.json` überschreibt sie nicht. Wie bei `scripts/sync-assets` nie zwei Läufe gleichzeitig starten.
 
