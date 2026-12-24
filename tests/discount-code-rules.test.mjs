@@ -125,7 +125,7 @@ test("the status of a code follows Stripe's fields", async () => {
   assert.deepEqual(status({ customer: "cus_1" }), ["active", false, true, false]);
 });
 
-test("first-order codes of the dashboard are not enforced", { todo: true }, async () => {
+test("first-order codes of the dashboard are not enforced", async () => {
   const { toDiscountCode } = await load();
   assert.equal(toDiscountCode(promotionCode(), now).firstOrder, null);
   assert.equal(

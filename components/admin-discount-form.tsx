@@ -117,9 +117,9 @@ export function DiscountForm() {
         <span>
           <span className="form-label">First order only</span>
           <span id="firstOrderOnly-hint" className="text-ink-mute">
-            Do not rely on it: this checkout creates no Stripe customer, and
-            Stripe’s documentation says such buyers can use the code even if
-            they have bought before.
+            Customers enter it in the cart, signed in with a confirmed email
+            address and without an earlier order. It does not work on the
+            payment page. A new account with another address can use it again.
           </span>
         </span>
       </label>

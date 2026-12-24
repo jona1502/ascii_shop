@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const rules = () => import("../lib/discount-code-rules.ts");
-const todo = { todo: true };
 const now = new Date("2026-12-24T12:00:00Z");
 const seconds = (iso) => Date.parse(iso) / 1000;
 
@@ -18,7 +17,7 @@ const coupon = (changes = {}, metadata = {}) => ({
   ...changes,
 });
 
-test("a first-order code is a coupon, not a promotion code", todo, async () => {
+test("a first-order code is a coupon, not a promotion code", async () => {
   const { firstOrderId, isFirstOrderCoupon, codeIdPattern } = await rules();
   assert.equal(firstOrderId("WELCOME50"), "first-order-WELCOME50");
   assert.equal(isFirstOrderCoupon(coupon()), true);
@@ -30,7 +29,7 @@ test("a first-order code is a coupon, not a promotion code", todo, async () => {
     assert.doesNotMatch(id, codeIdPattern);
 });
 
-test("its status follows the coupon and the shop's switch", todo, async () => {
+test("its status follows the coupon and the shop's switch", async () => {
   const { couponToDiscountCode } = await rules();
   const status = (...args) => {
     const code = couponToDiscountCode(coupon(...args), now);
@@ -65,7 +64,7 @@ test("its status follows the coupon and the shop's switch", todo, async () => {
   );
 });
 
-test("the discount is rounded so that Stripe never charges more", todo, async () => {
+test("the discount is rounded so that Stripe never charges more", async () => {
   const { priceWithCode } = await rules();
   assert.deepEqual(priceWithCode([450], 50), { discount: 225, total: 225, tooSmall: false });
   // Each price on its own: no way of rounding gives less than this.
@@ -75,7 +74,7 @@ test("the discount is rounded so that Stripe never charges more", todo, async ()
   assert.equal(priceWithCode([500], 90).tooSmall, false);
 });
 
-test("every paid or waiting order counts as an earlier one", todo, async () => {
+test("every paid or waiting order counts as an earlier one", async () => {
   const { earlierOrderWhere } = await import("../lib/order-status.ts");
   const who = [
     { userId: "u1" },
@@ -97,7 +96,7 @@ test("every paid or waiting order counts as an earlier one", todo, async () => {
   );
 });
 
-test("open sessions of one customer are sorted out", todo, async () => {
+test("open sessions of one customer are sorted out", async () => {
   const { openSessions } = await rules();
   const session = (id, status, metadata) => ({ id, status, metadata });
   const mine = { source: "shop", user_id: "u1" };
