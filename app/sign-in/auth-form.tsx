@@ -56,6 +56,12 @@ export function AuthForm({
   const request = mode === "request";
   const login = mode === "login";
   const register = mode === "register";
+  // Taken along when switching between signing in and signing up.
+  const back = safeReturnPath(next);
+  const query =
+    back === safeReturnPath(undefined)
+      ? ""
+      : `?next=${encodeURIComponent(back)}`;
   // Read out again when the focus returns to a field.
   const described = failure ? "auth-error" : undefined;
 
@@ -148,7 +154,7 @@ export function AuthForm({
         password={pending.password}
         sendError={pending.sendError}
         support={support}
-        signInLink={register}
+        signInHref={register ? `/sign-in${query}` : undefined}
         onConfirmed={() => finishLogin(next)}
         onBack={() => {
           setDraft(pending);
@@ -230,6 +236,17 @@ export function AuthForm({
         <Link className="block py-1 text-sm" href="/forgot-password">
           Forgot password?
         </Link>
+      )}
+      {login && query && (
+        <p className="text-sm text-ink-mute">
+          New here?{" "}
+          <Link
+            href={`/sign-up${query}`}
+            className="inline-block min-h-6 text-ink underline underline-offset-4"
+          >
+            Sign up
+          </Link>
+        </p>
       )}
     </form>
   );

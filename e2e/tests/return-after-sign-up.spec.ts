@@ -4,7 +4,7 @@ import { newCustomer } from "../support/database";
 import { expect, test } from "../support/fixtures";
 import { labels } from "../support/labels";
 
-test.fixme("switching to sign up keeps the way back to the cart", async ({ page }) => {
+test("switching to sign up keeps the way back to the cart", async ({ page }) => {
   const person = newCustomer();
   await page.goto("/sign-in?next=/cart");
   const main = page.getByRole("main");
@@ -24,7 +24,7 @@ test.fixme("switching to sign up keeps the way back to the cart", async ({ page 
   await expect(page).toHaveURL(/\/cart$/);
 });
 
-test.fixme("sign up ignores a way back that leaves the shop", async ({ page }) => {
+test("sign up ignores a way back that leaves the shop", async ({ page }) => {
   const person = newCustomer();
   await page.goto("/sign-up?next=https://example.com/away");
   const main = page.getByRole("main");

@@ -13,7 +13,7 @@ export function ConfirmCode({
   password,
   sendError = "",
   support,
-  signInLink = false,
+  signInHref,
   onConfirmed,
   onBack,
 }: {
@@ -24,7 +24,7 @@ export function ConfirmCode({
   sendError?: string;
   support?: string;
   /** For people who turn out to have an account already. */
-  signInLink?: boolean;
+  signInHref?: string;
   onConfirmed: () => Promise<void>;
   onBack: () => void;
 }) {
@@ -163,11 +163,11 @@ export function ConfirmCode({
       >
         Use a different address
       </button>
-      {signInLink && (
+      {signInHref && (
         <p className="text-sm text-ink-mute">
           Already have an account?{" "}
           <Link
-            href="/sign-in"
+            href={signInHref}
             className="inline-block min-h-6 text-ink underline underline-offset-4"
           >
             Sign in
