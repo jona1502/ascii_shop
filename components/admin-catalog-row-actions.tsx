@@ -114,3 +114,40 @@ export function FeaturedToggle({
     </span>
   );
 }
+
+/** Turns a description in storage into a draft and opens its edit page. */
+export function CreateDraftButton({ slug }: { slug: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+
+  async function create() {
+    setBusy(true);
+    setFailure("");
+    const result = await adminApi("POST", "/api/admin/catalog/import", {
+      slug,
+    });
+    // Stays busy on success until the edit page is there.
+    if (result.ok) return router.push(`/admin/catalog/${slug}`);
+    setBusy(false);
+    setFailure(result.error);
+  }
+
+  return (
+    <span className="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        className="btn-secondary"
+        disabled={busy}
+        onClick={create}
+      >
+        {busy ? "Creating…" : "Create draft"}
+      </button>
+      {failure && (
+        <span role="alert" className="text-sm text-danger">
+          {failure}
+        </span>
+      )}
+    </span>
+  );
+}

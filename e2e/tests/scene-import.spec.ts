@@ -48,7 +48,7 @@ const entry = (page: Page, slug: string) =>
     .getByRole("listitem")
     .filter({ hasText: slug });
 
-test.fixme("the admin turns an uploaded scene into a draft", async ({ page }) => {
+test("the admin turns an uploaded scene into a draft", async ({ page }) => {
   const scene = await upload();
   await scene.store();
   await scene.describe();
@@ -60,10 +60,6 @@ test.fixme("the admin turns an uploaded scene into a draft", async ({ page }) =>
   await expect(item).toContainText("Nature");
   await expect(item).toContainText("€4.50");
   await expect(item).toContainText("2 files");
-  await page.screenshot({
-    path: "test-results/scene-import.png",
-    fullPage: true,
-  });
   await item.getByRole("button", { name: "Create draft" }).click();
   await page.waitForURL(`**/admin/catalog/${scene.slug}`);
 
@@ -94,7 +90,7 @@ test.fixme("the admin turns an uploaded scene into a draft", async ({ page }) =>
   await expect(entry(page, scene.slug)).toHaveCount(0);
 });
 
-test.fixme("a missing or different file creates nothing", async ({ page }) => {
+test("a missing or different file creates nothing", async ({ page }) => {
   const scene = await upload();
   await scene.store([scene.files[0].name]);
   await scene.describe();
@@ -123,7 +119,7 @@ test.fixme("a missing or different file creates nothing", async ({ page }) => {
   await nothing();
 });
 
-test.fixme("an invalid description shows its reason", async ({ page }) => {
+test("an invalid description shows its reason", async ({ page }) => {
   const scene = await upload({ price: 0 });
   await scene.store();
   await scene.describe();

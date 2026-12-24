@@ -1,6 +1,8 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -12,7 +14,7 @@ import {
   type R2Settings,
 } from "./catalog-upload.ts";
 
-// Admin access to the private bucket: check, upload and delete scene files.
+// Admin access to the private bucket: list, read, check, upload and delete.
 // Downloads for customers stay in lib/r2.ts.
 
 const requestTimeout = 8000;
@@ -121,5 +123,81 @@ export async function deleteObject(key: string) {
       error: error instanceof Error ? error.name : "Unknown error",
     });
     return false;
+  }
+}
+
+/**
+ * One page of the keys below a prefix. Never throws; null when the storage is
+ * not configured or the call failed.
+ */
+export async function listKeys(prefix: string, signal: AbortSignal) {
+  const target = storage();
+  if (!target) return null;
+  try {
+    const page = await target.s3.send(
+      new ListObjectsV2Command({
+        Bucket: target.settings.bucket,
+        Prefix: prefix,
+        MaxKeys: 1000,
+      }),
+      { abortSignal: signal },
+    );
+    return {
+      keys: (page.Contents ?? []).flatMap(({ Key }) => (Key ? [Key] : [])),
+      truncated: page.IsTruncated === true,
+    };
+  } catch (error) {
+    console.error("[admin] storage listing failed", {
+      prefix,
+      error: error instanceof Error ? error.name : "Unknown error",
+    });
+    return null;
+  }
+}
+
+/** A small text object, never read beyond `maxBytes`. Never throws. */
+export async function readText(
+  key: string,
+  maxBytes: number,
+  signal: AbortSignal,
+): Promise<
+  | { state: "present"; text: string }
+  | { state: "missing" | "too-large" | "error" }
+> {
+  const target = storage();
+  if (!target) return { state: "error" };
+  try {
+    const object = await target.s3.send(
+      new GetObjectCommand({ Bucket: target.settings.bucket, Key: key }),
+      { abortSignal: signal },
+    );
+    const body = object.Body as
+      | (NodeJS.ReadableStream & {
+          destroy(error?: Error): void;
+          transformToString(): Promise<string>;
+        })
+      | undefined;
+    if (!body) return { state: "error" };
+    if (!(object.ContentLength! <= maxBytes)) {
+      body.destroy();
+      return { state: "too-large" };
+    }
+    // The signal ends the request, not a body that stalls after the headers.
+    const stop = () => body.destroy(new Error("Timed out."));
+    signal.addEventListener("abort", stop);
+    try {
+      return { state: "present", text: await body.transformToString() };
+    } finally {
+      signal.removeEventListener("abort", stop);
+    }
+  } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } })
+      .$metadata?.httpStatusCode;
+    if (status === 404) return { state: "missing" };
+    console.error("[admin] storage read failed", {
+      key,
+      error: error instanceof Error ? error.name : "Unknown error",
+    });
+    return { state: "error" };
   }
 }

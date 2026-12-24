@@ -17,7 +17,7 @@ const description = (change = {}) => ({
 
 const load = () => import("../lib/scene-import.ts");
 
-test("A description becomes the scene form and its files in order", { todo: true }, async () => {
+test("A description becomes the scene form and its files in order", async () => {
   const { parseSceneDescription } = await load();
   assert.deepEqual(
     parseSceneDescription(JSON.stringify(description()), "sakura"),
@@ -41,7 +41,7 @@ test("A description becomes the scene form and its files in order", { todo: true
   );
 });
 
-test("A description is untrusted: anything off the contract has a reason", { todo: true }, async () => {
+test("A description is untrusted: anything off the contract has a reason", async () => {
   const { parseSceneDescription, maxImportFiles } = await load();
   const file = (name, size = 1) => ({ name, size });
   const bad = {
@@ -90,7 +90,7 @@ test("A description is untrusted: anything off the contract has a reason", { tod
   }
 });
 
-test("The object key must carry a usable slug", { todo: true }, async () => {
+test("The object key must carry a usable slug", async () => {
   const { parseSceneDescription, importKey, importName } = await load();
   assert.equal(importKey("sakura"), "new-scenes/sakura.json");
   assert.equal(importName("new-scenes/sakura.json"), "sakura");
