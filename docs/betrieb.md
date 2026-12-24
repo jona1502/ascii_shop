@@ -346,7 +346,7 @@ Extern einzurichten: ein Uptime-Dienst, der `https://<shop-domain>/api/health` a
 
 ### Mails an den Betreiber
 
-Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalten nur IDs.
+Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalten keine Kundendaten. Die Warnungen nennen nur IDs, die Mail zu einer neuen Bestellung auch Betrag, Szenen, Rabatt und Code, Kaufzeit und die kurze Bestellnummer, aber weder Name noch Adresse, E-Mail oder Land.
 
 | Betreff | Höchstens | Was tun |
 |---|---|---|
@@ -355,7 +355,7 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
 | `[ascii_shop] Data cleanup needs attention` | eine pro Tag | Zeile „Data cleanup“, `docker compose logs web` (`[cleanup]`), siehe [Aufräumlauf](#aufräumlauf) |
 | `[ascii_shop] A payment method is not offered` | eine pro Tag je Art des Problems, bei weggelassenen Methoden je Methode | Ein Eintrag in der Einstellung ist unbekannt, oder ein Checkout ging ohne eine eingestellte Zahlungsart hinaus, [Zahlungsarten](#zahlungsarten) |
-| `[ascii_shop] New order` | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus) |
+| `New order: €4.99 · Sakura` (bei mehreren Szenen „+2 more“, ohne Zahlbetrag „Free“, mit Testkarte „New test order“) | eine pro Bestellung | Nur wenn unter Admin, Settings eingeschaltet (ab Werk aus). Der Button öffnet die Bestellung im Admin |
 | `[ascii_shop] Withdrawal declaration received` | je Bestellung eine pro Stunde, ohne passende Bestellung insgesamt eine pro Stunde | Admin, Withdrawals, siehe [Widerrufsfunktion](#widerrufsfunktion) |
 | `[ascii_shop] Withdrawal confirmation not sent` | eine pro Stunde | Dort die Einträge mit „Not sent“ prüfen |
 
