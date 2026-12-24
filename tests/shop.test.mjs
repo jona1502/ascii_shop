@@ -12,7 +12,7 @@ test("Every scene sells one wallpaper pack for 3 euros", async () => {
     const s = product.slug;
     assert.equal(filename, s + ".json");
     if (["fc_koeln", "arminia"].includes(s))
-      assert.equal(product.available, false);
+      assert.deepEqual([product.available, product.draft], [false, true]);
     const suffixes = [
       "-1920x1080.mp4",
       "-2560x1440.mp4",

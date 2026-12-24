@@ -4,6 +4,7 @@
   "description": "Stadium atmosphere in red and white.",
   "category": "football",
   "available": false,
+  "draft": true,
   "packages": [
     {
       "id": "komplett",

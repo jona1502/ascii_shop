@@ -42,9 +42,9 @@ Jede Szene gehört zu einer Kategorie. Die Kategorien liegen in der Datenbank un
 
 | Kategorie | Slug | Szenen |
 |---|---|---|
-| Natur | `nature` | `aurora`, `campfire`, `underwater` |
+| Natur | `nature` | `aurora`, `campfire`, `underwater`, `sakura` |
 | Städte | `cities` | `cologne`, `cologne_day`, `bielefeld`, `nyc` |
-| Fußball | `football` | `fc_koeln`, `arminia` (bald verfügbar, siehe unten) |
+| Fußball | `football` | `fc_koeln`, `arminia` (Entwurf, nicht im Shop sichtbar, siehe unten) |
 
 Mögliche Erweiterungen, später zu entscheiden:
 
@@ -54,7 +54,7 @@ Mögliche Erweiterungen, später zu entscheiden:
 
 ## Rechtlicher Hinweis zu den Fußball-Szenen
 
-`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin ist die Kategorie Fußball sichtbar und die Szenen haben eine Produktseite mit Vorschau, aber keinen Kaufbutton, sondern den Hinweis „Coming soon“.
+`fc_koeln` und `arminia` nutzen keine offiziellen Wappen, zeigen aber Vereinsfarben, Stadien und Vereinsnamen. Der Verkauf solcher Motive kann Marken- und Namensrechte der Vereine verletzen. Bevor diese Szenen in den Shop kommen, muss geklärt sein, ob sie verkauft werden dürfen, zum Beispiel über eine Lizenz des Vereins. Bis dahin sind beide Szenen Entwürfe: Der Shop zeigt weder sie noch die Kategorie Fußball. Die Vorschaudateien liegen weiter im öffentlichen Bucket.
 
 ## Stack
 
