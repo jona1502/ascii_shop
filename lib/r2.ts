@@ -57,6 +57,11 @@ function fileCommand(bucket: string, file: string) {
   });
 }
 
+/** Throws if downloads cannot work, so a page can say so before a click. */
+export function assertStorage() {
+  storage();
+}
+
 /** The short-lived storage address the download route redirects to. */
 export async function presignDownload(file: string) {
   const { s3, bucket } = storage();
@@ -107,6 +112,11 @@ export async function revokeDownloadLinks(
 ) {
   await lockDownloadLinks(tx, orderId);
   const now = new Date();
+  // Also without a link left to revoke: the account downloads need none.
+  await tx.order.update({
+    where: { id: orderId },
+    data: { downloadsRevokedAt: now },
+  });
   const { count } = await tx.downloadLink.updateMany({
     where: {
       orderItem: { orderId },
@@ -184,6 +194,11 @@ export async function createSignedLinks(
     if (!entries.length)
       throw new Error("The order contains no files.");
     await tx.downloadLink.createMany({ data: entries });
+    // New links end a revocation, for the account too.
+    await tx.order.update({
+      where: { id: orderId },
+      data: { downloadsRevokedAt: null },
+    });
     return batch(expiresAt);
   });
   return shopLinks(links);

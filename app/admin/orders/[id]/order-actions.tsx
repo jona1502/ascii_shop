@@ -53,6 +53,7 @@ export function OrderActions({
   emailBlocker,
   linkBlocker,
   revocableLinks,
+  accountAccess,
   refundedAmount,
   refundable,
   refundBlocker,
@@ -67,6 +68,8 @@ export function OrderActions({
   linkBlocker: string | null;
   /** Unexpired links that are not revoked yet. */
   revocableLinks: number;
+  /** The customer can download from the account, links or not. */
+  accountAccess: boolean;
   refundedAmount: number;
   /** Cents that can still be refunded. */
   refundable: number;
@@ -112,7 +115,11 @@ export function OrderActions({
       "revoke-links",
       {},
       ({ links }) =>
-        links === 1 ? "1 link revoked." : `${links} links revoked.`,
+        links === 0
+          ? "Download access revoked."
+          : links === 1
+            ? "1 link revoked."
+            : `${links} links revoked.`,
     );
     if (data) setRevoking(false);
   }
@@ -198,7 +205,7 @@ export function OrderActions({
         </button>
         <button
           className="btn-secondary"
-          disabled={busy || revocableLinks === 0}
+          disabled={busy || (revocableLinks === 0 && !accountAccess)}
           onClick={() => {
             setError("");
             setRevoking(true);

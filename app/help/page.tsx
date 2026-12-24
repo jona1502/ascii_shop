@@ -60,19 +60,22 @@ export default async function HelpPage() {
         <Answer title="How do I get my files?">
           <p>
             After payment you receive an email with download links. The links
-            are valid for 7 days. Check your spam folder if the email does not
-            show up.
+            in the email are valid for 7 days. Check your spam folder if the
+            email does not show up. If you have an account, you can also
+            download your files under{" "}
+            <Link className={link} href="/account">
+              My wallpapers
+            </Link>{" "}
+            at any time.
           </p>
         </Answer>
         <Answer title="My links have expired or do not work.">
           <p>
             Use the form above to have new links sent to your purchase email.
-            With an account you also find your orders under{" "}
-            <Link className={link} href="/account">
-              Orders
-            </Link>
-            . Purchases made without an account are added to it once you sign up
-            with the same email address and confirm it.
+            With an account you need no new links: downloads under My wallpapers
+            do not expire. Each file can be downloaded there up to 50 times
+            within 30 days. Purchases made without an account are added to it
+            once you sign up with the same email address and confirm it.
           </p>
         </Answer>
         <Answer title="How can I pay?">

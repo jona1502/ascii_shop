@@ -148,7 +148,7 @@ Nur wechseln, wenn es sein muss. Neuer Wert: `openssl rand -hex 32`, dann [Konfi
 Folgen:
 
 - Alle Kunden und der Admin sind abgemeldet.
-- **Alle verschickten Download-Links sind ungültig.** Kunden fordern unter `/help` mit Bestellnummer und E-Mail-Adresse neue an, oder der Admin sendet die Mail aus der Bestellung erneut.
+- **Alle verschickten Download-Links sind ungültig.** Kunden fordern unter `/help` mit Bestellnummer und E-Mail-Adresse neue an, oder der Admin sendet die Mail aus der Bestellung erneut. Downloads aus dem Konto („My wallpapers“) sind nicht betroffen, nur die Anmeldung ist nötig.
 - Die Warenkörbe von Gästen sind leer. Die Warenkörbe von Konten bleiben.
 - Noch nicht angeklickte Links zum Bestätigen oder Ändern einer E-Mail-Adresse sind ungültig.
 - Die IP-Hashes im Download-Protokoll lassen sich nicht mehr mit neuen vergleichen.
@@ -452,7 +452,7 @@ Den Grund jedes Fehlschlags zeigt das Mail-Log auf der Bestellseite.
 - Bestellungen und Bestellmails funktionieren weiter. Die Links in der Mail funktionieren, sobald R2 wieder da ist.
 - Fehlt eine `R2_`-Variable ganz, schlägt dagegen auch die Bestellmail fehl.
 
-Schritte: Statusseite von Cloudflare und Zeile „Storage (R2)“ prüfen. Nach dem Ausfall ein Backup von Hand anstoßen. Hat jemand das Limit erreicht, neue Links erzeugen.
+Schritte: Statusseite von Cloudflare und Zeile „Storage (R2)“ prüfen. Nach dem Ausfall ein Backup von Hand anstoßen. Hat jemand das Limit eines Links erreicht, neue Links erzeugen. Das Limit im Konto setzt sich nach 30 Tagen zurück.
 
 ### Datenbank
 
@@ -479,7 +479,7 @@ In dieser Reihenfolge:
 4. **Status `REFUNDED` oder `DISPUTED`:** Gesperrt mit Absicht. Ebenso Testbestellungen, sobald ein Live-Key eingetragen ist.
 5. **Mail nie versendet:** Fehler im Mail-Log der Bestellung lesen, beheben, „Send order email“.
 6. **Mail versendet, nicht angekommen:** Spam-Ordner, dann im Resend-Dashboard den Zustellstatus ansehen. „Resend email“ schickt neue Links.
-7. **Links funktionieren nicht:** Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
+7. **Links funktionieren nicht:** Mit Konto lädt die Kundschaft ohne Link unter „My wallpapers“ (`/account`), ohne Ablauf, höchstens 50 Mal je Datei und Kauf in 30 Tagen. „Revoke links“ sperrt auch das, bis neue Links erzeugt werden. Die Links in Mails: Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
 8. **„Download not available right now“:** Datenbank oder Konfiguration, siehe Log (`[download] failed`).
 9. **R2 zeigt einen XML-Fehler wie `NoSuchKey`:** Die Datei fehlt im privaten Bucket. Im Admin unter Catalog bei der Szene steht „Missing in storage“. Datei hochladen.
 10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse auf der Bestellseite korrigieren, siehe [unten](#falsche-e-mail-adresse-korrigieren). Die aktiven Links nicht von Hand weitergeben.
