@@ -17,6 +17,8 @@ export const labels = {
   name: "Name",
   email: "Email address",
   password: "Password",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
   signUp: "Sign up",
   signIn: "Sign in",
   accountMenu: "Account",

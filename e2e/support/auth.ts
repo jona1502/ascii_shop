@@ -11,7 +11,7 @@ export async function signUp(page: Page, person: Person) {
   const form = page.getByRole("main");
   await form.getByLabel(labels.name).fill(person.name);
   await form.getByLabel(labels.email).fill(person.email);
-  await form.getByLabel(labels.password).fill(person.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(person.password);
   await form.getByRole("button", { name: labels.signUp }).click();
   await expect(page.getByText(labels.confirmationPending)).toBeVisible();
 }
@@ -26,7 +26,7 @@ export async function confirmByMail(page: Page, person: Person) {
 async function submitSignIn(page: Page, person: Person) {
   const form = page.getByRole("main");
   await form.getByLabel(labels.email).fill(person.email);
-  await form.getByLabel(labels.password).fill(person.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(person.password);
   await form.getByRole("button", { name: labels.signIn }).click();
 }
 
@@ -49,7 +49,7 @@ export async function signInAsAdmin(page: Page, admin: Person) {
 // The admin of a test is new, so the first sign-in always starts with the setup.
 async function setUpSecondFactor(page: Page, admin: Person) {
   const form = page.getByRole("main");
-  await form.getByLabel(labels.password).fill(admin.password);
+  await form.getByLabel(labels.password, { exact: true }).fill(admin.password);
   await form.getByRole("button", { name: twoFactorLabels.start }).click();
   const key = await form
     .getByText(twoFactorLabels.keyHint)
