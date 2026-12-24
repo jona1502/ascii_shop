@@ -45,9 +45,30 @@ Der Warenkorb zeigt Summe vor Rabatt, Rabatt und Summe sowie, wie viele Szenen z
 - **Codes legt man auch im Admin an.** `/admin/discounts` erzeugt je Code einen Gutschein (`percent_off`, `duration: once`) und einen Promotion-Code, listet alle Codes und schaltet sie ab oder wieder ein. **Stripe bleibt die einzige Quelle**, die Datenbank hat keine Kopie. Idempotency Keys verhindern doppeltes Anlegen; scheitert der Promotion-Code, wird der Gutschein gelöscht.
 - Damit braucht ein eingeschränkter Key Schreibrecht auf Coupons und Promotion Codes.
 - **Aktionsbanner:** Schalter, Text und Id des Promotion-Codes stehen in der Tabelle `Setting`. Der Zustand des Codes wird etwa eine Minute im Speicher des Prozesses gehalten. Keine Seite wartet länger als 800 ms darauf, das Banner wird nachgestreamt, und im Zweifel bleibt es aus.
-- Der Bezahlablauf und der Webhook sind unverändert.
+- Für Promotion-Codes ist der Bezahlablauf unverändert.
 
-### Offen: „First order only“ bei Gästen
+## Ergänzung 24.12.2026: Codes nur für die erste Bestellung
 
-Stripe schreibt: Ist kein `customer` angegeben, gilt der Kauf als erstmalig; Sessions ohne neuen Customer erzeugen einen „guest customer“, und auf Erstkäufe beschränkte Codes werden für sie weiterhin angenommen ([Limit by first-time order](https://docs.stripe.com/payments/checkout/discounts#limit-by-first-time-order)). Der Shop übergibt nie einen `customer`, auch nicht für angemeldete Konten (nur `customer_email`). Nach der Dokumentation begrenzt die Option hier also nichts. **Selbst ausprobiert ist das nicht.** Vor einer Aktion „nur beim ersten Kauf“ mit einem Test-Key zweimal mit derselben Adresse kaufen. Abhilfe wäre, Stripe-Customers anzulegen und wiederzuverwenden oder frühere Bestellungen vor dem Checkout zu prüfen; beides ändert den Bezahlablauf und ist nicht entschieden. Bis dahin sollte der Bannertext keinen „ersten Kauf“ versprechen oder die Wiederholung in Kauf genommen werden.
+### Warum nicht `first_time_transaction`
 
+Ist kein `customer` angegeben, gilt der Kauf für Stripe als erstmalig, auch für Gäste ([Limit by first-time order](https://docs.stripe.com/payments/checkout/discounts#limit-by-first-time-order)). Der Shop übergibt nie einen `customer`. Die Option begrenzt hier also nichts.
+
+### Entscheidung
+
+- Ein solcher Code ist **nur ein Gutschein** mit Id `first-order-<CODE>` und Metadaten (`kind`, `code`, `active`), ohne Promotion-Code. Stripe unterscheidet: Gutscheine wendet das System an, Promotion-Codes gibt die Kundschaft ein ([Coupons versus promotion codes](https://docs.stripe.com/billing/subscriptions/coupons#coupons-versus-promotion-codes)). Ablauf (`redeem_by`), Einlösegrenze (`max_redemptions`) und Zähler führt Stripe; abgeschaltet wird über `active`, weil Gutscheine sich nur löschen lassen. Stripe bleibt die einzige Quelle.
+- Der Shop prüft Anmeldung und Bestellhistorie und übergibt `discounts: [{ coupon }]` ohne `allow_promotion_codes`.
+- **Gewöhnliche Codes bleiben auf der Zahlungsseite.** Sie im Warenkorb anzunehmen hieße, Mindestbeträge, Beschränkungen und Festbeträge nachzubauen.
+- Angezeigt wird ein Rabatt, der je Position einzeln abgerundet ist. Er ist höchstens so groß wie der von Stripe, die Kundschaft zahlt also nie mehr als angezeigt. Weicht Stripes `amount_total` nach oben ab, lässt der Shop die Sitzung verfallen.
+- **Parallele Checkouts:** je Konto läuft nur eine Anfrage zugleich (Zähler in `RateLimit`), offene Sitzungen mit dem Rabatt werden verfallen gelassen ([expire](https://docs.stripe.com/api/checkout/sessions/expire)), eine gerade abgeschlossene Sitzung sperrt, und neue laufen nach 31 Minuten ab (Stripe erlaubt 30 Minuten bis 24 Stunden, [expires_at](https://docs.stripe.com/api/checkout/sessions/create#create_checkout_session-expires_at)).
+- **Der Webhook prüft die Berechtigung nicht.** Was bezahlt ist, wird gespeichert und geliefert. Der Name des Codes kommt aus den Metadaten.
+- Raten ist begrenzt: 10 Versuche je 15 Minuten und Netz oder Konto, 300 insgesamt.
+
+### Was möglich bleibt
+
+- Neues Konto mit anderer Adresse.
+- Ein vor der ersten Zahlung geöffneter Checkout ohne Code lässt sich danach noch bezahlen. Den Rabatt gibt es trotzdem nur einmal.
+- Mehr Einlösungen als `max_redemptions`, falls Stripe erst bei Zahlung zählt und viele Sitzungen offen sind (nicht geprüft).
+
+### Nur mit Test-Key zu bestätigen
+
+Dass Stripe ein Gutschein-Kürzel nicht als Code auf der Zahlungsseite annimmt, die Rundung des Prozentrabatts, wann `times_redeemed` steigt, dass `valid` nach Ablauf und Grenze `false` wird, `customer_email` fest vorbelegt ist und das Auflisten und Verfallen der Sitzungen wie erwartet wirkt.
