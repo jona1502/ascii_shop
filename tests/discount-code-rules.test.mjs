@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/discount-code-rules.ts");
-const todo = { todo: true };
 
 const now = new Date("2026-12-24T12:00:00Z");
 const seconds = (iso) => Date.parse(iso) / 1000;
@@ -16,7 +15,7 @@ const input = (changes = {}) => ({
   ...changes,
 });
 
-test("a new code is normalized", todo, async () => {
+test("a new code is normalized", async () => {
   const { validateCodeInput } = await load();
   assert.deepEqual(validateCodeInput(input({ code: "  Welcome-50 " }), now), {
     ok: true,
@@ -31,7 +30,7 @@ test("a new code is normalized", todo, async () => {
   });
 });
 
-test("expiry is the end of the chosen day in Berlin", todo, async () => {
+test("expiry is the end of the chosen day in Berlin", async () => {
   const { validateCodeInput } = await load();
   const result = validateCodeInput(
     input({ expiresOn: "2026-12-31", maxRedemptions: "20", firstOrderOnly: true }),
@@ -44,7 +43,7 @@ test("expiry is the end of the chosen day in Berlin", todo, async () => {
   assert.equal(validateCodeInput(input({ expiresOn: "2026-12-24" }), now).ok, true);
 });
 
-test("bad input names the field", todo, async () => {
+test("bad input names the field", async () => {
   const { validateCodeInput } = await load();
   const cases = [
     ["code", { code: "ab" }],
@@ -98,7 +97,7 @@ const promotionCode = (changes = {}, coupon = {}) => ({
   ...changes,
 });
 
-test("the status of a code follows Stripe's fields", todo, async () => {
+test("the status of a code follows Stripe's fields", async () => {
   const { toDiscountCode } = await load();
   const status = (...args) => {
     const { status, canActivate, canDeactivate, usable } = toDiscountCode(
@@ -126,7 +125,7 @@ test("the status of a code follows Stripe's fields", todo, async () => {
   assert.deepEqual(status({ customer: "cus_1" }), ["active", false, true, false]);
 });
 
-test("the list shows percent and amount discounts", todo, async () => {
+test("the list shows percent and amount discounts", async () => {
   const { toDiscountCode } = await load();
   assert.equal(toDiscountCode(promotionCode(), now).discount, "50% off");
   assert.equal(
@@ -145,7 +144,7 @@ test("the list shows percent and amount discounts", todo, async () => {
   );
 });
 
-test("the banner needs every condition", todo, async () => {
+test("the banner needs every condition", async () => {
   const { shopBanner } = await load();
   const { defaultSettings } = await import("../lib/settings-rules.ts");
   const on = {

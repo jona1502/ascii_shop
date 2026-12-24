@@ -22,6 +22,11 @@ export type Settings = {
   quantityDiscounts: DiscountStep[];
   /** Customers can enter Stripe promotion codes on the payment page. */
   promotionCodes: boolean;
+  /** Banner in the shop that advertises one code, see lib/promo-banner.ts. */
+  promoBanner: boolean;
+  promoText: string;
+  /** Stripe id of the promotion code the banner belongs to, or empty. */
+  promoCode: string;
 };
 
 export const MESSAGE_MAX = 280;
@@ -36,6 +41,9 @@ export const defaultSettings: Settings = {
   campaignPurchases: false,
   quantityDiscounts: [],
   promotionCodes: false,
+  promoBanner: false,
+  promoText: "",
+  promoCode: "",
 };
 
 const validators: { [K in keyof Settings]: (value: unknown) => value is Settings[K] } = {
@@ -49,6 +57,12 @@ const validators: { [K in keyof Settings]: (value: unknown) => value is Settings
     parseSteps(value) !== null,
   maintenanceMessage: (value): value is string =>
     typeof value === "string" && value.length <= MESSAGE_MAX,
+  promoBanner: (value): value is boolean => typeof value === "boolean",
+  promoText: (value): value is string =>
+    typeof value === "string" && value.length <= MESSAGE_MAX,
+  promoCode: (value): value is string =>
+    typeof value === "string" &&
+    (value === "" || /^promo_[A-Za-z0-9]{1,100}$/.test(value)),
 };
 
 const keys = Object.keys(validators) as (keyof Settings)[];
@@ -106,7 +120,11 @@ export function validateSettingsInput(
             ? `The message must be text of at most ${MESSAGE_MAX} characters.`
             : name === "quantityDiscounts"
               ? stepsError
-              : `${name} must be true or false.`,
+              : name === "promoText"
+                ? `The banner text must be text of at most ${MESSAGE_MAX} characters.`
+                : name === "promoCode"
+                  ? "Choose a discount code from the list."
+                  : `${name} must be true or false.`,
       };
     // Without extra fields that a request may have added to a step.
     Object.assign(value, {

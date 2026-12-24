@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const load = () => import("../lib/promo-cache.ts");
-const todo = { todo: true };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function setup(createPromoCache, answers) {
@@ -23,7 +22,7 @@ function setup(createPromoCache, answers) {
 const good = { usable: true, expiresAt: null };
 const bad = { usable: false, expiresAt: null };
 
-test("the state is asked once a minute", todo, async () => {
+test("the state is asked once a minute", async () => {
   const { createPromoCache } = await load();
   const { cache, clock, calls } = setup(createPromoCache, [good, bad]);
   assert.equal(await cache.usable("promo_1"), true);
@@ -38,7 +37,7 @@ test("the state is asked once a minute", todo, async () => {
   assert.equal(calls.length, 2);
 });
 
-test("a very old answer is not shown", todo, async () => {
+test("a very old answer is not shown", async () => {
   const { createPromoCache } = await load();
   const { cache, clock } = setup(createPromoCache, [good, bad]);
   await cache.usable("promo_1");
@@ -46,7 +45,7 @@ test("a very old answer is not shown", todo, async () => {
   assert.equal(await cache.usable("promo_1"), false);
 });
 
-test("a failure hides the banner and is not repeated at once", todo, async () => {
+test("a failure hides the banner and is not repeated at once", async () => {
   const { createPromoCache } = await load();
   const { cache, calls } = setup(createPromoCache, [new Error("down")]);
   assert.equal(await cache.usable("promo_1"), false);
@@ -54,7 +53,7 @@ test("a failure hides the banner and is not repeated at once", todo, async () =>
   assert.equal(calls.length, 1);
 });
 
-test("a slow Stripe does not hold up the page", todo, async () => {
+test("a slow Stripe does not hold up the page", async () => {
   const { createPromoCache } = await load();
   let release;
   const cache = createPromoCache({
@@ -67,7 +66,7 @@ test("a slow Stripe does not hold up the page", todo, async () => {
   assert.equal(await cache.usable("promo_1"), true);
 });
 
-test("an admin change is read at once", todo, async () => {
+test("an admin change is read at once", async () => {
   const { createPromoCache } = await load();
   const { cache, calls } = setup(createPromoCache, [good, bad, good]);
   await cache.usable("promo_1");
@@ -78,7 +77,7 @@ test("an admin change is read at once", todo, async () => {
   assert.deepEqual(calls, ["promo_1", "promo_1", "promo_2"]);
 });
 
-test("a known expiry ends the banner within the minute", todo, async () => {
+test("a known expiry ends the banner within the minute", async () => {
   const { createPromoCache } = await load();
   const { cache, clock } = setup(createPromoCache, [
     { usable: true, expiresAt: 1_000_000 + 5_000 },
@@ -88,7 +87,7 @@ test("a known expiry ends the banner within the minute", todo, async () => {
   assert.equal(await cache.usable("promo_1"), false);
 });
 
-test("an answer from before an admin change is dropped", todo, async () => {
+test("an answer from before an admin change is dropped", async () => {
   const { createPromoCache } = await load();
   const releases = [];
   const cache = createPromoCache({

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
   maxPercent,
@@ -41,6 +42,10 @@ export function SettingsForm({ initial }: { initial: Settings }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...values,
+          // The banner is edited under Discounts; an older tab must not undo it.
+          promoBanner: undefined,
+          promoText: undefined,
+          promoCode: undefined,
           quantityDiscounts: rows.map(({ quantity, percent }) => ({
             quantity: Number(quantity),
             percent: Number(percent),
@@ -239,8 +244,11 @@ export function SettingsForm({ initial }: { initial: Settings }) {
           <span className="form-label">Discount codes</span>
           <span className="text-ink-mute">
             Customers can enter a promotion code on the Stripe payment page.
-            Create the codes in the Stripe dashboard. A code comes on top of
-            the quantity discount.
+            A code comes on top of the quantity discount. Create codes under{" "}
+            <Link href="/admin/discounts" className="underline">
+              Discounts
+            </Link>
+            .
           </span>
         </span>
       </label>
