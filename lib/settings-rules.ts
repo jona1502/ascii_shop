@@ -62,7 +62,8 @@ const validators: { [K in keyof Settings]: (value: unknown) => value is Settings
     typeof value === "string" && value.length <= MESSAGE_MAX,
   promoCode: (value): value is string =>
     typeof value === "string" &&
-    (value === "" || /^promo_[A-Za-z0-9]{1,100}$/.test(value)),
+    (value === "" ||
+      /^(promo_[A-Za-z0-9]{1,100}|first-order-[A-Z0-9-]{3,30})$/.test(value)),
 };
 
 const keys = Object.keys(validators) as (keyof Settings)[];

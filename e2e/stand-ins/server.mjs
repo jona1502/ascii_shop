@@ -59,7 +59,7 @@ const failureTypes = { 403: "invalid_request_error", 500: "api_error" };
 
 async function discounts(request, response) {
   const url = new URL(request.url, `https://${hosts.stripe}`);
-  const match = /^\/v1\/(coupons|promotion_codes)(?:\/([A-Za-z0-9_]+))?$/.exec(
+  const match = /^\/v1\/(coupons|promotion_codes)(?:\/([A-Za-z0-9_-]+))?$/.exec(
     url.pathname,
   );
   if (!match) return false;
@@ -68,10 +68,24 @@ async function discounts(request, response) {
     new URLSearchParams((await body(request)).toString()),
   );
   discountCalls++;
-  const refuse = (status, message) =>
+  const refuse = (status, message, code) =>
     json(response, status, {
-      error: { type: failureTypes[status] ?? "invalid_request_error", message },
+      error: {
+        type: failureTypes[status] ?? "invalid_request_error",
+        message,
+        code,
+      },
     });
+  const page = (all) => {
+    const after = url.searchParams.get("starting_after");
+    const from = after ? all.findIndex((entry) => entry.id === after) + 1 : 0;
+    const limit = Number(url.searchParams.get("limit") ?? 10);
+    return {
+      object: "list",
+      data: all.slice(from, from + limit),
+      has_more: from + limit < all.length,
+    };
+  };
   if (discountFailure) {
     refuse(discountFailure, "Invented failure that names rk_test_secret.");
     return true;
@@ -90,11 +104,24 @@ async function discounts(request, response) {
     ...code,
     promotion: { type: "coupon", coupon: coupons.get(code.promotion.coupon) ?? null },
   });
+  const metadata = () =>
+    Object.fromEntries(
+      Object.entries(form).flatMap(([field, value]) => {
+        const name = /^metadata\[(.+)\]$/.exec(field)?.[1];
+        return name ? [[name, value]] : [];
+      }),
+    );
   const number = (name) => (form[name] ? Number(form[name]) : null);
 
   if (kind === "coupons" && request.method === "POST" && !id) {
+    if (form.id && coupons.has(form.id)) {
+      refuse(400, "Coupon already exists.", "resource_already_exists");
+      return true;
+    }
     const coupon = {
-      id: newId("co"),
+      id: form.id ?? newId("co"),
+      name: form.name ?? null,
+      metadata: metadata(),
       object: "coupon",
       valid: true,
       percent_off: number("percent_off"),
@@ -105,26 +132,32 @@ async function discounts(request, response) {
       redeem_by: null,
       times_redeemed: 0,
     };
+    coupon.max_redemptions = number("max_redemptions");
+    coupon.redeem_by = number("redeem_by");
     coupons.set(coupon.id, coupon);
     return reply(coupon);
   }
   if (kind === "coupons" && request.method === "DELETE" && coupons.delete(id))
     return reply({ id, object: "coupon", deleted: true });
-  if (kind !== "promotion_codes") return false;
+  if (kind === "coupons") {
+    if (request.method === "GET" && !id)
+      return reply(page([...coupons.values()].reverse()));
+    const coupon = coupons.get(id);
+    if (!coupon) {
+      refuse(404, `No such coupon: '${id}'`, "resource_missing");
+      return true;
+    }
+    if (request.method === "POST") Object.assign(coupon.metadata, metadata());
+    return reply(coupon);
+  }
   if (request.method === "GET" && !id) {
     const wanted = url.searchParams.get("code")?.toUpperCase();
     const all = [...codes.values()]
       .reverse()
       .filter((code) => !wanted || code.code === wanted)
       .filter((code) => url.searchParams.get("active") !== "true" || code.active);
-    const after = url.searchParams.get("starting_after");
-    const from = after ? all.findIndex((code) => code.id === after) + 1 : 0;
-    const limit = Number(url.searchParams.get("limit") ?? 10);
-    return reply({
-      object: "list",
-      data: all.slice(from, from + limit).map(expanded),
-      has_more: from + limit < all.length,
-    });
+    const result = page(all);
+    return reply({ ...result, data: result.data.map(expanded) });
   }
   if (request.method === "POST" && !id) {
     if ([...codes.values()].some((code) => code.active && code.code === form.code)) {
@@ -155,6 +188,81 @@ async function discounts(request, response) {
   return reply(expanded(code));
 }
 
+/** Creating, listing and expiring Checkout Sessions. */
+async function checkoutSessions(request, response) {
+  const url = new URL(request.url, `https://${hosts.stripe}`);
+  const state = ({ id, status, metadata, created }) => ({
+    id,
+    object: "checkout.session",
+    status,
+    metadata,
+    created,
+  });
+  const expire = /^\/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(
+    url.pathname,
+  )?.[1];
+  if (expire && request.method === "POST") {
+    const session = sessions.find((entry) => entry.id === expire);
+    if (session?.status !== "open") {
+      json(response, 400, {
+        error: { type: "invalid_request_error", message: "Not open." },
+      });
+      return true;
+    }
+    session.status = "expired";
+    json(response, 200, state(session));
+    return true;
+  }
+  if (url.pathname !== "/v1/checkout/sessions") return false;
+  if (request.method === "GET") {
+    const since = Number(url.searchParams.get("created[gte]") ?? 0);
+    json(response, 200, {
+      object: "list",
+      data: sessions
+        .filter((entry) => entry.created >= since)
+        .reverse()
+        .slice(0, 100)
+        .map(state),
+      has_more: false,
+    });
+    return true;
+  }
+  if (request.method !== "POST") return false;
+  const params = Object.fromEntries(
+    new URLSearchParams((await body(request)).toString()),
+  );
+  const coupon = coupons.get(params["discounts[0][coupon]"]);
+  if (params["discounts[0][coupon]"] && !coupon) {
+    json(response, 400, {
+      error: { type: "invalid_request_error", message: "No such coupon." },
+    });
+    return true;
+  }
+  const subtotal = Object.entries(params)
+    .filter(([name]) => name.endsWith("[price_data][unit_amount]"))
+    .reduce((sum, [, value]) => sum + Number(value), 0);
+  const session = {
+    id: newId("cs_test"),
+    params,
+    status: "open",
+    created: Math.floor(Date.now() / 1000),
+    metadata: Object.fromEntries(
+      Object.entries(params).flatMap(([field, value]) => {
+        const name = /^metadata\[(.+)\]$/.exec(field)?.[1];
+        return name ? [[name, value]] : [];
+      }),
+    ),
+  };
+  sessions.push(session);
+  json(response, 200, {
+    ...state(session),
+    amount_total:
+      subtotal - Math.round((subtotal * (coupon?.percent_off ?? 0)) / 100),
+    url: `https://${hosts.checkout}/c/pay/${session.id}`,
+  });
+  return true;
+}
+
 /** The code behind a promotion code id, such as "promo_WELCOME". */
 const promotion = /^\/v1\/promotion_codes\/promo_([A-Za-z0-9]+)$/;
 
@@ -165,6 +273,13 @@ listen(ports.stripe, async (request, response) => {
     (await discounts(request, response))
   )
     return;
+  // The health page only checks that the key is accepted.
+  if (
+    request.headers.host === hosts.stripe &&
+    request.method === "GET" &&
+    request.url === "/v1/balance"
+  )
+    return json(response, 200, { object: "balance" });
   const code = promotion.exec(request.url)?.[1];
   if (code && request.method === "GET" && request.headers.host === hosts.stripe)
     return json(response, 200, {
@@ -173,21 +288,11 @@ listen(ports.stripe, async (request, response) => {
       code,
     });
   if (
-    request.headers.host !== hosts.stripe ||
-    request.method !== "POST" ||
-    request.url !== "/v1/checkout/sessions"
+    request.headers.host === hosts.stripe &&
+    (await checkoutSessions(request, response))
   )
-    return unexpected(response, "stripe", request);
-  const params = Object.fromEntries(
-    new URLSearchParams((await body(request)).toString()),
-  );
-  const id = newId("cs_test");
-  sessions.push({ id, params });
-  json(response, 200, {
-    id,
-    object: "checkout.session",
-    url: `https://${hosts.checkout}/c/pay/${id}`,
-  });
+    return;
+  return unexpected(response, "stripe", request);
 });
 
 listen(ports.resend, async (request, response) => {
@@ -226,6 +331,9 @@ listen(ports.r2, async (request, response) => {
     request.headers.authorization?.startsWith("AWS4-HMAC-SHA256");
   const listing =
     request.method === "GET" && url.searchParams.get("list-type") === "2";
+  // HeadBucket of the health page.
+  if (host === hosts.r2 && !key && request.method === "HEAD" && signed)
+    return response.writeHead(200).end();
   if (host !== hosts.r2 || (!key && !listing) || !signed)
     return unexpected(response, "r2", request);
   if (listing) return list(response, url.searchParams.get("prefix") ?? "");
@@ -258,6 +366,19 @@ listen(ports.control, async (request, response) => {
     });
   if (url.pathname === "/discounts/failure" && request.method === "PUT") {
     discountFailure = Number(url.searchParams.get("status"));
+    return response.writeHead(204).end();
+  }
+  // A payment or an expiry, as Stripe would record it.
+  if (url.pathname === "/sessions/status" && request.method === "PUT") {
+    const session = sessions.find(
+      (entry) => entry.id === url.searchParams.get("id"),
+    );
+    session.status = url.searchParams.get("status");
+    return response.writeHead(204).end();
+  }
+  if (url.pathname === "/discounts/coupon" && request.method === "PUT") {
+    const coupon = coupons.get(url.searchParams.get("id"));
+    Object.assign(coupon, JSON.parse((await body(request)).toString()));
     return response.writeHead(204).end();
   }
   // What happens in Stripe without the shop: a redemption or an expiry.

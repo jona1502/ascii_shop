@@ -72,3 +72,32 @@ export const customerPageLabels = {
   ban: "Ban…",
   anonymize: "Anonymize…",
 };
+
+export const settingsPageLabels = {
+  panels: ["Shop status", "Orders and mail", "Discounts", "System"],
+  healthPanels: ["Payments", "Services", "Shop and operations"],
+  healthRows: [
+    "Database",
+    "Payments",
+    "Payment methods",
+    "Stripe",
+    "Storage (R2)",
+    "Email (Resend)",
+    "Settings",
+    "Seller details",
+    "Tax mode",
+    "Legal texts in mail",
+    "Last webhook",
+    "Last backup",
+    "Data cleanup",
+    "App",
+  ],
+  cleanupPanels: ["Due now", "Try a period"],
+  health: "System health",
+  cleanup: "Data cleanup",
+  maintenance: /Maintenance mode/,
+  banner: /Banner message/,
+  save: "Save settings",
+  unsaved: "Unsaved changes.",
+  saved: "Settings saved.",
+};

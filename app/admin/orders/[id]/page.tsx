@@ -229,6 +229,12 @@ export default async function AdminOrderPage({
         emailBlocker={changeEmailBlocker(order)}
         linkBlocker={paidBlocker(order)}
         revocableLinks={downloads.revocable}
+        // The account downloads without a link.
+        accountAccess={
+          order.userId !== null &&
+          !order.downloadsRevokedAt &&
+          !paidBlocker(order)
+        }
         refundedAmount={order.refundedAmount}
         refundable={remainingRefund(order)}
         refundBlocker={

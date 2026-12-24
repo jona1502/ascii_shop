@@ -37,55 +37,61 @@ function list(words: string[]): string | undefined {
 
 export type PackGroup = { title: string; detail: string; sizes: string[] };
 
-/** What a pack contains, grouped by use, for the product page. */
-export function packGroups(files: readonly string[]): PackGroup[] {
-  const parsed = files.map(parse);
+export type PackDownloadGroup = {
+  title: string;
+  detail: string;
+  entries: { label: string; file: string }[];
+};
+
+/** The files of a pack, grouped by use, each named by its size. */
+export function packDownloads(files: readonly string[]): PackDownloadGroup[] {
+  const parsed = files.map((file) => ({ file, ...parse(file) }));
   const known = parsed
     .filter((file) => file.width !== undefined)
     .sort((a, b) => a.width! - b.width! || a.height! - b.height!);
   const sizes = (extension: string) =>
     known
       .filter((file) => file.extension === extension && !file.square)
-      .map(({ width, height }) => {
+      .map(({ file, width, height }) => {
         const size = `${width}x${height}`;
-        return sizeNames[size] ?? size;
+        return { label: sizeNames[size] ?? size, file };
       });
-  const square = (extension: string) =>
-    known.some((file) => file.extension === extension && file.square);
+  const square = (extension: string, label: string) =>
+    known
+      .filter((file) => file.extension === extension && file.square)
+      .map(({ file }) => ({ label, file }));
 
-  const videos = sizes("mp4");
-  const stills = sizes("png");
-  const squares = [
-    square("mp4") && "Video",
-    square("png") && "Still image",
-  ].filter((name) => name !== false);
-  const others = parsed.length - known.length;
-  const groups: PackGroup[] = [];
-  if (videos.length)
-    groups.push({
+  const groups = [
+    {
       title: "Live wallpaper",
       detail: "Seamless video loop, 60 fps, MP4",
-      sizes: videos,
-    });
-  if (stills.length)
-    groups.push({
-      title: "Still wallpaper",
-      detail: "Image, PNG",
-      sizes: stills,
-    });
-  if (squares.length)
-    groups.push({
+      entries: sizes("mp4"),
+    },
+    { title: "Still wallpaper", detail: "Image, PNG", entries: sizes("png") },
+    {
       title: "Square version",
       detail: "1080x1080",
-      sizes: squares,
-    });
-  if (others)
+      entries: [...square("mp4", "Video"), ...square("png", "Still image")],
+    },
+  ].filter((group) => group.entries.length);
+  const others = parsed.filter((file) => file.width === undefined);
+  if (others.length)
     groups.push({
       title: "Extras",
-      detail: `${others} other file${others > 1 ? "s" : ""}`,
-      sizes: [],
+      detail: `${others.length} other file${others.length > 1 ? "s" : ""}`,
+      entries: others.map(({ file }) => ({ label: file, file })),
     });
   return groups;
+}
+
+/** What a pack contains, grouped by use, for the product page. */
+export function packGroups(files: readonly string[]): PackGroup[] {
+  return packDownloads(files).map(({ title, detail, entries }) => ({
+    title,
+    detail,
+    // Other files are only counted on the product page.
+    sizes: title === "Extras" ? [] : entries.map(({ label }) => label),
+  }));
 }
 
 /** The pack in a few words for a card, e.g. "Video and still · up to 4K". */

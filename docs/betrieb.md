@@ -148,7 +148,7 @@ Nur wechseln, wenn es sein muss. Neuer Wert: `openssl rand -hex 32`, dann [Konfi
 Folgen:
 
 - Alle Kunden und der Admin sind abgemeldet.
-- **Alle verschickten Download-Links sind ungültig.** Kunden fordern unter `/help` mit Bestellnummer und E-Mail-Adresse neue an, oder der Admin sendet die Mail aus der Bestellung erneut.
+- **Alle verschickten Download-Links sind ungültig.** Kunden fordern unter `/help` mit Bestellnummer und E-Mail-Adresse neue an, oder der Admin sendet die Mail aus der Bestellung erneut. Downloads aus dem Konto („My wallpapers“) sind nicht betroffen, nur die Anmeldung ist nötig.
 - Die Warenkörbe von Gästen sind leer. Die Warenkörbe von Konten bleiben.
 - Noch nicht angeklickte Links zum Bestätigen oder Ändern einer E-Mail-Adresse sind ungültig.
 - Die IP-Hashes im Download-Protokoll lassen sich nicht mehr mit neuen vergleichen.
@@ -452,7 +452,7 @@ Den Grund jedes Fehlschlags zeigt das Mail-Log auf der Bestellseite.
 - Bestellungen und Bestellmails funktionieren weiter. Die Links in der Mail funktionieren, sobald R2 wieder da ist.
 - Fehlt eine `R2_`-Variable ganz, schlägt dagegen auch die Bestellmail fehl.
 
-Schritte: Statusseite von Cloudflare und Zeile „Storage (R2)“ prüfen. Nach dem Ausfall ein Backup von Hand anstoßen. Hat jemand das Limit erreicht, neue Links erzeugen.
+Schritte: Statusseite von Cloudflare und Zeile „Storage (R2)“ prüfen. Nach dem Ausfall ein Backup von Hand anstoßen. Hat jemand das Limit eines Links erreicht, neue Links erzeugen. Das Limit im Konto setzt sich nach 30 Tagen zurück.
 
 ### Datenbank
 
@@ -479,7 +479,7 @@ In dieser Reihenfolge:
 4. **Status `REFUNDED` oder `DISPUTED`:** Gesperrt mit Absicht. Ebenso Testbestellungen, sobald ein Live-Key eingetragen ist.
 5. **Mail nie versendet:** Fehler im Mail-Log der Bestellung lesen, beheben, „Send order email“.
 6. **Mail versendet, nicht angekommen:** Spam-Ordner, dann im Resend-Dashboard den Zustellstatus ansehen. „Resend email“ schickt neue Links.
-7. **Links funktionieren nicht:** Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
+7. **Links funktionieren nicht:** Mit Konto lädt die Kundschaft ohne Link unter „My wallpapers“ (`/account`), ohne Ablauf, höchstens 50 Mal je Datei und Kauf in 30 Tagen. „Revoke links“ sperrt auch das, bis neue Links erzeugt werden. Die Links in Mails: Sie gelten 7 Tage und höchstens 50 Mal je Datei, und sie können widerrufen sein. Neue gibt es unter `/help#new-links` (Bestellnummer und E-Mail-Adresse, höchstens 3 Versuche in 15 Minuten) oder im Admin mit „Resend email“ beziehungsweise „Renew download links“ (ohne Mail).
 8. **„Download not available right now“:** Datenbank oder Konfiguration, siehe Log (`[download] failed`).
 9. **R2 zeigt einen XML-Fehler wie `NoSuchKey`:** Die Datei fehlt im privaten Bucket. Im Admin unter Catalog bei der Szene steht „Missing in storage“. Datei hochladen.
 10. **Falsche E-Mail-Adresse beim Kauf:** Die Adresse auf der Bestellseite korrigieren, siehe [unten](#falsche-e-mail-adresse-korrigieren). Die aktiven Links nicht von Hand weitergeben.
@@ -600,7 +600,7 @@ Ab Werk gibt es keine. Der Mengenrabatt wird unter `/admin/settings` eingestellt
 
 **Recht des Keys:** Ein eingeschränkter Key (`rk_…`) braucht **Schreibrecht** auf Coupons und Promotion Codes. Früher reichte Lesen. Das Recht im Stripe-Dashboard am Key ergänzen, für Test- und Livemodus getrennt. Fehlt es, meldet `/admin/discounts` das beim Anlegen oder Umschalten; fehlt auch das Leserecht, erscheint die Meldung statt der Liste, und das Banner bleibt aus.
 
-1. Unter `/admin/discounts` im Abschnitt „New code“ Code, Prozentsatz und bei Bedarf Ablauftag (gilt bis Tagesende, Berliner Zeit) und maximale Einlösungen angeben. Der Shop legt in Stripe einen Gutschein (einmalig) und dazu den Promotion-Code an. Gespeichert wird nur bei Stripe.
+1. Unter `/admin/discounts` im Abschnitt „New code“ Code, Prozentsatz und bei Bedarf Ablauftag (gilt bis Tagesende, Berliner Zeit) und maximale Einlösungen angeben. Der Shop legt in Stripe einen Gutschein (einmalig) und dazu den Promotion-Code an; bei „First order only“ nur den Gutschein (siehe unten). Gespeichert wird nur bei Stripe.
 2. Unter „Settings“ den Haken „Discount codes“ setzen und speichern. Ohne ihn kann niemand einen Code eingeben, die Seite „Discounts“ weist darauf hin.
 3. Mit Test-Key und `stripe listen` durchspielen, jeweils Bestellmail, Admin und Konto ansehen:
    - Teilrabatt mit Testkarte: Der Betrag stimmt, der Code steht an der Bestellung.
@@ -611,11 +611,25 @@ Ab Werk gibt es keine. Der Mengenrabatt wird unter `/admin/settings` eingestellt
 
 Die Liste zeigt auch Codes aus dem Stripe-Dashboard (höchstens die neuesten 500). Dort angelegte Codes nicht auf einzelne Produkte beschränken. Ein abgelaufener oder aufgebrauchter Code lässt sich nicht wieder einschalten.
 
-**„First order only“ nicht als Sperre verstehen:** Der Checkout legt keinen Stripe-Customer an. Laut [Stripe-Dokumentation](https://docs.stripe.com/payments/checkout/discounts#limit-by-first-time-order) werden solche Codes dann angenommen, auch wenn jemand schon gekauft hat. Wer wirklich begrenzen will, nutzt die maximale Zahl an Einlösungen (gilt über alle Kundinnen und Kunden zusammen).
+### Codes nur für die erste Bestellung
+
+Mit „First order only“ angelegte Codes werden **im Warenkorb** eingegeben, nicht auf der Zahlungsseite. Bedingungen: angemeldet mit bestätigter Adresse und keine frühere Bestellung des Kontos oder der Adresse (auch erstattete, strittige und noch auf Zahlung wartende; fehlgeschlagene Zahlungen und im Livebetrieb Testbestellungen zählen nicht). In Stripe steht dafür nur ein Gutschein mit der Id `first-order-<CODE>`, ohne Promotion-Code.
+
+- Die Seite der Zahlung nimmt in diesem Fall keinen weiteren Code an. Der Mengenrabatt gilt zusätzlich.
+- Die Zahlungsseite läuft nach 31 Minuten ab. Ein neuer Checkout beendet die vorige offene Sitzung mit diesem Rabatt.
+- „Deactivate“ markiert den Gutschein nur (Metadatum `active`). Bereits offene Zahlungsseiten behalten den Rabatt bis zum Ablauf. Den Gutschein nicht im Dashboard mit einem Promotion-Code versehen, sonst gilt der Code dort für alle.
+- Ein Name bleibt vergeben, solange der Gutschein existiert. Zum Wiederverwenden den Gutschein im Dashboard löschen.
+- **Grenze:** Wer ein neues Konto mit anderer Adresse anlegt (auch eine Variante mit `+`), bekommt den Rabatt erneut. Nach dem Anonymisieren einer Kundin zählt deren alte Bestellung nicht mehr.
+- Promotion-Codes mit „first time“ aus dem Dashboard kann der Shop nicht durchsetzen. Die Liste nennt sie „not enforced“.
+- Ein eingeschränkter Key braucht Schreibrecht auf Checkout Sessions (hat der Shop schon), denn er listet sie und lässt sie verfallen.
+
+**Vor dem ersten Einsatz mit Test-Key prüfen:** Teilrabatt kaufen (Betrag, Code an der Bestellung, Mail), zusammen mit dem Mengenrabatt, ungerade Cent-Beträge, 100 %, zweiter Versuch mit demselben Konto, zwei Tabs mit zwei Zahlungsseiten (die erste muss „expired“ zeigen), maximale Einlösungen.
+
+**Rollback** auf ein Image ohne diese Funktion: Solche Codes vorher deaktivieren und 31 Minuten warten. Das Image davor nennt an der Bestellung sonst keinen Code.
 
 ### Aktionsbanner
 
-Unter `/admin/discounts`, Abschnitt „Promo banner“: Haken, Text (höchstens 280 Zeichen, reiner Text) und der zugehörige Code. Das Banner erscheint nur, wenn zusätzlich „Discount codes“ an ist, der Checkout offen ist (kein Wartungsmodus) und der Code bei Stripe nutzbar ist: aktiv, nicht abgelaufen, nicht aufgebraucht, nicht auf eine Person beschränkt. Die Seite sagt, warum es gerade fehlt. Den Zustand bei Stripe merkt sich der Shop etwa eine Minute; Änderungen im Admin gelten sofort, Änderungen im Dashboard und Einlösungen nach gut einer Minute. Ist Stripe nicht erreichbar, bleibt das Banner aus.
+Unter `/admin/discounts`, Abschnitt „Promo banner“: Haken, Text (höchstens 280 Zeichen, reiner Text) und der zugehörige Code. Das Banner erscheint nur, wenn zusätzlich „Discount codes“ an ist, der Checkout offen ist (kein Wartungsmodus) und der Code bei Stripe nutzbar ist: aktiv, nicht abgelaufen, nicht aufgebraucht, nicht auf eine Person beschränkt. Bei Codes für die erste Bestellung sollte der Text sagen, dass man ihn im Warenkorb angemeldet eingibt. Die Seite sagt, warum es gerade fehlt. Den Zustand bei Stripe merkt sich der Shop etwa eine Minute; Änderungen im Admin gelten sofort, Änderungen im Dashboard und Einlösungen nach gut einer Minute. Ist Stripe nicht erreichbar, bleibt das Banner aus.
 
 Lehnt der Webhook eine rabattierte Bestellung ab, steht im Log `Order items do not match the payment.` und Stripe wiederholt das Ereignis.
 

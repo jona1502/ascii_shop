@@ -2,7 +2,11 @@
 import { expect } from "@playwright/test";
 import { controlURL, ports, r2 } from "../env.ts";
 
-export type CheckoutRequest = { id: string; params: Record<string, string> };
+export type CheckoutRequest = {
+  id: string;
+  params: Record<string, string>;
+  status: "open" | "complete" | "expired";
+};
 export type Mail = { subject: string; html: string; text: string };
 
 async function get<T>(path: string): Promise<T> {
@@ -20,7 +24,14 @@ export async function checkoutRequests(scene: string) {
 
 type Discounts = {
   calls: number;
-  coupons: { id: string; percent_off: number; duration: string }[];
+  coupons: {
+    id: string;
+    percent_off: number;
+    duration: string;
+    max_redemptions: number | null;
+    redeem_by: number | null;
+    metadata: Record<string, string>;
+  }[];
   codes: {
     id: string;
     code: string;
@@ -37,6 +48,19 @@ export const stripeDiscounts = () => get<Discounts>("/discounts");
 /** Lets coupon and promotion code requests fail; 0 ends it. */
 export async function failDiscounts(status: number) {
   await fetch(`${controlURL}/discounts/failure?status=${status}`, {
+    method: "PUT",
+  });
+}
+
+export async function changeCoupon(id: string, changes: object) {
+  await fetch(`${controlURL}/discounts/coupon?id=${id}`, {
+    method: "PUT",
+    body: JSON.stringify(changes),
+  });
+}
+
+export async function setSessionStatus(id: string, status: string) {
+  await fetch(`${controlURL}/sessions/status?id=${id}&status=${status}`, {
     method: "PUT",
   });
 }

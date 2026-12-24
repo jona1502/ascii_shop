@@ -111,8 +111,9 @@ async function recordCheckout(
   // Set only by the delivery that brings the money, never by a replay.
   let paidNow = false;
   // Outside of the transaction: it asks Stripe.
+  // A code the shop applied itself is named in the metadata.
   const discountCode = purchase.codeDiscount
-    ? await promotionCodeOf(checkout)
+    ? (checkout.metadata?.discount_code ?? (await promotionCodeOf(checkout)))
     : null;
   const payment = {
     paymentIntentId: purchase.paymentIntentId,

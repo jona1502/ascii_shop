@@ -1,11 +1,12 @@
 // Server only: stores withdrawal declarations and sends their confirmation.
 // Nothing here refunds anything.
+import { createHmac } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { sendWithdrawalMail } from "./email";
 import { notifyOperator } from "./notify";
 import { networkOf } from "./page-view-rules";
-import { consume, hashedPart } from "./rate-limit";
+import { consume } from "./rate-limit";
 import {
   limitPrefix,
   matchState,
@@ -17,8 +18,15 @@ import {
 } from "./withdrawal-rules";
 
 /** Addresses and order numbers do not appear in the RateLimit table. */
-const bucket = (kind: string, value = "") =>
-  `${limitPrefix}${kind}${value ? `:${hashedPart(value)}` : ""}`;
+function bucket(kind: string, value = "") {
+  const hash = value
+    ? ":" +
+      createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
+        .update(value)
+        .digest("hex")
+    : "";
+  return `${limitPrefix}${kind}${hash}`;
+}
 
 /**
  * Stores a checked declaration, or returns null when a limit is reached. An

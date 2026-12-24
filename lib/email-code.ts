@@ -5,7 +5,7 @@ import { emailOTP } from "better-auth/plugins";
 import { prisma } from "./db";
 import { sendCodeMail } from "./email";
 import { codeRules } from "./email-code-rules";
-import { consume, hashedPart } from "./rate-limit";
+import { consume } from "./rate-limit";
 
 const sendPath = "/email-otp/send-verification-otp";
 const verifyPath = "/email-otp/verify-email";
@@ -24,13 +24,19 @@ async function mailCode(email: string, code: string, type: string) {
   await sendCodeMail(email, code, user.id);
 }
 
+/** Addresses and codes are only kept as an HMAC with the secret. */
+const hmac = (value: string) =>
+  createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
+    .update(value)
+    .digest("base64url");
+
 /**
  * False once an address had its codes for this hour. Counted for every address,
  * whether there is an account or not, so that the answers stay the same.
  */
 const mayCreateCode = (email: string) =>
   consume(
-    `email-code:${hashedPart(email.toLowerCase())}`,
+    `email-code:${hmac(email.toLowerCase())}`,
     codeRules.perAddress,
   );
 
@@ -46,11 +52,6 @@ export async function refuseConfirmed(user: { emailVerified: boolean }) {
     });
 }
 
-const hashedCode = (code: string) =>
-  createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
-    .update(code)
-    .digest("base64url");
-
 /** Better Auth's own code plugin and the rules of the shop around it. */
 export function emailCodePlugins() {
   const otp = emailOTP({
@@ -59,7 +60,7 @@ export function emailCodePlugins() {
     allowedAttempts: codeRules.attempts,
     // Six digits are guessed in a moment from a plain hash. With the secret a
     // copy of the database alone gives nothing away.
-    storeOTP: { hash: async (code: string) => hashedCode(code) },
+    storeOTP: { hash: async (code: string) => hmac(code) },
     sendVerificationOTP: ({ email, otp: code, type }) =>
       mailCode(email, code, type),
   });

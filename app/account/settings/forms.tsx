@@ -83,7 +83,7 @@ function SettingsForm({
 
 export function AccountForms({ name, email }: { name: string; email: string }) {
   return (
-    <div>
+    <div className="account-settings">
       <SettingsForm
         title="Profile"
         button="Save name"
@@ -187,6 +187,7 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
           </>
         )}
       </SettingsForm>
+      <p className="account-danger-label">Danger zone</p>
       <SettingsForm
         title="Delete account"
         button="Delete account"
