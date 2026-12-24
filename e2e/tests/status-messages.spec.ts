@@ -7,7 +7,7 @@ import { labels } from "../support/labels";
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
-test.fixme("sign in: errors and notices share the place below the button", async ({
+test("sign in: errors and notices share the place below the button", async ({
   page,
 }) => {
   await page.clock.install();
@@ -42,7 +42,7 @@ test.fixme("sign in: errors and notices share the place below the button", async
   await between(error);
 });
 
-test.fixme("account settings and cart keep their message in place", async ({
+test("account settings and cart keep their message in place", async ({
   page,
 }) => {
   const scene = await createScene();

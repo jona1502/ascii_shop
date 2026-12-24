@@ -143,13 +143,13 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Formular zentriert, maximal 400px breit.
 - Label über dem Feld, 14px, Gewicht 500.
 - Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
-- Fehler unter dem Feld in `danger`, 14px.
+- Fehler in `danger`, 14px, unter dem Absende-Knopf.
 - Passwortfelder haben rechts im Feld einen 44px breiten Augen-Knopf („Show password“ / „Hide password“). Verborgen ist der Standard, beim Absenden wird wieder verborgen (`components/password-field.tsx`).
 - Kontoeinstellungen: Abschnitte (Profil, E-Mail, Passwort, Konto löschen) untereinander, getrennt durch `line`. „Delete account“ als Text-Button in `danger`.
 
 ### Meldungen
 
-Unten rechts, weiße Box mit Rahmen `line`, Radius `md`, eine Zeile Text. Verschwindet nach 4 Sekunden, mit Link („View cart“) nach 8 Sekunden.
+Keine Pop-ups. Eine Meldung steht in 14px direkt beim Knopf oder Formular, das sie ausgelöst hat, und bleibt bis zur nächsten Aktion (`components/status-message.tsx`, `role="status"`). In den Formularen für Anmeldung und Passwort stehen Meldungen und Fehler direkt unter dem Absende-Knopf, über „Forgot password?“.
 
 ### Footer
 

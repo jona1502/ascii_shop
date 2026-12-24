@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminApi } from "@/components/admin-api";
 import { ConfirmDialog } from "@/components/admin-confirm-dialog";
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 
 type Row = {
   id: string;
@@ -119,6 +119,7 @@ export function SessionList({ sessions }: { sessions: Row[] }) {
       >
         End all other sessions…
       </button>
+      <StatusMessage>{notice}</StatusMessage>
 
       <ConfirmDialog
         title={target === "others" ? "End all other sessions?" : "End session?"}
@@ -136,8 +137,6 @@ export function SessionList({ sessions }: { sessions: Row[] }) {
               `${target.browser} (IP ${target.ip}) is signed out at once.`}
         </p>
       </ConfirmDialog>
-
-      <Toast message={notice} />
     </div>
   );
 }

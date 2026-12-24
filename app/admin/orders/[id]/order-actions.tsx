@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/admin-confirm-dialog";
 import { adminApi } from "@/components/admin-api";
 import { priceText } from "@/components/price-text";
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 import { maxNoteLength } from "@/lib/order-admin-rules";
 import { parseEuroAmount } from "@/lib/refund-rules";
 
@@ -218,6 +218,7 @@ export function OrderActions({
           Refund…
         </button>
       </div>
+      <StatusMessage>{notice}</StatusMessage>
       <p className="text-sm text-ink-mute">
         {reasons.length > 0
           ? reasons.join(" ")
@@ -365,7 +366,6 @@ export function OrderActions({
         </label>
       </ConfirmDialog>
 
-      <Toast message={notice} />
     </section>
   );
 }
@@ -410,7 +410,7 @@ export function OrderNote({ id, note }: { id: string; note: string | null }) {
           {busy ? "Saving…" : "Save note"}
         </button>
       </form>
-      <Toast message={notice} />
+      <StatusMessage>{notice}</StatusMessage>
     </section>
   );
 }

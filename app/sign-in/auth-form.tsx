@@ -8,7 +8,7 @@ import { authFailure } from "@/lib/auth-failure";
 import { safeReturnPath } from "@/lib/return-path";
 
 import { PasswordField } from "@/components/password-field";
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 
 type Mode = "login" | "register" | "request" | "reset";
 
@@ -23,6 +23,8 @@ export function AuthForm({
   token,
   next,
   support,
+  notice = "",
+  error = "",
 }: {
   mode: Mode;
   token?: string;
@@ -30,11 +32,14 @@ export function AuthForm({
   next?: string;
   /** Contact address shown to suspended accounts. */
   support?: string;
+  /** Feedback brought along from the page that led here. */
+  notice?: string;
+  error?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [failure, setFailure] = useState("");
+  const [message, setMessage] = useState(notice);
+  const [failure, setFailure] = useState(error);
   const [canResend, setCanResend] = useState(false);
   const reset = mode === "reset";
   const request = mode === "request";
@@ -177,11 +182,6 @@ export function AuthForm({
           required
         />
       )}
-      {failure && (
-        <p id="auth-error" role="alert" className="text-sm text-danger">
-          {failure}
-        </p>
-      )}
       {register && (
         <p className="text-sm text-ink-mute">
           How we handle your data:{" "}
@@ -202,6 +202,12 @@ export function AuthForm({
               ? "Request link"
               : "Save password"}
       </button>
+      {failure && (
+        <p id="auth-error" role="alert" className="text-sm text-danger">
+          {failure}
+        </p>
+      )}
+      <StatusMessage>{message}</StatusMessage>
       {canResend && (
         <button
           className="block min-h-11 text-sm disabled:text-ink-faint hover:underline"
@@ -213,7 +219,6 @@ export function AuthForm({
           Resend confirmation link
         </button>
       )}
-      <Toast message={message} />
       {login && (
         <Link className="block py-1 text-sm" href="/forgot-password">
           Forgot password?

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { PreviewMedia } from "@/lib/preview-files";
@@ -10,6 +10,7 @@ import { previewFormats, type PreviewFormat } from "./preview-source";
 import { priceText } from "./price-text";
 import { OwnedNotice } from "./owned-notice";
 import { MotionToggle } from "./motion-toggle";
+import { StatusMessage } from "@/components/status-message";
 import { variantGroupLabel, type VariantEntry } from "@/lib/variants";
 import { describeFile, packGroups } from "@/lib/pack-files";
 import { descriptionParagraphs } from "@/lib/description";
@@ -49,23 +50,12 @@ export function ProductDetail({
   const [format, setFormat] = useState<PreviewFormat>("desktop");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ success: boolean }>();
-  // The notice stays while its link is focused.
-  const [reading, setReading] = useState(false);
   const router = useRouter();
   const selected = product.packages[0];
 
-  useEffect(() => {
-    if (!notice || reading) return;
-    // The success notice has a link, which needs more time to reach.
-    const timeout = window.setTimeout(
-      () => setNotice(undefined),
-      notice.success ? 8000 : 4000,
-    );
-    return () => window.clearTimeout(timeout);
-  }, [notice, reading]);
-
   function selectVariant(param: string) {
     setVariantId(param);
+    setNotice(undefined);
     // Keep the URL shareable and reload-safe without adding history entries.
     const url = new URL(window.location.href);
     if (param === variants[0]?.param) url.searchParams.delete("variant");
@@ -188,29 +178,21 @@ export function ProductDetail({
             Coming soon
           </button>
         )}
-        <div
-          role="status"
-          aria-live="polite"
-          onFocus={() => setReading(true)}
-          onBlur={() => setReading(false)}
+        <StatusMessage
+          className={notice?.success ? "text-success" : "text-danger"}
         >
-          {notice && (
-            <p
-              className={`toast ${notice.success ? "text-success" : "text-danger"}`}
-            >
-              {notice.success ? (
-                <>
-                  Added to cart.{" "}
-                  <Link className="underline underline-offset-4" href="/cart">
-                    View cart
-                  </Link>
-                </>
-              ) : (
-                "Could not add to cart."
-              )}
-            </p>
-          )}
-        </div>
+          {notice &&
+            (notice.success ? (
+              <>
+                Added to cart.{" "}
+                <Link className="underline underline-offset-4" href="/cart">
+                  View cart
+                </Link>
+              </>
+            ) : (
+              "Could not add to cart."
+            ))}
+        </StatusMessage>
         <div className="shop-pack">
           <h2>What you get</h2>
           <ul>

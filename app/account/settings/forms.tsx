@@ -4,7 +4,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 
 import { PasswordField } from "@/components/password-field";
-import { Toast } from "@/components/toast";
+import { StatusMessage } from "@/components/status-message";
 
 type Feedback = { message: string; error: boolean };
 
@@ -59,11 +59,6 @@ function SettingsForm({
     <form className="space-y-4 border-t border-line py-6" onSubmit={submit}>
       <h2 className="text-lg font-semibold">{title}</h2>
       {children({ "aria-describedby": result?.error ? errorId : undefined })}
-      {result?.error && (
-        <p id={errorId} role="alert" className="text-sm text-danger">
-          {result.message}
-        </p>
-      )}
       <button
         className={
           destructive
@@ -74,7 +69,14 @@ function SettingsForm({
       >
         {button}
       </button>
-      <Toast message={result && !result.error ? result.message : ""} />
+      {result?.error && (
+        <p id={errorId} role="alert" className="text-sm text-danger">
+          {result.message}
+        </p>
+      )}
+      <StatusMessage>
+        {result && !result.error && result.message}
+      </StatusMessage>
     </form>
   );
 }
