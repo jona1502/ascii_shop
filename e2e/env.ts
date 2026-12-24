@@ -66,6 +66,7 @@ export const appEnv = {
   SHOP_TAX_MODE: "",
   ORDER_MAIL_LEGAL_TEXTS: "",
   ADMIN_EMAIL: "",
+  OPERATOR_EMAIL: "operator@example.test",
   ADMIN_PASSWORD: "",
   NEXT_TELEMETRY_DISABLED: "1",
   CHECKPOINT_DISABLE: "1",

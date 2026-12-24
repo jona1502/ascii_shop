@@ -82,6 +82,7 @@ export async function setShopSettings(settings: {
   maintenanceMode?: boolean;
   checkoutEnabled?: boolean;
   withdrawalFunction?: boolean;
+  newOrderMail?: boolean;
   quantityDiscounts?: { quantity: number; percent: number }[];
   promotionCodes?: boolean;
   promoBanner?: boolean;

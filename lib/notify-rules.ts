@@ -1,6 +1,9 @@
 // Pure rules for the mails to the operator. Only imports of other pure files, so
 // the tests can load this file directly.
+import { orderReference } from "./account-library.ts";
+import { discountText } from "./discount-rules.ts";
 import { isSupportedMethod, type MethodAlert } from "./payment-methods.ts";
+import { isTestSession } from "./stripe-mode.ts";
 
 export type AlertKind =
   | "webhook"
@@ -161,13 +164,97 @@ export function alertMail(
   };
 }
 
+/** What the mail about a sale needs of the order. No customer data. */
+export type SoldOrder = {
+  id: string;
+  stripeSessionId: string;
+  createdAt: Date;
+  currency: string;
+  total: number;
+  discount: number | null;
+  codeDiscount: number | null;
+  discountCode: string | null;
+  discountPercent: number | null;
+  items: {
+    scene: string;
+    name: string | null;
+    package: string;
+    price: number;
+  }[];
+};
+
+/** The texts of the mail, ready to be shown. */
+export type Sale = {
+  title: string;
+  items: { name: string; pack: string; amount: string }[];
+  discount: { label: string; amount: string } | null;
+  total: string;
+  time: string;
+  reference: string;
+  test: boolean;
+};
+
+export type SaleMail = {
+  subject: string;
+  preview: string;
+  sale: Sale;
+  url?: string;
+};
+
+const packNames: Record<string, string> = { komplett: "Wallpaper pack" };
+
+const saleTime = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Europe/Berlin",
+});
+
+/** On one line, so that a name cannot add to the headers of a mail. */
+const oneLine = (value: string) => value.replace(/[\s\p{Cc}]+/gu, " ").trim();
+
 export function newOrderMail(
-  orderId: string,
+  order: SoldOrder,
   shopUrl: string | undefined,
-): OperatorMail {
+): SaleMail {
+  const money = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: order.currency.toUpperCase(),
+  });
+  const amount = (cents: number) => money.format(cents / 100);
+  const items = order.items.map((item) => ({
+    name: oneLine(item.name ?? item.scene),
+    pack: packNames[item.package] ?? item.package,
+    amount: amount(item.price),
+  }));
+  const [first, ...more] = items;
+  const test = isTestSession(order.stripeSessionId);
+  const kind = test ? "New test order" : "New order";
+  const paid = order.total ? amount(order.total) : "Free";
+  const reference = `#${orderReference(order.id)}`;
+  const time = `${saleTime.format(order.createdAt)} (Berlin time)`;
+  const discount = discountText(order);
+  const scenes = more.length ? `${first.name} +${more.length} more` : first.name;
+  // What the subject does not say yet.
+  const preview = [
+    more.length ? items.map((item) => item.name).join(", ") : first.pack,
+    ...(order.discountCode ? [`code ${order.discountCode}`] : []),
+    reference,
+    ...(more.length || order.discountCode ? [] : [time]),
+  ].join(" · ");
   return {
-    subject: "[ascii_shop] New order",
-    lines: [`Order ${orderId} has been paid.`],
-    url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+    subject: `${kind}: ${paid} · ${scenes}`,
+    preview,
+    sale: {
+      title: `${kind}: ${paid}`,
+      items,
+      discount: discount
+        ? { label: discount, amount: amount(order.discount!) }
+        : null,
+      total: amount(order.total),
+      time,
+      reference,
+      test,
+    },
+    url: adminUrl(shopUrl, `/admin/orders/${order.id}`),
   };
 }
