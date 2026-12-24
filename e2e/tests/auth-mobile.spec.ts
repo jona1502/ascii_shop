@@ -57,7 +57,8 @@ test("the city keeps its letters in a low picture", async ({ page }) => {
   const canvas = await page.getByTestId("auth-art").locator("canvas").boundingBox();
   const picture = await art(page);
   expect(canvas!.height).toBeGreaterThanOrEqual(288);
-  expect(canvas!.y + canvas!.height).toBeCloseTo(picture.y + picture.height, 0);
+  // Anchored at the bottom, above the 1px border.
+  expect(picture.y + picture.height - (canvas!.y + canvas!.height)).toBeLessThanOrEqual(1);
 });
 
 test("from 1024px the picture keeps its own half", async ({ page }) => {
