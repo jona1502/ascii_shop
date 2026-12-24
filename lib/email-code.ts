@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { emailOTP } from "better-auth/plugins";
@@ -45,13 +46,20 @@ export async function refuseConfirmed(user: { emailVerified: boolean }) {
     });
 }
 
+const hashedCode = (code: string) =>
+  createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
+    .update(code)
+    .digest("base64url");
+
 /** Better Auth's own code plugin and the rules of the shop around it. */
 export function emailCodePlugins() {
   const otp = emailOTP({
     otpLength: codeRules.length,
     expiresIn: codeRules.expiresInSeconds,
     allowedAttempts: codeRules.attempts,
-    storeOTP: "hashed",
+    // Six digits are guessed in a moment from a plain hash. With the secret a
+    // copy of the database alone gives nothing away.
+    storeOTP: { hash: async (code: string) => hashedCode(code) },
     sendVerificationOTP: ({ email, otp: code, type }) =>
       mailCode(email, code, type),
   });

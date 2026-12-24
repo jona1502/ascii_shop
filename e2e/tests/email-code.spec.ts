@@ -1,5 +1,5 @@
 // Confirming an email address with the code from the mail.
-import { createHash, createHmac, randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { request, type Page } from "@playwright/test";
 import { appEnv, baseURL } from "../env.ts";
 import {
@@ -194,7 +194,7 @@ test("a taken address looks like a new one and gets no session", async ({
   await db.verification.updateMany({
     where: { identifier: `email-verification-otp-${taken.email}` },
     data: {
-      value: `${createHash("sha256").update(code).digest("base64url")}:0`,
+      value: `${createHmac("sha256", appEnv.BETTER_AUTH_SECRET).update(code).digest("base64url")}:0`,
     },
   });
   const answer = await verify(taken, code);

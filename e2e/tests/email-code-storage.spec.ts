@@ -5,7 +5,7 @@ import { codeFor, signUp } from "../support/auth";
 import { db, newCustomer } from "../support/database";
 import { expect, test } from "../support/fixtures";
 
-test.fixme("the code is stored as an HMAC with the secret", async ({ page }) => {
+test("the code is stored as an HMAC with the secret", async ({ page }) => {
   const person = newCustomer();
   await signUp(page, person);
   const code = await codeFor(person.email);
