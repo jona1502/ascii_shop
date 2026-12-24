@@ -142,7 +142,10 @@ export default async function AdminDiscountsPage() {
                       code.expiresAt
                         ? `expires ${day.format(code.expiresAt * 1000)}`
                         : "no expiry",
-                      code.firstOrderOnly && "first order only",
+                      code.firstOrder === "shop" &&
+                        "first order only, entered in the cart",
+                      code.firstOrder === "stripe" &&
+                        "first order only: not enforced",
                     ]
                       .filter(Boolean)
                       .join(" · ")}

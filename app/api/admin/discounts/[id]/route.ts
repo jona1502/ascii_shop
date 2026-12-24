@@ -1,4 +1,5 @@
 import { adminRoute } from "@/lib/admin-action";
+import { codeIdPattern } from "@/lib/discount-code-rules";
 import { setDiscountCodeActive } from "@/lib/discount-codes";
 import { respondDiscount } from "@/lib/discount-route";
 import { forgetPromoState } from "@/lib/promo-banner";
@@ -6,7 +7,7 @@ import { forgetPromoState } from "@/lib/promo-banner";
 /** Switches a discount code on or off. */
 export const PATCH = adminRoute(async ({ params, body, audit }) => {
   const id = String(params.id);
-  if (!/^promo_[A-Za-z0-9]{1,100}$/.test(id))
+  if (!codeIdPattern.test(id))
     return Response.json({ error: "Unknown code." }, { status: 404 });
   const { active } = body;
   if (typeof active !== "boolean")

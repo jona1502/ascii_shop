@@ -170,3 +170,11 @@ test("the promo banner settings are validated", async () => {
   ])
     assert.equal(validateSettingsInput(bad).ok, false, JSON.stringify(bad));
 });
+
+test("the banner can belong to a first-order code", async () => {
+  const { validateSettingsInput } = await load();
+  assert.equal(
+    validateSettingsInput({ promoCode: "first-order-WELCOME50" }).ok,
+    true,
+  );
+});

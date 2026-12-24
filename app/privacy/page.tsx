@@ -66,6 +66,7 @@ export default async function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Sign-in: keeps you signed in, for 7 days after your last use.</li>
           <li>Cart without an account: the chosen scenes, for 30 days.</li>
+          <li>First-order code entered in the cart: the code, for one day.</li>
           <li>
             Checkout without an account: the number of the payment process, for
             one day, so that the cart can be emptied after the purchase.

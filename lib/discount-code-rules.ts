@@ -2,12 +2,28 @@
 // No `@/` imports, so the tests load this file directly.
 import type Stripe from "stripe";
 import { priceText } from "../components/price-text.ts";
+import { minimumCharge } from "./discount-rules.ts";
 import { addDays, parseDay, startOfDay } from "./report-period.ts";
 import { checkoutOpen, type Settings } from "./settings-rules.ts";
 
 export const codeLimits = { min: 3, max: 30, redemptions: 1_000_000 };
 
 const codePattern = new RegExp(`^[A-Z0-9-]{${codeLimits.min},${codeLimits.max}}$`);
+// A first-order code is a coupon without a promotion code: customers cannot
+// type a coupon on Stripe's page, so only the shop can apply it. Its name is
+// part of its id, which keeps the name unique and makes it quick to find.
+export const firstOrderPrefix = "first-order-";
+export const firstOrderId = (code: string) => `${firstOrderPrefix}${code}`;
+export const isCode = (code: string) => codePattern.test(code);
+/** Ids of the two kinds of codes. */
+export const codeIdPattern = new RegExp(
+  `^(promo_[A-Za-z0-9]{1,100}|${firstOrderPrefix}[A-Z0-9-]{${codeLimits.min},${codeLimits.max}})$`,
+);
+
+export const isFirstOrderCoupon = (coupon: {
+  metadata: Record<string, string> | null;
+}) => coupon.metadata?.kind === "first_order";
+
 const requestPattern = /^[A-Za-z0-9-]{16,64}$/;
 /** Stripe accepts coupon dates up to five years ahead. */
 const maxAhead = 5 * 365 * 24 * 60 * 60;
@@ -116,7 +132,11 @@ export type DiscountCode = {
   code: string;
   /** "50% off" or, for codes made in the dashboard, "€5.00 off". */
   discount: string;
-  firstOrderOnly: boolean;
+  /**
+   * "shop": the shop checks it. "stripe": a promotion code with Stripe's own
+   * restriction, which does not hold in this shop's checkout.
+   */
+  firstOrder: "shop" | "stripe" | null;
   timesRedeemed: number;
   maxRedemptions: number | null;
   /** Unix seconds: the earlier end of the code and its coupon. */
@@ -164,7 +184,7 @@ export function toDiscountCode(
     id: source.id,
     code: source.code,
     discount: discountLabel(coupon),
-    firstOrderOnly: Boolean(source.restrictions?.first_time_transaction),
+    firstOrder: source.restrictions?.first_time_transaction ? "stripe" : null,
     timesRedeemed: source.times_redeemed,
     maxRedemptions: source.max_redemptions,
     expiresAt,
@@ -175,6 +195,87 @@ export function toDiscountCode(
     usable: status === "active" && !source.customer,
   };
 }
+
+/** A first-order coupon in the shape of the list. */
+export function couponToDiscountCode(
+  coupon: Stripe.Coupon,
+  now = new Date(),
+): DiscountCode {
+  const switchedOn = coupon.metadata?.active !== "false";
+  const status: CodeStatus = reached(
+    coupon.times_redeemed,
+    coupon.max_redemptions,
+  )
+    ? "used_up"
+    : coupon.redeem_by !== null && coupon.redeem_by <= now.getTime() / 1000
+      ? "expired"
+      : switchedOn && coupon.valid
+        ? "active"
+        : "off";
+  return {
+    id: coupon.id,
+    code: coupon.metadata?.code ?? coupon.id,
+    discount: discountLabel(coupon),
+    firstOrder: "shop",
+    timesRedeemed: coupon.times_redeemed,
+    maxRedemptions: coupon.max_redemptions,
+    expiresAt: coupon.redeem_by,
+    status,
+    canActivate: status === "off" && coupon.valid,
+    canDeactivate: status === "active",
+    usable: status === "active",
+  };
+}
+
+/**
+ * The discount of a first-order code on the prices of a checkout. Each price is
+ * reduced and rounded on its own, so however Stripe rounds the percentage, it
+ * takes off at least this much and never charges more than shown.
+ */
+export function priceWithCode(prices: readonly number[], percent: number) {
+  const sum = prices.reduce((total, price) => total + price, 0);
+  const discount = prices.reduce(
+    (total, price) => total + Math.floor((price * percent) / 100),
+    0,
+  );
+  const total = sum - discount;
+  return { discount, total, tooSmall: total > 0 && total < minimumCharge };
+}
+
+type SessionLike = {
+  id: string;
+  status: string | null;
+  metadata: Record<string, string> | null;
+};
+
+/**
+ * What the recent Checkout Sessions of one customer mean for a new first-order
+ * discount: whether one was already completed, and which open ones still hold
+ * the discount and have to be expired.
+ */
+export function openSessions(
+  sessions: readonly SessionLike[],
+  userId: string,
+  source: string,
+) {
+  const mine = sessions.filter(
+    ({ metadata }) =>
+      metadata?.source === source && metadata.user_id === userId,
+  );
+  return {
+    ordered: mine.some(({ status }) => status === "complete"),
+    expire: mine
+      .filter(
+        ({ status, metadata }) => status === "open" && metadata?.discount_code,
+      )
+      .map(({ id }) => id),
+  };
+}
+
+export const tooSmallMessage =
+  "With this code less than €0.50 would remain, which cannot be charged. Add another scene or remove the code.";
+export const unknownCodeMessage =
+  "This code is unknown or no longer valid. The field takes first-order codes; other codes are entered on the payment page.";
 
 /** Why the settings keep the banner off, or null if only Stripe can. */
 export function bannerBlocker(settings: Settings) {

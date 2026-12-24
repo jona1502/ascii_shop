@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getPreviewSources } from "@/components/preview-source";
 import { getSession } from "@/lib/auth";
+import { priceWithCode } from "@/lib/discount-code-rules";
 import { nextStepText, quote } from "@/lib/discount-rules";
+import { cartCode } from "@/lib/first-order";
 import { getCart, resolveCartEntries } from "@/lib/cart";
 import { getOwnedScenes } from "@/lib/ownership";
 import { getSettings } from "@/lib/settings";
@@ -48,6 +50,28 @@ export default async function CartPage() {
     settings.quantityDiscounts,
   );
   const money = (cents: number) => formatPrice.format(cents / 100);
+  const code = entries.length ? await cartCode(settings, session) : null;
+  const coded =
+    code?.state === "ok" ? priceWithCode(price.prices, code.percent) : null;
+  const total = coded?.total ?? price.total;
+  const reductions = [
+    ...(price.discount
+      ? [
+          {
+            label: `Quantity discount (${price.percent}% from ${price.step!.quantity} scenes)`,
+            amount: `−${money(price.discount)}`,
+          },
+        ]
+      : []),
+    ...(coded && code?.state === "ok"
+      ? [
+          {
+            label: `Code ${code.code} (${code.percent}% off)`,
+            amount: `−${money(coded.discount)}`,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <main className="wrap py-12 md:py-16">
@@ -58,20 +82,23 @@ export default async function CartPage() {
           signedIn={Boolean(session)}
           countCampaign={settings.campaignPurchases}
           checkoutClosed={checkoutClosed ? checkoutClosedMessage : undefined}
-          total={money(price.total)}
+          total={money(total)}
           priceNote={priceNote(process.env)}
-          totalCents={price.total}
+          totalCents={total}
           discount={
-            price.discount
+            reductions.length
+              ? { before: money(price.subtotal), lines: reductions }
+              : undefined
+          }
+          code={
+            settings.promotionCodes
               ? {
-                  before: money(price.subtotal),
-                  label: `Quantity discount (${price.percent}% from ${price.step!.quantity} scenes)`,
-                  amount: `−${money(price.discount)}`,
+                  applied: code && { code: code.code, state: code.state },
+                  tooSmall: coded?.tooSmall ?? false,
                 }
               : undefined
           }
           discountHint={price.next ? nextStepText(price.next) : undefined}
-          promotionCodes={settings.promotionCodes}
         />
       ) : (
         <div className="grid gap-4">

@@ -56,14 +56,13 @@ test("the admin creates, lists and deactivates codes", async ({ page }) => {
   await page.getByLabel("Percent off").fill("50");
   await page.getByLabel("Expires (optional)").fill("2030-06-30");
   await page.getByLabel("Maximum redemptions (optional)").fill("20");
-  await page.getByRole("checkbox", { name: /First order only/ }).check();
   // A double click creates one code.
   await page.getByRole("button", { name: "Create code" }).dblclick();
   await expect(page.getByText(`Code ${code} created.`)).toBeVisible();
   await expect(row(page, code)).toContainText("50% off");
   await expect(row(page, code)).toContainText("Active");
   await expect(row(page, code)).toContainText(
-    "0 / 20 redeemed · expires Jun 30, 2030 · first order only",
+    "0 / 20 redeemed · expires Jun 30, 2030",
   );
 
   const [made, ...more] = await stored(code);
@@ -71,7 +70,7 @@ test("the admin creates, lists and deactivates codes", async ({ page }) => {
   expect(made).toMatchObject({
     max_redemptions: 20,
     expires_at: Date.parse("2030-06-30T21:59:59Z") / 1000,
-    restrictions: { first_time_transaction: true },
+    restrictions: { first_time_transaction: false },
   });
   const { coupons } = await stripeDiscounts();
   expect(
@@ -119,7 +118,7 @@ test("the banner follows the code and the shop", async ({ page }) => {
   const code = newCode("BANNER");
   await createCode(page, code);
   await expect(row(page, code)).toBeVisible();
-  const text = `50% off your first order with ${code} <b>now</b>`;
+  const text = `50% off with ${code} <b>now</b>`;
   await saveBanner(page, code, text);
 
   // The switch is still off: nothing to advertise.
