@@ -66,7 +66,7 @@ Ist kein `customer` angegeben, gilt der Kauf für Stripe als erstmalig, auch fü
 ### Was möglich bleibt
 
 - Neues Konto mit anderer Adresse.
-- Ein vor der ersten Zahlung geöffneter Checkout ohne Code lässt sich danach noch bezahlen. Den Rabatt gibt es trotzdem nur einmal.
+- Wer eine Zahlungsseite mit Rabatt offen hat, kann innerhalb ihrer 31 Minuten zuerst eine andere ohne Code bezahlen und danach die mit Rabatt. Der Rabatt gilt dann für die zweite Bestellung, aber weiterhin nur einmal.
 - Mehr Einlösungen als `max_redemptions`, falls Stripe erst bei Zahlung zählt und viele Sitzungen offen sind (nicht geprüft).
 
 ### Nur mit Test-Key zu bestätigen
