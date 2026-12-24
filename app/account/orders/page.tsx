@@ -72,74 +72,72 @@ export default async function OrdersPage() {
                   </span>
                 </summary>
                 <div className="account-order-details">
-                  <div className="space-y-2">
+                  <div>
                     <p className="text-sm text-ink-mute">Order number</p>
                     <p className="break-all font-mono text-sm">{order.id}</p>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <CopyButton value={order.id} />
-                    </div>
+                    <CopyButton value={order.id} />
                   </div>
-                  <ul className="account-order-items">
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <span>
-                          {item.title} · {item.pack}
-                        </span>
-                        <span className="tabular-nums">
-                          {item.listPrice !== null &&
-                            item.listPrice !== item.price && (
-                              <s className="mr-2 text-ink-mute">
-                                {money.format(item.listPrice / 100)}
-                              </s>
-                            )}
-                          {money.format(item.price / 100)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                  {order.discount ? (
-                    <p className="break-words text-sm text-ink-mute">
-                      {discountText(order)}, already included:{" "}
-                      {money.format(order.discount / 100)}
-                    </p>
-                  ) : null}
-                  {order.refundedAmount > 0 && (
-                    <p className="text-sm text-ink-mute">
-                      Refunded: {money.format(order.refundedAmount / 100)}
-                    </p>
-                  )}
-                  {order.status === "PENDING" && (
-                    <p className="text-sm text-ink-mute">
-                      {order.paymentFailedAt
-                        ? "The payment did not go through, so there is nothing to download."
-                        : "Your downloads appear here once the payment is confirmed."}
-                    </p>
-                  )}
-                  {testPurchase && (
-                    <p className="text-sm text-ink-mute">
-                      This was a test purchase without a real payment, so it has
-                      no downloads.
-                    </p>
-                  )}
+                  <div>
+                    <ul className="account-order-items">
+                      {items.map((item) => (
+                        <li key={item.id}>
+                          <span>
+                            {item.title} · {item.pack}
+                          </span>
+                          <span className="tabular-nums">
+                            {item.listPrice !== null &&
+                              item.listPrice !== item.price && (
+                                <s className="mr-2 text-ink-mute">
+                                  {money.format(item.listPrice / 100)}
+                                </s>
+                              )}
+                            {money.format(item.price / 100)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {order.discount ? (
+                      <p className="break-words text-sm text-ink-mute">
+                        {discountText(order)}, already included:{" "}
+                        {money.format(order.discount / 100)}
+                      </p>
+                    ) : null}
+                    {order.refundedAmount > 0 && (
+                      <p className="text-sm text-ink-mute">
+                        Refunded: {money.format(order.refundedAmount / 100)}
+                      </p>
+                    )}
+                    {order.status === "PENDING" && (
+                      <p className="text-sm text-ink-mute">
+                        {order.paymentFailedAt
+                          ? "The payment did not go through, so there is nothing to download."
+                          : "Your downloads appear here once the payment is confirmed."}
+                      </p>
+                    )}
+                    {testPurchase && (
+                      <p className="text-sm text-ink-mute">
+                        This was a test purchase without a real payment, so it has
+                        no downloads.
+                      </p>
+                    )}
+                    {downloadable && revoked && (
+                      <p className="text-sm text-ink-mute">
+                        The downloads of this order are blocked at the moment.
+                      </p>
+                    )}
+                  </div>
                   {downloadable && (
-                    <>
-                      {revoked && (
-                        <p className="text-sm text-ink-mute">
-                          The downloads of this order are blocked at the moment.
-                        </p>
+                    <div>
+                      {!revoked && (
+                        <Link
+                          className="inline-flex min-h-11 items-center text-sm underline"
+                          href="/account"
+                        >
+                          Download in My wallpapers
+                        </Link>
                       )}
-                      <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
-                        {!revoked && (
-                          <Link
-                            className="inline-flex min-h-11 items-center text-sm underline"
-                            href="/account"
-                          >
-                            Download in My wallpapers
-                          </Link>
-                        )}
-                        <ResendLinks orderId={order.id} email={order.email} />
-                      </div>
-                    </>
+                      <ResendLinks orderId={order.id} email={order.email} />
+                    </div>
                   )}
                 </div>
               </details>

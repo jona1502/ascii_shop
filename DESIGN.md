@@ -140,7 +140,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Label über dem Feld, 14px, Gewicht 500.
 - Eingabefeld: Höhe 44px, Rahmen `line-control`, Radius `sm`. Fokus: Rahmen `ink`, 3px Ring in `line`.
 - Fehler unter dem Feld in `danger`, 14px.
-- Kontoeinstellungen: Abschnitte Profil und E-Mail links, Passwort rechts (ab 1024px, darunter alles untereinander), getrennt durch `line`. Unten über beide Spalten die „Danger zone“ mit „Delete account“ als Text-Button in `danger`.
+- Kontoeinstellungen: Felder in umrandeten Kästen über die ganze Inhaltsbreite, ausnahmsweise nicht auf 400px begrenzt. Ab 1280px Profil, E-Mail und Passwort nebeneinander, ab 768px zwei Spalten (Passwort über die volle Breite), darunter eine. Unten abgesetzt die „Danger zone“ als Kasten über die volle Breite mit „Delete account“ als Text-Button in `danger`.
 
 ### Konto
 
