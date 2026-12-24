@@ -74,7 +74,7 @@ function scene(
     offers: {
       "@type": "Offer",
       url: absolute(origin, path),
-      // As on the page: the final price including VAT.
+      // As on the page: the final price.
       price: (product.packages[0].price / 100).toFixed(2),
       priceCurrency: "EUR",
       availability: `${context}/${checkoutOpen ? "InStock" : "OutOfStock"}`,

@@ -26,6 +26,7 @@ import {
   shopStripe,
 } from "@/lib/stripe-mode";
 import { sellerStatus } from "@/lib/seller";
+import { taxStatus } from "@/lib/tax-mode";
 import { legalTexts } from "@/content/legal";
 import { mailTextsStatus } from "@/lib/legal-rules";
 
@@ -48,6 +49,7 @@ export type Health = {
   };
   settingsFallback: boolean;
   seller: ReturnType<typeof sellerStatus>;
+  tax: ReturnType<typeof taxStatus>;
   legalMail: ReturnType<typeof mailTextsStatus>;
   backup: BackupAssessment;
   cleanup: CleanupAssessment;
@@ -252,6 +254,7 @@ export async function loadHealth(): Promise<Health> {
     webhook,
     settingsFallback: settingsFellBack(),
     seller: sellerStatus(env),
+    tax: taxStatus(env),
     legalMail: mailTextsStatus(env, legalTexts),
     backup,
     cleanup,

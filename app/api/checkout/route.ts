@@ -20,6 +20,7 @@ import {
 import { loadSettings } from "@/lib/settings";
 import { checkoutClosedMessage, checkoutOpen } from "@/lib/settings-rules";
 import { checkoutSource, currency, getStripe } from "@/lib/stripe";
+import { checkoutTax, taxMode } from "@/lib/tax-mode";
 
 export async function POST(request: Request) {
   if (!isShopOrigin(request))
@@ -27,6 +28,17 @@ export async function POST(request: Request) {
   const settings = await loadSettings();
   if (!checkoutOpen(settings))
     return Response.json({ error: checkoutClosedMessage }, { status: 503 });
+  const mode = taxMode(process.env);
+  if (!mode) {
+    console.error(
+      "Checkout refused: SHOP_TAX_MODE is neither \"stripe\" nor \"none\".",
+    );
+    return Response.json(
+      { error: "Checkout is temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+  const { automaticTax, priceTax } = checkoutTax(mode);
   const body: unknown = await request.json().catch(() => null);
   const problem = consentProblem(body);
   if (problem) return Response.json({ error: problem }, { status: 400 });
@@ -90,7 +102,7 @@ export async function POST(request: Request) {
       // wording of the button that binds the customer.
       submit_type: "pay",
       allowed_payment_method_types: allowed,
-      automatic_tax: { enabled: true },
+      automatic_tax: automaticTax,
       billing_address_collection: "required",
       success_url: `${shopOrigin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${shopOrigin}/cart`,
@@ -109,7 +121,7 @@ export async function POST(request: Request) {
         price_data: {
           currency,
           unit_amount: price.prices[index],
-          tax_behavior: "inclusive",
+          ...priceTax,
           product_data: {
             name: `${product.name} · ${plan.name}`,
             ...(price.prices[index] < plan.price

@@ -25,6 +25,7 @@ export function ProductDetail({
   sources,
   checkoutClosed,
   owned = [],
+  priceNote,
 }: {
   product: Product;
   /** Name of its category, with a link while the shop offers it. */
@@ -38,6 +39,8 @@ export function ProductDetail({
   checkoutClosed?: string;
   /** Scenes (or variants) the signed-in customer has bought already. */
   owned?: string[];
+  /** What the price says about VAT, if anything. */
+  priceNote?: string;
 }) {
   const [variantId, setVariantId] = useState(initialVariant);
   const variant = variants.find(({ param }) => param === variantId);
@@ -162,7 +165,7 @@ export function ProductDetail({
           <div className="shop-purchase">
             <p>
               <span className="price">{priceText(selected.price)}</span>{" "}
-              <span className="shop-muted">incl. VAT</span>
+              {priceNote && <span className="shop-muted">{priceNote}</span>}
             </p>
             {checkoutClosed && (
               <p role="status" className="text-sm text-ink-mute">
