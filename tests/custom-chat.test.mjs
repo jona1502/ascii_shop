@@ -290,3 +290,19 @@ test("the mail to the customer links the chat and holds no text of it", async ()
   const html = await render(createElement(CustomNewsEmail, { url }));
   assert.ok(html.includes(`href="${url}"`));
 });
+
+test("each batch of unread messages has its own alert slot", { todo: true }, async () => {
+  const { sendMessage } = await service();
+  const { alertKey } = await import("../lib/notify-rules.ts");
+  const { deps, sent, order, messages } = setup();
+  await sendMessage({ ...fromCustomer, body: "one" }, deps);
+  // Read, and at once a new message: within the five minutes of the claim.
+  const read = new Date(messages()[0].createdAt.getTime());
+  order().shopReadAt = read;
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await sendMessage({ ...fromCustomer, body: "two" }, deps);
+  assert.deepEqual(
+    sent.alerts.map(({ kind, ...detail }) => alertKey(kind, detail)),
+    ["notify:custom-message:c1:0", `notify:custom-message:c1:${read.getTime()}`],
+  );
+});
