@@ -2,7 +2,7 @@
  * A Prisma client in memory that records every call, as far as the cleanup
  * needs it. Conditions on relations are left to the real database.
  */
-const reads = ["findMany", "findUnique", "findFirst", "count", "groupBy", "aggregate"];
+const reads = ["findMany", "findUnique", "findUniqueOrThrow", "findFirst", "count", "groupBy", "aggregate"];
 const relations = ["orders", "sessions", "cart", "customOrders"];
 
 const lower = (value) => (typeof value === "string" ? value.toLowerCase() : value);
@@ -12,6 +12,8 @@ const operators = {
   gt: (value, bound) => value != null && value > bound,
   gte: (value, bound) => value != null && value >= bound,
   not: (value, bound) => value !== bound,
+  // Prisma passes LIKE wildcards through, so callers escape them.
+  startsWith: (value, prefix) => value?.startsWith(prefix.replaceAll("\\", "")) ?? false,
   in: (value, list, condition) =>
     condition.mode === "insensitive"
       ? list.map(lower).includes(lower(value))
@@ -60,6 +62,11 @@ export function fakeDb(tables = {}) {
         .map((row) => ({ ...row }));
     },
     findUnique: ({ where }) => rows(model).find((row) => matches(row, where)) ?? null,
+    findUniqueOrThrow: ({ where }) => {
+      const row = rows(model).find((entry) => matches(entry, where));
+      if (!row) throw new Error(`No ${model} found`);
+      return { ...row };
+    },
     findFirst: ({ where } = {}) => {
       const row = rows(model).find((entry) => matches(entry, where));
       return row ? { ...row } : null;
