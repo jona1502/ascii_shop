@@ -179,7 +179,6 @@ test("a customer pays for a custom wallpaper and gets no links yet", async ({
     status: "PAID",
     total: 999,
     userId: customer.id,
-    mailedAt: null,
     customOrder: { id: draft.id, status: "IN_PROGRESS" },
   });
   expect(paid.items).toMatchObject([
@@ -192,6 +191,10 @@ test("a customer pays for a custom wallpaper and gets no links yet", async ({
       (mail) => mail.subject === "Order confirmation",
     );
   const mail = await waitForMail(customer.email, "Order confirmation");
+  // The confirmation is the only order mail, so the order counts as mailed.
+  await expect
+    .poll(async () => (await db.order.findUniqueOrThrow({ where })).mailedAt)
+    .not.toBeNull();
   expect(mail.html).toContain(paid.id);
   expect(mail.html).not.toContain("Waffle");
   expect(linksIn(mail).join(" ")).toContain(`/account/custom/${draft.id}`);
@@ -266,7 +269,7 @@ test("a payment without its draft is kept and reported", async ({
   const paid = await db.order.findUniqueOrThrow({
     where: { stripeSessionId: session.id },
   });
-  expect(paid).toMatchObject({ status: "PAID", mailedAt: null });
+  expect(paid).toMatchObject({ status: "PAID" });
   await expect
     .poll(async () =>
       (await mailsTo("operator@example.test")).some(

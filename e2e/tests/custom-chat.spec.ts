@@ -15,7 +15,7 @@ async function newPage(browser: Browser, options = {}) {
   return context.newPage();
 }
 
-test("customer and shop talk until the customer is happy", async ({
+test("customer and shop talk, and the shop marks the order as done", async ({
   page,
   browser,
 }) => {
@@ -36,12 +36,15 @@ test("customer and shop talk until the customer is happy", async ({
     .getByRole("link", { name: "Custom orders" })
     .click();
   await page.getByRole("link", { name: /Hamburg harbour/ }).click();
-  await expect(page.getByText("In the works")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Custom wallpaper", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("This order is done.")).toHaveCount(0);
 
   const chat = page.getByRole("list", { name: "Messages" });
   const field = page.getByLabel("Your message");
   await field.fill(html);
-  await page.getByRole("button", { name: "Send message" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(chat.getByText(html)).toBeVisible();
   await expect(chat.locator("img, b, a")).toHaveCount(0);
   await expect(field).toHaveValue("");
@@ -61,36 +64,42 @@ test("customer and shop talk until the customer is happy", async ({
   // Typed text survives the poll that brings the answer.
   await field.fill("Still typing");
   await shop.getByLabel("Your reply").fill("A first look.\nWhat do you think?");
-  await shop.getByRole("button", { name: "Send reply" }).click();
+  await shop.getByRole("button", { name: "Send", exact: true }).click();
   await expect(shop.getByText("Reply sent.")).toBeVisible();
-  await shop.getByRole("button", { name: "Mark preview ready" }).click();
-  await expect(shop.getByRole("button", { name: "Back to work" })).toBeVisible();
 
   await expect(chat.getByText("A first look.")).toBeVisible(polled);
-  await expect(page.getByText("Preview ready")).toBeVisible(polled);
   await expect(field).toHaveValue("Still typing");
   await waitForMail(customer.email, news);
-  const mails = (await mailsTo(customer.email)).filter((m) => m.subject === news);
-  expect(mails).toHaveLength(1);
-  expect(mails[0].text).not.toContain("A first look");
+  const newsMails = async () =>
+    (await mailsTo(customer.email)).filter((m) => m.subject === news);
+  expect(await newsMails()).toHaveLength(1);
+  expect((await newsMails())[0].text).not.toContain("A first look");
 
-  await page.getByText("I'm happy with it", { exact: true }).click();
-  await page.getByRole("button", { name: "Yes, approve it" }).click();
-  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
-  expect(await status()).toBe("APPROVED");
-  await expect(shop.getByText("Approved, to deliver")).toBeVisible(polled);
-
+  // Done: said in one line, writing stays possible, no mail of its own.
+  await shop.getByRole("button", { name: "Mark as done" }).click();
+  await expect(shop.getByRole("button", { name: "Reopen" })).toBeVisible();
+  await expect(page.getByText("This order is done.")).toBeVisible(polled);
   await field.fill("One more thing");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByText("In the works")).toBeVisible();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(chat.getByText("One more thing")).toBeVisible();
+  expect(await status()).toBe("DELIVERED");
+  expect(await newsMails()).toHaveLength(1);
+
+  await shop.getByRole("button", { name: "Reopen" }).click();
+  await expect(shop.getByRole("button", { name: "Mark as done" })).toBeVisible();
+  await expect(page.getByText("This order is done.")).toHaveCount(0, polled);
   expect(await status()).toBe("IN_PROGRESS");
 
   expect(
     await db.auditLog.findMany({
       where: { targetId: id },
+      orderBy: { createdAt: "asc" },
       select: { action: true },
     }),
-  ).toEqual([{ action: "custom_order.preview_ready" }]);
+  ).toEqual([
+    { action: "custom_order.done" },
+    { action: "custom_order.reopen" },
+  ]);
 
   // Without JavaScript the form is a plain post.
   const plain = await newPage(browser, {
@@ -99,7 +108,7 @@ test("customer and shop talk until the customer is happy", async ({
   });
   await plain.goto(`/account/custom/${id}`);
   await plain.getByLabel("Your message").fill("Sent without scripts");
-  await plain.getByRole("button", { name: "Send message" }).click();
+  await plain.getByRole("button", { name: "Send", exact: true }).click();
   await expect(
     plain.getByRole("list", { name: "Messages" }).getByText("Sent without scripts"),
   ).toBeVisible();
