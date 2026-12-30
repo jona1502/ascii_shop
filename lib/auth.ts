@@ -10,6 +10,7 @@ import {
   unusedSessionPaths,
 } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
+import { eraseCustomOrders } from "@/lib/custom-order-erase";
 import { sendAuthMail } from "@/lib/email";
 import { emailCodePlugins, refuseConfirmed } from "@/lib/email-code";
 import { sameEmail } from "@/lib/email-match";
@@ -79,6 +80,12 @@ function configureAuth() {
         enabled: true,
         sendDeleteAccountVerification: ({ user, url }) =>
           sendAuthMail(user.email, url, "delete", user.id),
+        // Before the account goes: the database then clears `userId`.
+        beforeDelete: async (user) => {
+          await prisma.$transaction((tx) =>
+            eraseCustomOrders(tx, { userId: user.id }),
+          );
+        },
         // Without the account nobody could find or anonymize these rows. Mails
         // about orders stay with the order.
         afterDelete: async (user) => {

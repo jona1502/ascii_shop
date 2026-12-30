@@ -217,8 +217,34 @@ export async function buildCustomerExport(id: string, now = new Date()) {
     },
   });
 
+  // By order too: a paid one outlives a deleted account.
+  const customOrders = await prisma.customOrder.findMany({
+    where: {
+      OR: [
+        { userId: id },
+        { orderId: { in: ownOrders.map((order) => order.id) } },
+      ],
+    },
+    orderBy: { createdAt: "asc" },
+    include: {
+      messages: {
+        orderBy: { createdAt: "asc" },
+        include: { attachments: { orderBy: { createdAt: "asc" } } },
+      },
+    },
+  });
+
   return shapeCustomerExport(
-    { user, accounts, sessions, orders, emails, downloads, withdrawals },
+    {
+      user,
+      accounts,
+      sessions,
+      orders,
+      emails,
+      downloads,
+      withdrawals,
+      customOrders,
+    },
     now,
   );
 }

@@ -16,5 +16,8 @@ export const POST = adminRoute(async ({ request, admin, body, audit }) => {
     return customerError("This account is already anonymized.", 409);
   if (result === "mismatch")
     return customerError("Confirmation does not match the email.", 400);
-  return { ok: true, ...result };
+  // Internal: the objects are deleted on the server, once files are stored.
+  const { attachmentKeys, ...counts } = result;
+  void attachmentKeys;
+  return { ok: true, ...counts };
 });

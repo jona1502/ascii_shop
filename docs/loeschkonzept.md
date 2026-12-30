@@ -40,6 +40,12 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 | `Setting` | Konto-ID des Admins, der zuletzt geändert hat | Einstellungen, Stand von Backup und Aufräumlauf | Bleibt | keine |
 | `Category`, `Product`, `ProductFile` | keine | Katalog | Bleiben | keine |
 
+### Individuelle Aufträge beim Löschen und Anonymisieren
+
+Löscht eine Person ihr Konto oder anonymisiert der Admin es, werden unbezahlte Entwürfe gelöscht. Bezahlte Aufträge bleiben bei ihrer Bestellung, ohne Beschreibung, Chat und Einträge zu Anhängen. Motivart, Bildschirm, Preis und Status bleiben. Die Dateien im Bucket werden noch nicht gelöscht, weil es Anhänge erst mit einem späteren Ausbau gibt.
+
+Der Datenexport eines Kunden enthält seine Aufträge mit Beschreibung, Chat und den Namen der Anhänge.
+
 ### Was „ohne jede Spur“ bei Konten heißt
 
 Ein nie bestätigtes Konto wird nur gelöscht, wenn alles zutrifft: älter als die Frist, keine Bestellung zum Konto oder zur E-Mail-Adresse, kein individueller Auftrag, kein Warenkorb mit Inhalt, keine laufende Sitzung, nicht gesperrt (also auch nicht anonymisiert), kein Admin, kein Eintrag im Audit-Log zu diesem Konto und keine Mail an das Konto innerhalb der Frist. Mit dem Konto gehen seine Einträge im Mail-Log ohne Bestellbezug und seine offenen Links.

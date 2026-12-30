@@ -1,4 +1,5 @@
 import type { AdminContext } from "@/lib/admin-action";
+import { eraseCustomOrders } from "@/lib/custom-order-erase";
 import {
   anonymizedEmail,
   anonymizedUserData,
@@ -23,6 +24,8 @@ type Audit = AdminContext["audit"];
  *   cleared
  * - download records of those orders: kept as proof of delivery, the IP
  *   hashes cleared
+ * - custom orders: see `eraseCustomOrders`. `attachmentKeys` comes back besides
+ *   the counts, the objects in the bucket are not deleted here
  * - withdrawal declarations that name those orders or the old address: kept
  *   with their time and order number, address replaced, name and items
  *   cleared
@@ -32,7 +35,8 @@ type Audit = AdminContext["audit"];
  *
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
- * an earlier read. Returns "notfound", "already", "mismatch" or the counts.
+ * an earlier read. Returns "notfound", "already", "mismatch" or the counts with
+ * the attachment keys.
  *
  * The audit entry holds ids and counts only, never the old address, because
  * the audit log is append-only.
@@ -124,6 +128,9 @@ export async function anonymizeCustomer(
       },
       data: { email: replacement, name: "", items: "" },
     });
+    const { attachmentKeys, ...custom } = await eraseCustomOrders(tx, {
+      OR: [{ userId: user.id }, { orderId: { in: orderIds } }],
+    });
     await tx.user.update({
       where: { id: user.id },
       data: anonymizedUserData(user.id),
@@ -136,6 +143,9 @@ export async function anonymizeCustomer(
       mailLogsAnonymized: mails.count,
       downloadIpsCleared: downloads.count,
       withdrawalsAnonymized: withdrawals.count,
+      customDraftsDeleted: custom.draftsDeleted,
+      customOrdersScrubbed: custom.ordersScrubbed,
+      customMessagesDeleted: custom.messagesDeleted,
     };
     await audit(
       {
@@ -146,6 +156,6 @@ export async function anonymizeCustomer(
       },
       tx,
     );
-    return result;
+    return { ...result, attachmentKeys };
   });
 }
