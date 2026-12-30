@@ -214,7 +214,9 @@ test("a customer pays for a custom wallpaper and gets no links yet", async ({
   ).toHaveAttribute("href", `/account/custom/${draft.id}`);
 
   await page.goto("/account/orders");
-  await page.getByText(`#${paid.id.slice(-8).toUpperCase()}`).click();
+  // In work, so its entry is open.
+  await expect(page.getByText(`#${paid.id.slice(-8).toUpperCase()}`))
+    .toBeVisible();
   await expect(
     page.getByRole("link", { name: "Open the chat" }),
   ).toHaveAttribute("href", `/account/custom/${draft.id}`);

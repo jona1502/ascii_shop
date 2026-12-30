@@ -33,9 +33,9 @@ test("customer and shop talk, and the shop marks the order as done", async ({
   await page.goto("/account");
   await page
     .getByRole("navigation", { name: "Account" })
-    .getByRole("link", { name: "Custom orders" })
+    .getByRole("link", { name: "Orders" })
     .click();
-  await page.getByRole("link", { name: /Hamburg harbour/ }).click();
+  await page.getByRole("link", { name: "Open the chat" }).click();
   await expect(
     page.getByRole("heading", { name: "Custom wallpaper", level: 1 }),
   ).toBeVisible();
@@ -54,7 +54,7 @@ test("customer and shop talk, and the shop marks the order as done", async ({
   await shop.goto("/admin/custom");
   const row = shop.getByRole("listitem").filter({ hasText: customer.email });
   await expect(row.getByText("Unread")).toBeVisible();
-  await row.getByRole("link", { name: "Open chat" }).click();
+  await row.getByRole("link", { name: "Open order" }).click();
   await expect(shop.getByRole("list", { name: "Messages" }).getByText(html))
     .toBeVisible();
   await expect
@@ -142,7 +142,6 @@ test("a custom order is private", async ({ page }) => {
   }
   expect((await page.request.get(`/api/admin/custom/${id}`)).status()).toBe(403);
   await page.goto("/account");
-  await expect(page.getByRole("link", { name: "Custom orders" })).toHaveCount(0);
 });
 
 test("an unpaid order says so", async ({ page }) => {

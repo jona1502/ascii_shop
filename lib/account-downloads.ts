@@ -5,6 +5,7 @@ import {
   type LibraryOrder,
 } from "./account-library";
 import { getProductsAnyStatus } from "./catalog";
+import { isUnread } from "./custom-chat-rules";
 import { prisma } from "./db";
 import { maxDownloadsPerLink } from "./download-rules";
 
@@ -15,17 +16,45 @@ export const newestLink = {
   select: { revokedAt: true },
 } as const;
 
-export async function getAccountOrders(userId: string) {
-  const orders = await prisma.order.findMany({
-    where: { userId },
+/**
+ * The orders of the account. A custom order belongs to who asked for it, so it
+ * is listed even if its payment was matched to no or another account, and its
+ * details are shown to nobody else.
+ */
+export async function getAccountOrders(userId: string, db = prisma) {
+  // An undefined value would drop the condition.
+  if (!userId) return [];
+  const orders = await db.order.findMany({
+    where: { OR: [{ userId }, { customOrder: { is: { userId } } }] },
     orderBy: { createdAt: "desc" },
     include: {
       items: { orderBy: { id: "asc" }, include: { links: newestLink } },
-      customOrder: { select: { id: true } },
+      customOrder: {
+        select: {
+          id: true,
+          userId: true,
+          motif: true,
+          description: true,
+          screen: true,
+          status: true,
+          lastMessageAt: true,
+          customerReadAt: true,
+        },
+      },
     },
   });
-  return orders.map((order) => ({
+  return orders.map(({ customOrder, ...order }) => ({
     ...order,
+    customOrder:
+      customOrder?.userId === userId
+        ? {
+            ...customOrder,
+            unread: isUnread(
+              customOrder.lastMessageAt,
+              customOrder.customerReadAt,
+            ),
+          }
+        : null,
     items: order.items.map(({ links, ...item }) => ({
       ...item,
       linkRevoked: Boolean(links[0]?.revokedAt),

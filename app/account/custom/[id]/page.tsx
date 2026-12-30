@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { priceText } from "@/components/price-text";
 import { getSession } from "@/lib/auth";
 import { chatForCustomer } from "@/lib/custom-chat";
 import { findForUser } from "@/lib/custom-order";
@@ -9,6 +10,7 @@ import {
   motifs,
   screens,
 } from "@/lib/custom-order-rules";
+import { statusLabels } from "@/lib/order-status";
 import { noindex } from "@/lib/seo";
 import { CustomChat } from "./chat";
 
@@ -36,6 +38,8 @@ export default async function CustomOrderPage({
     ["Ordered", date.format(order.createdAt)],
     ["Motif", motifs.find(({ value }) => value === order.motif)?.label],
     ["Screen", screens.find(({ value }) => value === order.screen)?.label],
+    ["Price", priceText(order.priceCents)],
+    ["Payment", order.order ? statusLabels[order.order.status] : "Not paid"],
   ];
   const brief = (
     <section
@@ -59,6 +63,14 @@ export default async function CustomOrderPage({
 
   return (
     <main className="wrap account-main">
+      <p>
+        <Link
+          href="/account/orders"
+          className="inline-flex min-h-11 items-center text-sm underline"
+        >
+          Back to orders
+        </Link>
+      </p>
       {order.status === "DRAFT" ? (
         <>
           <h1>Custom wallpaper</h1>

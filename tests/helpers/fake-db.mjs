@@ -31,8 +31,12 @@ export function matches(row, where = {}) {
       return Boolean(row[key]) && matches(row[key], condition.is);
     if (condition === null || typeof condition !== "object" || condition instanceof Date)
       return (row[key] ?? null) === condition;
-    return Object.entries(condition).every(([operator, bound]) => {
+    return Object.entries(condition).every(([operator, given]) => {
       if (!(operator in operators)) throw new Error(`Unknown operator ${operator}`);
+      // A reference to another column of the row, see `fields`.
+      const bound = given?.column ? row[given.column] : given;
+      // As in SQL, nothing compares with a missing column.
+      if (given?.column && bound == null) return false;
       return operators[operator](row[key], bound, condition);
     });
   });
@@ -136,6 +140,8 @@ export function fakeDb(tables = {}) {
           {},
           {
             get(_, method) {
+              if (method === "fields")
+                return new Proxy({}, { get: (_, column) => ({ column }) });
               return async (args) => {
                 calls.push({ model: name, method, args });
                 const error = fail.get(`${name}.${method}`);

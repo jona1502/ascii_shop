@@ -9,15 +9,25 @@ const config: NextConfig = {
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   // The account layout cannot know its path. So that the link of a mail leads
   // back after signing in, a visitor without a session cookie is sent on here.
-  redirects: async () =>
-    ["/account/custom", "/account/custom/:id"].map((source) => ({
+  redirects: async () => [
+    ...[
+      ["/account/custom", "/account/orders"],
+      ["/account/custom/:id", "/account/custom/:id"],
+    ].map(([source, next]) => ({
       source,
       missing: [
-        { type: "cookie", key: "better-auth.session_token" },
-        { type: "cookie", key: "__Secure-better-auth.session_token" },
+        { type: "cookie" as const, key: "better-auth.session_token" },
+        { type: "cookie" as const, key: "__Secure-better-auth.session_token" },
       ],
-      destination: `/sign-in?next=${source}`,
+      destination: `/sign-in?next=${next}`,
       permanent: false,
     })),
+    // The list of custom orders is part of Orders.
+    {
+      source: "/account/custom",
+      destination: "/account/orders",
+      permanent: false,
+    },
+  ],
 };
 export default config;

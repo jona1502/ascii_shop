@@ -167,8 +167,9 @@ Oben Titel und Einleitung, darunter über die Inhaltsbreite ein Bild mit Beispie
 - Anhänge stehen unter dem Text als Raster mit zwei Spalten (mobil eine). Bilder und Videos liegen in einem Feld 16:9, ganz sichtbar statt beschnitten; ein Bild öffnet sich per Klick in einem neuen Tab, ein Video hat Bedienelemente und startet nie von selbst. Darunter stehen Dateiname in JetBrains Mono, Größe und „Download“, bei ZIP nur diese Zeile.
 - Unter dem Textfeld ein Feld „Attach files“ mit Vorschau und „Remove“ je Datei, beim Senden ein Fortschrittsbalken. Der Knopf heißt „Send“. Ohne JavaScript fehlt das Dateifeld.
 - Die offene Seite fragt alle 15 Sekunden nach, nur solange der Tab sichtbar ist. Neue Nachrichten werden Screenreadern angesagt.
-- Kundenseite: Überschrift, Chat und daneben (mobil darüber) die Beschreibung des Auftrags. Nur ein erledigter, erstatteter oder strittiger Auftrag zeigt eine Zeile dazu.
-- Admin: derselbe Chat, daneben Beschreibung, Kunde und Bestellung, als einziger Statusknopf „Mark as done“ oder „Reopen“.
+- Kundenseite: Link zurück zu „Orders“, Überschrift, Chat und daneben (mobil darüber) die Beschreibung des Auftrags mit Preis und Zahlung. Nur ein erledigter, erstatteter oder strittiger Auftrag zeigt eine Zeile dazu.
+- „Orders“ im Konto: Ein individueller Auftrag ist ein Eintrag wie jeder andere, mit Motiv, Bildschirm, Stand, Beschreibung und „Open the chat“. Er ist offen, solange er in Arbeit ist oder eine neue Nachricht hat, und trägt dann „New message“.
+- Admin: derselbe Chat, daneben (mobil darüber) die Felder „Customer“, „What they want“ und „Order and payment“, als einziger Statusknopf „Mark as done“ oder „Reopen“.
 
 ### Anmeldeseiten
 

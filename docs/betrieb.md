@@ -137,7 +137,7 @@ Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilde
 Kunden bestellen auf `/custom` ein eigenes Motiv für 9,99 € und zahlen sofort. Vor dem Einschalten die offenen Punkte in [docs/plans/custom-anfragen.md](plans/custom-anfragen.md#vor-dem-einschalten-zu-klären) klären.
 
 1. **Einschalten:** Admin, Settings, „Custom orders“ (ab Werk aus). Dort auch die Obergrenze für offene Aufträge setzen. Ausschalten stoppt nur neue Bestellungen, laufende Chats gehen weiter.
-2. **Neuer Auftrag:** Es kommt die Mail „New order“, bei individuellen Aufträgen auch dann, wenn sie in den Settings aus ist. Unter Admin, Custom orders stehen alle bezahlten Aufträge, ungelesene oben, mit Motiv, Beschreibung und Bildschirm.
+2. **Neuer Auftrag:** Es kommt die Mail „New order“, bei individuellen Aufträgen auch dann, wenn sie in den Settings aus ist. Unter Admin, Custom orders stehen alle bezahlten Aufträge, ungelesene oben, mit Name und Adresse, Wunsch, Stand, Zahlung und letzter Nachricht. „Open order“ zeigt neben dem Chat den Kunden („Customer“), den Wunsch („What they want“) sowie Bestellung und Zahlung („Order and payment“). Die Übersicht („Overview“) nennt, wie viele Aufträge in Arbeit und wie viele ungelesen sind, sobald es einen gibt. In Arbeit zählen wie bei der Obergrenze keine erstatteten und keine gesperrter Konten, im Livebetrieb auch keine Testaufträge. Gelöschte und anonymisierte Konten stehen ohne Adresse da.
 3. **Antworten:** Im Chat des Auftrags schreiben und mit „Attach files“ Bilder oder Videos schicken. Der Kunde bekommt je Schwung ungelesener Nachrichten eine Mail mit dem Link.
 4. **Rendern:** Die Szene wie jede andere im Art-Repo anlegen, mit `scene.json`, und im Shop-Repo rendern, ohne etwas hochzuladen:
 
