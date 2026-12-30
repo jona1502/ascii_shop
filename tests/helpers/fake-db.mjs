@@ -76,6 +76,19 @@ export function fakeDb(tables = {}) {
       rows(model).push(row);
       return { ...row };
     },
+    createMany: ({ data, skipDuplicates }) => {
+      let count = 0;
+      for (const entry of [data].flat()) {
+        const same = (row) =>
+          Object.entries(entry).every(([field, value]) =>
+            field === "sortOrder" ? true : row[field] === value,
+          );
+        if (skipDuplicates && rows(model).some(same)) continue;
+        rows(model).push({ id: `${model}-${rows(model).length + 1}`, ...entry });
+        count++;
+      }
+      return { count };
+    },
     updateMany: ({ where, data }) => {
       const found = rows(model).filter((row) => matches(row, where));
       for (const row of found) Object.assign(row, data);
