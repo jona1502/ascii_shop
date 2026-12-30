@@ -1,7 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  FileChoice,
+  sendWithFiles,
+  UploadProgress,
+  useChatFiles,
+} from "@/components/chat-files";
 import { chatNames, CustomMessages } from "@/components/custom-messages";
 import { StatusMessage } from "@/components/status-message";
 import { useChat } from "@/components/use-chat";
@@ -52,6 +65,34 @@ export function CustomChat({
     approved: false,
   });
   const heading = useRef<HTMLHeadingElement>(null);
+  const files = useChatFiles("CUSTOMER");
+  const [progress, setProgress] = useState<number | null>(null);
+  const [upload, setUpload] = useState<{ error?: string; sent?: boolean }>({});
+  const uploading = progress !== null;
+  const error = upload.error ?? sent.error;
+
+  // Text alone goes through the action, which also works without JavaScript.
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    if (!files.chosen.length) return setUpload({});
+    event.preventDefault();
+    if (uploading) return;
+    const field = event.currentTarget.elements.namedItem(
+      "body",
+    ) as HTMLTextAreaElement;
+    setUpload({});
+    const failure = await sendWithFiles(
+      `${url}/message`,
+      field.value,
+      files.chosen.map((entry) => entry.file),
+      setProgress,
+    );
+    setProgress(null);
+    if (failure) return setUpload({ error: failure });
+    field.value = "";
+    files.clear();
+    setUpload({ sent: true });
+    refresh();
+  }
 
   useEffect(() => {
     if (sent.sent) refresh();
@@ -121,7 +162,11 @@ export function CustomChat({
           )}
 
           {!view.locked && (
-            <form action={sendAction} className="space-y-2">
+            <form
+              action={sendAction}
+              onSubmit={submit}
+              className="space-y-2"
+            >
               <input type="hidden" name="id" value={id} />
               <label htmlFor="body" className="form-label">
                 Your message
@@ -132,20 +177,29 @@ export function CustomChat({
                 className="field h-32 py-2"
                 defaultValue={sent.body}
                 maxLength={maxLengths.message}
-                required
-                aria-describedby={sent.error ? "body-error" : undefined}
-                aria-invalid={sent.error ? true : undefined}
+                // Pictures may go without a text.
+                required={!files.chosen.length}
+                aria-describedby={error ? "body-error" : undefined}
+                aria-invalid={error ? true : undefined}
               />
-              <button className="btn-secondary" disabled={sending}>
+              <FileChoice files={files} busy={uploading} />
+              <button
+                className="btn-secondary"
+                disabled={sending}
+                aria-disabled={uploading || undefined}
+              >
                 Send message
               </button>
-              {sent.error && (
+              <UploadProgress value={progress} />
+              {error && (
                 <p id="body-error" role="alert" className="text-sm text-danger">
-                  {sent.error}
+                  {error}
                 </p>
               )}
               <StatusMessage>
-                {sent.sent && !sent.error ? "Message sent." : ""}
+                {!uploading && !error && (upload.sent || sent.sent)
+                  ? "Message sent."
+                  : ""}
               </StatusMessage>
             </form>
           )}

@@ -104,7 +104,7 @@ export default async function AdminCustomOrdersPage({
                 <div className="min-w-0">
                   <p className="truncate">
                     {last
-                      ? `${last.author === "SHOP" ? "You" : "Customer"}: ${last.body}`
+                      ? `${last.author === "SHOP" ? "You" : "Customer"}: ${last.body || "Files"}`
                       : "No messages yet."}
                   </p>
                   <p className="text-ink-mute">

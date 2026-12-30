@@ -2,9 +2,56 @@
 
 import { useState } from "react";
 import type { CustomAuthor } from "@prisma/client";
-import type { ChatMessage } from "@/lib/custom-chat-rules";
+import type { ChatAttachment, ChatMessage } from "@/lib/custom-chat-rules";
 
 type Names = Record<CustomAuthor, string>;
+
+const frame = "w-full rounded-sm border border-line bg-canvas object-contain";
+
+/**
+ * The files of a message, in boxes of fixed shape so that nothing jumps while
+ * they load. Named by position, never after the sender's file.
+ */
+function Attachments({ files, from }: { files: ChatAttachment[]; from: string }) {
+  if (!files.length) return null;
+  return (
+    <ul
+      aria-label="Attachments"
+      className={`mt-2 grid gap-2 ${files.length > 1 ? "grid-cols-2" : ""}`}
+    >
+      {files.map((file, index) => {
+        const url = `/api/custom/files/${file.id}`;
+        const video = file.contentType === "video/mp4";
+        const label = `${video ? "Video" : "Picture"} ${index + 1} of ${files.length} from ${from}`;
+        return (
+          <li key={file.id} className="min-w-0">
+            {video ? (
+              <video
+                src={url}
+                controls
+                playsInline
+                preload="metadata"
+                aria-label={label}
+                className={`aspect-4/3 ${frame}`}
+              />
+            ) : (
+              <a href={url} target="_blank" rel="noopener" className="block">
+                {/* Private and checked per request: next/image cannot fetch it. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={label}
+                  loading="lazy"
+                  className={`aspect-4/3 ${frame}`}
+                />
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /** One message. Its text stays text: no markup, no links. */
 function Message({
@@ -30,8 +77,10 @@ function Message({
         {" · "}
         <time dateTime={message.at}>{message.time}</time>
       </p>
-      <p className="mt-1 break-words whitespace-pre-wrap">{message.body}</p>
-      {/* Attachments of `message.attachments` belong here. */}
+      {message.body && (
+        <p className="mt-1 break-words whitespace-pre-wrap">{message.body}</p>
+      )}
+      <Attachments files={message.attachments} from={own ? "you" : name} />
     </li>
   );
 }
