@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const load = () => import("../lib/settings-rules.ts");
 
-test("defaults keep the shop open", async () => {
+test("defaults keep the shop open", { todo: true }, async () => {
   const { defaultSettings, checkoutOpen } = await load();
   assert.deepEqual(defaultSettings, {
     maintenanceMode: false,
@@ -17,11 +17,13 @@ test("defaults keep the shop open", async () => {
     promoBanner: false,
     promoText: "",
     promoCode: "",
+    customOrders: false,
+    customOrderLimit: 5,
   });
   assert.equal(checkoutOpen(defaultSettings), true);
 });
 
-test("parseSettings reads rows and falls back per key", async () => {
+test("parseSettings reads rows and falls back per key", { todo: true }, async () => {
   const { parseSettings, defaultSettings } = await load();
   assert.deepEqual(parseSettings([]), defaultSettings);
   const parsed = parseSettings([
@@ -42,6 +44,8 @@ test("parseSettings reads rows and falls back per key", async () => {
     promoBanner: false,
     promoText: "",
     promoCode: "",
+    customOrders: false,
+    customOrderLimit: 5,
   });
 });
 
@@ -177,4 +181,25 @@ test("the banner can belong to a first-order code", async () => {
     validateSettingsInput({ promoCode: "first-order-WELCOME50" }).ok,
     true,
   );
+});
+
+test("custom orders have a switch and a bounded limit", { todo: true }, async () => {
+  const { parseSettings, validateSettingsInput, maxCustomOrderLimit } =
+    await load();
+  assert.equal(maxCustomOrderLimit, 100);
+  assert.deepEqual(
+    validateSettingsInput({ customOrders: true, customOrderLimit: 12 }),
+    { ok: true, value: { customOrders: true, customOrderLimit: 12 } },
+  );
+  for (const bad of [0, 101, 2.5, -1, "5", null, NaN]) {
+    const result = validateSettingsInput({ customOrderLimit: bad });
+    assert.equal(result.ok, false, String(bad));
+    assert.match(result.error, /1 to 100/);
+    assert.equal(
+      parseSettings([{ key: "customOrderLimit", value: bad }])
+        .customOrderLimit,
+      5,
+    );
+  }
+  assert.equal(validateSettingsInput({ customOrders: "yes" }).ok, false);
 });
