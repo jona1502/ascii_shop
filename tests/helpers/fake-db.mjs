@@ -76,6 +76,10 @@ export function fakeDb(tables = {}) {
       rows(model).push(row);
       return { ...row };
     },
+    createMany: ({ data }) => {
+      for (const row of data) rows(model).push({ ...row });
+      return { count: data.length };
+    },
     updateMany: ({ where, data }) => {
       const found = rows(model).filter((row) => matches(row, where));
       for (const row of found) Object.assign(row, data);

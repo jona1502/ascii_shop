@@ -174,7 +174,7 @@ test("every model has a retention rule and a reason", async () => {
     "classify a new model in modelRetention (lib/cleanup-rules.ts) and docs/loeschkonzept.md",
   );
   for (const [model, entry] of Object.entries(modelRetention)) {
-    assert.ok(["default", "optional", "cascade", "kept"].includes(entry.handling), model);
+    assert.ok(["default", "optional", "cascade", "kept", "files"].includes(entry.handling), model);
     assert.ok(entry.reason.length > 10, model);
   }
 });

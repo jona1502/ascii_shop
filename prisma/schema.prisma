@@ -463,3 +463,12 @@ model CustomAttachment {
 
   @@index([messageId])
 }
+
+/// An object in the private bucket that belongs to no attachment: an upload
+/// that was not sent yet, or a file whose deletion is still open.
+model PendingFile {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
