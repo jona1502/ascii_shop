@@ -14,6 +14,7 @@ import { eraseCustomOrders } from "@/lib/custom-order-erase";
 import { sendAuthMail } from "@/lib/email";
 import { emailCodePlugins, refuseConfirmed } from "@/lib/email-code";
 import { sameEmail } from "@/lib/email-match";
+import { notifyOperator } from "@/lib/notify";
 import { clientIpOptions } from "@/lib/security-rules";
 import { isBannedUser } from "@/lib/session-rules";
 
@@ -82,9 +83,12 @@ function configureAuth() {
           sendAuthMail(user.email, url, "delete", user.id),
         // Before the account goes: the database then clears `userId`.
         beforeDelete: async (user) => {
-          await prisma.$transaction((tx) =>
+          const { unfulfilled } = await prisma.$transaction((tx) =>
             eraseCustomOrders(tx, { userId: user.id }),
           );
+          // Paid work nobody can receive any more, to be refunded.
+          for (const detail of unfulfilled)
+            notifyOperator("custom-abandoned", detail);
         },
         // Without the account nobody could find or anonymize these rows. Mails
         // about orders stay with the order.

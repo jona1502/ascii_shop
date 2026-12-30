@@ -13,7 +13,7 @@ const row = (id, status, payment = "PAID") => ({
   order: { status: payment },
 });
 
-test("erasing names the paid orders that still wait", { todo: true }, async () => {
+test("erasing names the paid orders that still wait", async () => {
   const { eraseCustomOrders } = await import("../lib/custom-order-erase.ts");
   const fake = fakeDb({
     customOrder: [
@@ -32,7 +32,7 @@ test("erasing names the paid orders that still wait", { todo: true }, async () =
   ]);
 });
 
-test("the alert names ids only", { todo: true }, async () => {
+test("the alert names ids only", async () => {
   const { alertMail, alertKey } = await import("../lib/notify-rules.ts");
   const detail = { orderId: "o1", customOrderId: "c1" };
   const mail = alertMail("custom-abandoned", detail, "https://shop.example");

@@ -14,6 +14,7 @@ export type AlertKind =
   | "withdrawal"
   | "withdrawal-mail"
   | "custom-message"
+  | "custom-abandoned"
   | "custom-payment";
 
 /** Why a paid custom order opened no job. */
@@ -41,6 +42,7 @@ export const alertWindowMs: Record<AlertKind, number> = {
   "custom-message": 5 * 60 * 1000,
   // One per order, see alertKey.
   "custom-payment": HOUR,
+  "custom-abandoned": HOUR,
 };
 
 export function operatorAddress(env: Record<string, string | undefined>) {
@@ -75,8 +77,11 @@ export function alertKey(
 ) {
   const key = `notify:${kind}`;
   if (kind === "custom-message") return `${key}:${customOrderId}`;
-  if ((kind === "withdrawal" || kind === "custom-payment") && orderId)
-    return `${key}:${orderId}`;
+  const perOrder =
+    kind === "withdrawal" ||
+    kind === "custom-payment" ||
+    kind === "custom-abandoned";
+  if (perOrder && orderId) return `${key}:${orderId}`;
   if (kind !== "payment-methods" || !problem) return key;
   return problem === "not-offered" && isSupportedMethod(methods)
     ? `${key}:${problem}:${methods}`
@@ -189,6 +194,15 @@ export function alertMail(
         custom ? customProblems[custom] : "",
         "The money is recorded. Refund the order or contact the customer.",
       ].filter(Boolean),
+      url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+    };
+  if (kind === "custom-abandoned")
+    return {
+      subject: "[ascii_shop] Custom order lost its account",
+      lines: [
+        `The account of order ${orderId} was deleted or anonymized before its custom wallpaper was delivered.`,
+        "Refund the order.",
+      ],
       url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
     };
   if (kind === "cleanup")

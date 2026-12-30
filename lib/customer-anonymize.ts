@@ -36,7 +36,7 @@ type Audit = AdminContext["audit"];
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
  * an earlier read. Returns "notfound", "already", "mismatch" or the counts with
- * the attachment keys.
+ * the attachment keys and the undelivered custom orders.
  *
  * The audit entry holds ids and counts only, never the old address, because
  * the audit log is append-only.
@@ -128,7 +128,7 @@ export async function anonymizeCustomer(
       },
       data: { email: replacement, name: "", items: "" },
     });
-    const { attachmentKeys, ...custom } = await eraseCustomOrders(tx, {
+    const { attachmentKeys, unfulfilled, ...custom } = await eraseCustomOrders(tx, {
       OR: [{ userId: user.id }, { orderId: { in: orderIds } }],
     });
     await tx.user.update({
@@ -156,6 +156,6 @@ export async function anonymizeCustomer(
       },
       tx,
     );
-    return { ...result, attachmentKeys };
+    return { ...result, attachmentKeys, unfulfilled };
   });
 }

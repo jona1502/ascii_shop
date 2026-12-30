@@ -1,6 +1,7 @@
 import { adminRoute } from "@/lib/admin-action";
 import { anonymizeCustomer } from "@/lib/customer-anonymize";
 import { customerError, resolveCustomer } from "@/lib/customer-target";
+import { notifyOperator } from "@/lib/notify";
 
 /**
  * Irreversible. Body: { confirm: <the customer's current email> }, so a
@@ -17,7 +18,9 @@ export const POST = adminRoute(async ({ request, admin, body, audit }) => {
   if (result === "mismatch")
     return customerError("Confirmation does not match the email.", 400);
   // Internal: the objects are deleted on the server, once files are stored.
-  const { attachmentKeys, ...counts } = result;
+  const { attachmentKeys, unfulfilled, ...counts } = result;
   void attachmentKeys;
+  for (const detail of unfulfilled)
+    notifyOperator("custom-abandoned", detail);
   return { ok: true, ...counts };
 });

@@ -1,6 +1,7 @@
 // Removes the personal content of custom orders, for account deletion and
-// anonymizing. No `@/` or value imports, so the tests load this file directly.
+// anonymizing. No `@/` imports, so the tests load this file directly.
 import type { Prisma } from "@prisma/client";
+import { lockedOrderStatuses, openStatuses } from "./custom-order-rules.ts";
 
 type Db = Pick<
   Prisma.TransactionClient,
@@ -10,6 +11,9 @@ type Db = Pick<
 /**
  * Drafts go entirely. A paid order keeps its row, as it belongs to an `Order`,
  * without description, chat and file entries. Run it in a transaction.
+ *
+ * `unfulfilled` are the paid orders that were not delivered yet: the caller
+ * tells the operator, who can refund them.
  *
  * The returned keys name the objects in the private bucket. They are gone from
  * the database, so whoever stores attachments has to delete the objects after
@@ -25,8 +29,20 @@ export async function eraseCustomOrders(
   });
   const orders = await db.customOrder.findMany({
     where,
-    select: { id: true },
+    select: {
+      id: true,
+      orderId: true,
+      status: true,
+      order: { select: { status: true } },
+    },
   });
+  const unfulfilled = orders.flatMap(({ id, orderId, status, order }) =>
+    orderId &&
+    (openStatuses as readonly string[]).includes(status) &&
+    !(lockedOrderStatuses as readonly string[]).includes(order?.status ?? "")
+      ? [{ customOrderId: id, orderId }]
+      : [],
+  );
   const ids = orders.map((order) => order.id);
   // Before the messages are read: it locks the rows against new ones.
   await db.customOrder.updateMany({
@@ -51,5 +67,6 @@ export async function eraseCustomOrders(
     ordersScrubbed: ids.length,
     messagesDeleted: removed.count,
     attachmentKeys: files.map((file) => file.key),
+    unfulfilled,
   };
 }

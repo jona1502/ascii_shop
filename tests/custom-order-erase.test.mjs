@@ -51,6 +51,7 @@ test("erasing keeps the paid row and none of its texts", async () => {
     ordersScrubbed: 1,
     messagesDeleted: 1,
     attachmentKeys: ["custom-orders/mine/a.jpg"],
+    unfulfilled: [{ customOrderId: "mine", orderId: "o-mine" }],
   });
   assertErased(fake);
 });
