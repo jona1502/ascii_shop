@@ -30,11 +30,11 @@ const steps = [
   ["Pay", "You pay right away by card, on a page of Stripe."],
   [
     "Chat with us",
-    "In your account you write with us and see previews, until you are happy with your wallpaper.",
+    "In your account you and we send each other messages and files.",
   ],
   [
-    "Get your files",
-    "The finished files arrive by email and stay in your account.",
+    "Get your files in the chat",
+    "We send the finished files in the chat, where you download them.",
   ],
 ] as const;
 
