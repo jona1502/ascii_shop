@@ -10,6 +10,7 @@ import {
 } from "@/lib/custom-chat-rules";
 import {
   addMessage,
+  countOpen,
   markRead,
   moveStatus,
   type NewAttachment,
@@ -459,4 +460,26 @@ export async function detailForShop(
     orderCount,
     customOrderCount,
   };
+}
+
+/** For the overview of the admin. `unread` counts the pills of the list. */
+export async function countsForShop(
+  { db }: Pick<ChatDeps, "db"> = defaultDeps(),
+) {
+  const paid = { status: { not: "DRAFT" } } as const;
+  const [total, inProgress, unread] = await Promise.all([
+    db.customOrder.count({ where: paid }),
+    countOpen(db),
+    db.customOrder.count({
+      where: {
+        ...paid,
+        // `isUnread` as a condition.
+        OR: [
+          { shopReadAt: null, lastMessageAt: { not: null } },
+          { lastMessageAt: { gt: db.customOrder.fields.shopReadAt } },
+        ],
+      },
+    }),
+  ]);
+  return { total, inProgress, unread };
 }

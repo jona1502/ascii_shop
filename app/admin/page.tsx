@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminPanel } from "@/components/admin-panel";
 import { AdminPeriodFilter } from "@/components/admin-period-filter";
 import { TestLabel } from "@/components/admin-test-label";
 import { requireAdmin } from "@/lib/admin";
+import { countsForShop } from "@/lib/custom-chat";
 import { prisma } from "@/lib/db";
 import { statusLabel } from "@/lib/order-status";
 import { MAX_REPORT_ORDERS, summarize, type Group } from "@/lib/report";
@@ -96,7 +98,7 @@ export default async function AdminPage({
   await requireAdmin();
 
   const period = parsePeriod(await searchParams);
-  const [{ orders: periodOrders, tooLarge }, orders, customers] = await Promise.all([
+  const [{ orders: periodOrders, tooLarge }, orders, customers, custom] = await Promise.all([
     loadReportOrders(period),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -104,6 +106,7 @@ export default async function AdminPage({
       include: { items: true },
     }),
     prisma.user.count({ where: { role: "user" } }),
+    countsForShop(),
   ]);
   const summary = summarize(periodOrders);
 
@@ -127,6 +130,32 @@ export default async function AdminPage({
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>Overview</h1>
       </header>
+
+      {custom.total > 0 && (
+        <AdminPanel id="custom-title" title="Custom orders">
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+            <dl className="flex flex-wrap gap-x-8 gap-y-2">
+              {[
+                ["In progress", custom.inProgress],
+                ["Unread", custom.unread],
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-baseline gap-2">
+                  <dt className="text-sm text-ink-mute">{label}</dt>
+                  <dd className="text-2xl font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <Link
+              href="/admin/custom"
+              className="inline-flex min-h-11 items-center text-sm underline"
+            >
+              Open custom orders
+            </Link>
+          </div>
+        </AdminPanel>
+      )}
 
       <AdminPeriodFilter basePath="/admin" period={period} />
       {stripeKeyMode(process.env.STRIPE_SECRET_KEY) === "live" && (

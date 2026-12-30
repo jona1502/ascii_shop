@@ -97,7 +97,7 @@ test("the shop detail of a deleted account counts nothing", async () => {
   assert.equal(detail.customOrderCount, null);
 });
 
-test("the overview counts orders in progress and unread", { todo: true }, async () => {
+test("the overview counts orders in progress and unread", async () => {
   const { countsForShop } = await service();
   const active = { user: { banned: false } };
   const { db } = fakeDb({
