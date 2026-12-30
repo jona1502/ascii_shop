@@ -3,7 +3,7 @@
  * needs it. Conditions on relations are left to the real database.
  */
 const reads = ["findMany", "findUnique", "findFirst", "count", "groupBy", "aggregate"];
-const relations = ["orders", "sessions", "cart"];
+const relations = ["orders", "sessions", "cart", "customOrders"];
 
 const lower = (value) => (typeof value === "string" ? value.toLowerCase() : value);
 const operators = {
