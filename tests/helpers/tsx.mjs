@@ -18,7 +18,7 @@ registerHooks({
       );
     }
     // Next resolves this without the extension, Node does not.
-    if (specifier === "next/cache" || specifier === "next/server")
+    if (["next/cache", "next/headers", "next/server"].includes(specifier))
       return nextResolve(`${specifier}.js`, context);
     // As above for the "./name" imports of lib.
     const file =
