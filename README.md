@@ -103,7 +103,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
-| `/account/custom`, `/account/custom/[id]` | Individuelle Aufträge mit dem Chat zum Betreiber. Der Reiter erscheint erst mit einem bezahlten Auftrag. Der Betreiber antwortet unter `/admin/custom` |
+| `/account/custom`, `/account/custom/[id]` | Individuelle Aufträge mit dem Chat zum Betreiber, über den auch die fertigen Dateien kommen. Der Reiter erscheint erst mit einem bezahlten Auftrag. Der Betreiber antwortet unter `/admin/custom` |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
 | `/install` | Anleitung zum Einrichten der Wallpaper |
@@ -166,7 +166,7 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 3. Danach ruft er `/api/admin/catalog/files/confirm` auf. Der Server prüft das Objekt per `HeadObject` (Größe, Typ), löscht ein ungültiges Objekt wieder und legt erst dann die Zeile `ProductFile` an.
 4. Beim Entfernen einer Datei lässt sich das Objekt optional mit löschen. Bei Szenen mit Bestellungen ist das gesperrt, weil bestehende Download-Links die Datei brauchen.
 
-Der private Bucket braucht eine CORS-Regel für den Shop, sonst blockiert der Browser den Upload:
+Der private Bucket braucht eine CORS-Regel für den Shop, sonst blockiert der Browser den Upload. Dieselbe Regel gilt für die Dateien, die der Betreiber in den Chats individueller Aufträge schickt:
 
 ```json
 [
@@ -300,7 +300,6 @@ Die beiden Repos bleiben getrennt. Der Shop enthält keine Videos im Git.
 
 - Gerenderte Dateien werden aus `ascii_art` nach Cloudflare R2 hochgeladen, in einen privaten Bucket für die Vollversionen und einen öffentlichen für die Vorschauen.
 - Eine neue Szene rendert, prüft und lädt `scripts/publish-scene <szene>` in einem Schritt hoch, siehe [Neue Szene veröffentlichen](docs/betrieb.md#neue-szene-veröffentlichen).
-- Das Paket eines individuellen Auftrags lädt `scripts/publish-scene --private <auftrags-id> <szene>` nur in den privaten Bucket, siehe [Individuelle Wallpaper](docs/betrieb.md#individuelle-wallpaper).
 - Ein Skript in diesem Repo (`scripts/sync-assets`) liest die Szenen-Ordner von `ascii_art`, erzeugt Vorschauen mit Wasserzeichen und lädt alles hoch.
 - Produktdaten (Name, Beschreibung, Preis, Dateiliste) liegen in der Datenbank. `scripts/sync-assets` liest die Szenen von dort. Ist die Datenbank nicht erreichbar oder mit `--from-json`, nimmt es `content/products/`.
 

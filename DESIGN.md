@@ -164,10 +164,11 @@ Zwei Spalten ab 1024px, darunter gestapelt. Links Angebot, Preis, „How it work
 - Konto und Admin zeigen dieselbe Nachrichtenliste (`components/custom-messages.tsx`), älteste zuerst, ohne eigenen Scrollbereich.
 - Eigene Nachrichten rechts auf `surface`, fremde links mit breiter schwarzer Kante. Autor und Zeit stehen als Text darüber, die Unterscheidung hängt nie nur an der Farbe.
 - Text bleibt Text: Zeilenumbrüche ja, keine Links, kein HTML.
-- Anhänge stehen unter dem Text als Raster mit zwei Spalten, jedes in einem Feld 4:3, ganz sichtbar statt beschnitten. Ein Bild öffnet sich per Klick in einem neuen Tab, ein Video hat Bedienelemente und startet nie von selbst. Die Namen für Screenreader nennen Stelle und Absender, nie den Dateinamen.
-- Unter dem Textfeld „Add pictures“ (Admin: „Add pictures or videos“) mit Vorschau und „Remove“ je Datei, beim Senden ein Fortschrittsbalken. Ohne JavaScript fehlt das Dateifeld.
+- Anhänge stehen unter dem Text als Raster mit zwei Spalten (mobil eine). Bilder und Videos liegen in einem Feld 16:9, ganz sichtbar statt beschnitten; ein Bild öffnet sich per Klick in einem neuen Tab, ein Video hat Bedienelemente und startet nie von selbst. Darunter stehen Dateiname in JetBrains Mono, Größe und „Download“, bei ZIP nur diese Zeile.
+- Unter dem Textfeld ein Feld „Attach files“ mit Vorschau und „Remove“ je Datei, beim Senden ein Fortschrittsbalken. Der Knopf heißt „Send“. Ohne JavaScript fehlt das Dateifeld.
 - Die offene Seite fragt alle 15 Sekunden nach, nur solange der Tab sichtbar ist. Neue Nachrichten werden Screenreadern angesagt.
-- In der Vorschau steht „I'm happy with it“ mit einem zweiten Klick zur Bestätigung.
+- Kundenseite: Überschrift, Chat und daneben (mobil darüber) die Beschreibung des Auftrags. Nur ein erledigter, erstatteter oder strittiger Auftrag zeigt eine Zeile dazu.
+- Admin: derselbe Chat, daneben Beschreibung, Kunde und Bestellung, als einziger Statusknopf „Mark as done“ oder „Reopen“.
 
 ### Anmeldeseiten
 

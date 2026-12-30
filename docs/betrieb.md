@@ -52,8 +52,8 @@ Die Deploy- und Rollback-Workflows melden sich per SSH an. Dafür stehen in GitH
 
 ### Dateien im Chat der individuellen Aufträge
 
-- **Nginx** braucht im Server-Block des Shops `client_max_body_size 42m;` (vier Bilder zu 10 MB und der Text in einer Anfrage). Ohne die Zeile gilt 1 MB, und das Senden eines Bildes endet mit „The files are too large.“. Cloudflare lässt im kostenlosen Tarif 100 MB durch.
-- **CORS** des privaten Buckets: Videos des Betreibers gehen wie die Szenendateien direkt vom Browser nach R2, es gilt dieselbe Regel.
+- **Nginx** braucht im Server-Block des Shops `client_max_body_size 42m;` (vier Bilder eines Kunden zu 10 MB und der Text in einer Anfrage). Die Dateien des Betreibers gehen am Server vorbei, deshalb muss der Wert für sie nicht größer sein, für die Bilder der Kunden aber auch nicht kleiner. Ohne die Zeile gilt 1 MB, und das Senden eines Bildes endet mit „The files are too large.“. Cloudflare lässt im kostenlosen Tarif 100 MB durch.
+- **CORS** des privaten Buckets: Alle Dateien des Betreibers gehen wie die Szenendateien direkt vom Browser nach R2, es gilt [dieselbe Regel](../README.md) (`PUT` mit `content-type`). Heruntergeladen wird über den Shop, dafür braucht es keine Regel.
 - **Aufräumen:** Nie gesendete Uploads und fehlgeschlagene Löschungen stehen in der Tabelle `PendingFile`. Der [Aufräumlauf](#aufräumlauf) löscht sie (`pendingFiles`) und meldet `STORAGE`, wenn R2 ein Löschen ablehnt. Eine Lifecycle-Regel im Bucket ist nicht nötig. Unter `custom-orders/` darf keine stehen, sie träfe auch Dateien laufender Chats.
 - **Speicher:** Ein Upload belegt für kurze Zeit die Anfrage (bis 41 MB) und je Bild das entpackte Bild (bis 50 Megapixel, etwa 200 MB).
 
@@ -136,25 +136,25 @@ Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilde
 
 Kunden bestellen auf `/custom` ein eigenes Motiv für 9,99 € und zahlen sofort. Vor dem Einschalten die offenen Punkte in [docs/plans/custom-anfragen.md](plans/custom-anfragen.md#vor-dem-einschalten-zu-klären) klären.
 
-1. **Einschalten:** Admin, Settings, „Custom orders“ (ab Werk aus). Dort auch die Obergrenze für offene Aufträge setzen. Ausschalten stoppt nur neue Bestellungen, laufende Chats und Lieferungen gehen weiter.
-2. **Neuer Auftrag:** Es kommt die Mail „New order“, bei individuellen Aufträgen auch dann, wenn sie in den Settings aus ist. Unter Admin, Custom orders stehen Motiv, Beschreibung und Bildschirm. Der Austausch läuft im Chat des Auftrags.
-3. **Vorschau:** Antwort im Chat schreiben und „Mark preview ready“ klicken. Der Kunde schreibt weiter (der Auftrag ist dann wieder in Arbeit) oder bestätigt mit „I'm happy with it“.
-4. **Rendern und hochladen:** Die Szene wie jede andere im Art-Repo anlegen, eine `scene.json` ist nicht nötig. Dann im Shop-Repo den Befehl aus dem Feld „Delivery“ ausführen:
+1. **Einschalten:** Admin, Settings, „Custom orders“ (ab Werk aus). Dort auch die Obergrenze für offene Aufträge setzen. Ausschalten stoppt nur neue Bestellungen, laufende Chats gehen weiter.
+2. **Neuer Auftrag:** Es kommt die Mail „New order“, bei individuellen Aufträgen auch dann, wenn sie in den Settings aus ist. Unter Admin, Custom orders stehen alle bezahlten Aufträge, ungelesene oben, mit Motiv, Beschreibung und Bildschirm.
+3. **Antworten:** Im Chat des Auftrags schreiben und mit „Attach files“ Bilder oder Videos schicken. Der Kunde bekommt je Schwung ungelesener Nachrichten eine Mail mit dem Link.
+4. **Rendern:** Die Szene wie jede andere im Art-Repo anlegen, mit `scene.json`, und im Shop-Repo rendern, ohne etwas hochzuladen:
 
    ```bash
-   scripts/publish-scene --private <auftrags-id> <szene>
+   scripts/publish-scene --dry-run --keep <szene>
    ```
 
-   Er rendert und prüft alle zehn Dateien und lädt nur diese in den privaten Bucket, unter `custom_<auftrags-id>/`. Es entstehen keine Vorschau, kein Eintrag im öffentlichen Manifest und keine neue Szene im Katalog. `--dry-run` prüft ohne Speicherzugriff. Ohne `--private` lehnt das Skript Ordner ab, die `custom_…` heißen.
-5. **Ausliefern:** Im Feld „Delivery“ die Seite neu laden, bis alle zehn Dateien mit Größe dastehen, dann „Deliver files“. Fehlt eine Datei, bleibt der Knopf gesperrt. Ohne Bestätigung des Kunden wird nachgefragt. Der Kunde bekommt die Mail mit den Links, die Dateien liegen in seinem Konto. Scheitert die Mail, bleibt der Auftrag geliefert und das Feld bietet „Send download mail“ an.
-6. **Dateien ersetzen:** Schritt 4 wiederholen. Die Downloads liefern sofort die neuen Dateien. Dem Kunden im Chat Bescheid geben.
-7. **Ablehnen und erstatten:** Nicht angenommen werden Vereinswappen, Logos, Figuren aus Filmen und Spielen, erkennbare Personen und fremde Kunstwerke. Im Chat begründen, dann die Bestellung des Auftrags öffnen und dort erstatten. Eine erstattete oder strittige Bestellung lässt sich nicht ausliefern. Nach der Lieferung sperren Erstattung, Widerruf mit Erstattung und Streitfall die Downloads wie bei jeder Bestellung.
+   Er rendert und prüft alle zehn Dateien und nennt den Ordner, in dem sie liegen. Die `scene.json` braucht der Befehl für die Prüfung, veröffentlicht wird nichts. Den Szenenordner nie ohne `--dry-run` veröffentlichen.
+5. **Schicken:** Die Dateien im Chat anhängen und senden, oder vorher als ZIP packen. Erlaubt sind PNG, JPEG, WebP, MP4 und ZIP bis 500 MB je Datei, höchstens 12 je Nachricht. Sie gehen direkt vom Browser nach R2 und kommen unverändert an, unter ihrem Dateinamen. Die Seite bis „Reply sent.“ offen lassen.
+6. **Erledigt:** „Mark as done“. Dafür geht keine Mail raus, die Nachricht mit den Dateien hat den Kunden schon benachrichtigt. Der Chat bleibt offen, „Reopen“ nimmt „Done“ zurück. Korrigierte Dateien einfach erneut schicken.
+7. **Ablehnen und erstatten:** Nicht angenommen werden Vereinswappen, Logos, Figuren aus Filmen und Spielen, erkennbare Personen und fremde Kunstwerke. Im Chat begründen, dann die Bestellung des Auftrags öffnen und dort erstatten. Danach kann der Kunde nur noch lesen und herunterladen, was schon im Chat steht.
 
-Vor Lieferung oder Erstattung kann ein Kunde sein Konto nicht selbst löschen. Will er abbrechen, die Bestellung erstatten, danach geht die Löschung. Wird er trotzdem anonymisiert, kommt die Mail „Custom order lost its account“: die Bestellung erstatten. Der Chat ist dann geschlossen.
+Bevor ein Auftrag erledigt oder erstattet ist, kann ein Kunde sein Konto nicht selbst löschen. Will er abbrechen, die Bestellung erstatten, danach geht die Löschung. Wird er trotzdem anonymisiert, kommt die Mail „Custom order lost its account“: die Bestellung erstatten. Der Chat ist dann geschlossen.
 
 Vor dem Löschen und Anonymisieren beendet der Shop die offenen Stripe-Sitzungen unbezahlter Entwürfe. Ist Stripe nicht erreichbar, wird nichts geändert („try again later“). Kommt die Warnung mit der Nummer einer Anfrage statt einer Bestellung, wurde gerade bezahlt, als anonymisiert wurde: die Zahlung im Stripe-Dashboard suchen und erstatten.
 
-Die Pakete liegen nur in R2 und nicht im Backup, `scripts/sync-assets` kennt sie nicht. Den Szenenordner deshalb behalten, solange der Kunde die Dateien bekommen soll. Im Admin steht das Paket im Katalog als „Private“ in der versteckten Kategorie „Custom orders“, die nicht gelöscht werden kann, solange sie Pakete enthält.
+Die Dateien der Chats liegen nur in R2 und nicht im Backup. Den Szenenordner deshalb behalten, solange der Kunde die Dateien bekommen soll. Mit dem Konto gehen auch die Dateien.
 
 ## Schlüssel und Passwörter wechseln
 
