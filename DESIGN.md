@@ -140,7 +140,7 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 
 ### Custom wallpaper (`/custom`)
 
-Zwei Spalten ab 1024px, darunter gestapelt. Links Angebot, Preis, „How it works“ als nummerierte Liste und „What we do not make“. Rechts das Formular auf `surface` mit Radius `md`, wie die Zusammenfassung im Warenkorb. Abgemeldet steht dort stattdessen „Sign in to order“. Fehler stehen unter ihrem Feld und gesammelt unter dem Knopf, der erste bekommt den Fokus. Links auf die Seite (Footer, Kategorieseiten) gibt es nur, wenn der Schalter an ist.
+Oben Titel und Einleitung, darunter über die Inhaltsbreite ein Bild mit Beispielmotiven (`components/custom-examples.tsx`), ab 700px quer, darunter hoch. Ab 1024px steht die Überschrift rechts daneben, damit der Anfang des Formulars auf dem Schirm bleibt. Darunter zwei Spalten ab 1024px, darunter gestapelt. Links Preis, „How it works“ als nummerierte Liste und „What we do not make“. Rechts das Formular auf `surface` mit Radius `md`, wie die Zusammenfassung im Warenkorb. Abgemeldet steht dort stattdessen „Sign in to order“. Fehler stehen unter ihrem Feld und gesammelt unter dem Knopf, der erste bekommt den Fokus. Links auf die Seite (Footer, Kategorieseiten) gibt es nur, wenn der Schalter an ist.
 
 ### Formulare (Login, Registrieren, Konto)
 

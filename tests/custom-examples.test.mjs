@@ -7,7 +7,7 @@ import sharp from "sharp";
 const load = () => import("../components/custom-examples-files.ts");
 const file = (url) => new URL(`../public${url}`, import.meta.url);
 
-test("Every size of the example picture exists as declared", { todo: true }, async () => {
+test("Every size of the example picture exists as declared", async () => {
   const { examples } = await load();
   for (const { sources, width, height } of Object.values(examples)) {
     assert.equal(sources.at(-1).width, width);
@@ -21,7 +21,7 @@ test("Every size of the example picture exists as declared", { todo: true }, asy
 });
 
 // A cache may keep a file for long, so a new picture needs a new name.
-test("The names of the example picture follow its content", { todo: true }, async () => {
+test("The names of the example picture follow its content", async () => {
   const { examples } = await load();
   const names = [];
   for (const { sources } of Object.values(examples)) {

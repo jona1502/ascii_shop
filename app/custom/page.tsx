@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { CustomExamples } from "@/components/custom-examples";
 import { priceText } from "@/components/price-text";
 import { getSession } from "@/lib/auth";
 import { fullMessage } from "@/lib/custom-checkout";
@@ -79,24 +80,25 @@ export default async function CustomPage({
 
   return (
     <main className="wrap py-12 lg:py-16">
+      <header className="max-w-[70ch] space-y-4">
+        <h1>Custom wallpaper</h1>
+        <p>
+          Your city, your pet, your car or a landscape you love, as an animated
+          ASCII wallpaper made for you.
+        </p>
+      </header>
+      <div className="mt-8 mb-12">
+        <CustomExamples />
+      </div>
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="max-w-[70ch] space-y-10">
-          <header className="space-y-4">
-            <h1>Custom wallpaper</h1>
-            <p>
-              Your city, your pet, your car or a landscape you love, as an
-              animated ASCII wallpaper made for you.
-            </p>
-            <p>
-              <strong className="price">{priceText(customPriceCents)}</strong>
-              {note && (
-                <span className="ml-2 text-sm text-ink-mute">{note}</span>
-              )}
-              <span className="block text-sm text-ink-mute">
-                One motif, one payment.
-              </span>
-            </p>
-          </header>
+          <p>
+            <strong className="price">{priceText(customPriceCents)}</strong>
+            {note && <span className="ml-2 text-sm text-ink-mute">{note}</span>}
+            <span className="block text-sm text-ink-mute">
+              One motif, one payment.
+            </span>
+          </p>
           <section className="space-y-4" aria-labelledby="custom-steps">
             <h2 id="custom-steps" className="text-lg">
               How it works
