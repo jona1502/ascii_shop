@@ -8,6 +8,7 @@ const { tmpdir } = require("node:os");
 const { dirname, join, resolve } = require("node:path");
 const { parseArgs } = require("node:util");
 const rules = require("./publish-rules");
+const { reservedSceneError } = require("../lib/catalog-admin.ts");
 const { previewSources, r2FromEnv } = require("./scene-upload");
 
 const projectRoot = resolve(__dirname, "..");
@@ -17,6 +18,9 @@ const help = `Usage: scripts/publish-scene [options] <scene | group/scene>
 Renders the pack of one scene, checks it with ffprobe and uploads previews,
 pack files and a description for the admin (Catalog, "New scenes in storage").
 
+  --private <id>   custom order: upload only the pack files, to the private
+                   bucket, under the name of that order. No preview, no
+                   manifest, no description, and no scene.json is needed
   --source <dir>   art repo (else ASCII_ART_DIR, ../ascii, ../ascii_art)
   --python <path>  interpreter (else ASCII_ART_PYTHON, <art repo>/.venv/bin/python)
   --dry-run        render and check only; no storage access, no credentials
@@ -82,9 +86,10 @@ function run(command, args, options) {
   });
 }
 
-async function render({ python, root, folder, slug, directory }) {
+// `name` is what the files are called; the scene itself is <slug>.py.
+async function render({ python, root, folder, slug, name, directory }) {
   const script = join(folder, `${slug}.py`);
-  const files = rules.packFiles(slug).map((file) => ({ ...file, path: join(directory, file.name) }));
+  const files = rules.packFiles(name).map((file) => ({ ...file, path: join(directory, file.name) }));
   // One after another: there is one GPU.
   for (const file of files) {
     const started = Date.now();
@@ -125,12 +130,19 @@ async function listDryRun(slug, scene, files) {
   console.log("Files already in storage under these names would be replaced.");
 }
 
+async function listPrivateDryRun(slug, files) {
+  console.log("\nDry run, nothing uploaded. A real run uploads only:");
+  for (const { name, size } of await rules.fileSizes(files)) console.log(`  private  ${slug}/${name} (${size} bytes)`);
+  console.log("Files already in storage under these names would be replaced.");
+}
+
 async function main() {
   const { values, positionals } = parseArgs({
     options: {
       help: { type: "boolean" },
       "dry-run": { type: "boolean" },
       keep: { type: "boolean" },
+      private: { type: "string" },
       source: { type: "string" },
       python: { type: "string" },
     },
@@ -141,9 +153,14 @@ async function main() {
 
   // Everything that can be wrong is checked before the first render.
   const { group, slug } = rules.parseSceneArgument(positionals[0]);
+  const custom = values.private === undefined ? null : rules.privateSlug(values.private);
+  // Without --private, a folder named after an order would get public previews.
+  if (!custom && reservedSceneError(slug)) {
+    throw new Error(`Scene "${slug}" belongs to a custom order: pass --private <custom order id>.`);
+  }
   const root = await rules.findArtRoot({ source: values.source, env: process.env, shop: mainCheckout() });
   const folder = await rules.findScene(root, slug, group);
-  const scene = await readScene(folder);
+  const scene = custom ? null : await readScene(folder);
   const chosen = values.python || process.env.ASCII_ART_PYTHON;
   const python = chosen ? resolve(chosen) : join(root, ".venv", "bin", "python");
   await access(python).catch(() => {
@@ -174,11 +191,15 @@ async function main() {
   try {
     const directory = join(tempDir, "pack");
     await mkdir(directory);
-    const files = await render({ python, root, folder, slug, directory });
+    const files = await render({ python, root, folder, slug, name: custom ?? slug, directory });
     if (values["dry-run"]) {
       await rules.checkFiles(files, probe);
       console.log("All files passed the checks.");
-      await listDryRun(slug, scene, files);
+      if (custom) await listPrivateDryRun(custom, files);
+      else await listDryRun(slug, scene, files);
+    } else if (custom) {
+      await rules.publishPrivate({ ...storage, slug: custom, files, probe });
+      console.log(`\n${custom} is in the private storage. Next: Admin, Custom orders, this order, "Delivery".`);
     } else {
       const { replaced } = await rules.publishScene({ ...storage, slug, scene, files, probe, tempDir });
       console.log(replaced

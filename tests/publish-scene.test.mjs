@@ -224,14 +224,14 @@ test("the admin accepts the description the command uploads", async (t) => {
 const customId = "cmabc0123456789abcdefghij";
 const customSlug = `custom_${customId}`;
 
-test("only the id of a custom order names a private upload", { todo: true }, () => {
+test("only the id of a custom order names a private upload", () => {
   const { privateSlug } = load();
   assert.equal(privateSlug(customId), customSlug);
   for (const value of ["", "c1", customSlug, `${customId}/x`, "../etc", customId.toUpperCase()])
     assert.throws(() => privateSlug(value), /custom order id/, value);
 });
 
-test("a private upload never touches the public bucket", { todo: true }, async (t) => {
+test("a private upload never touches the public bucket", async (t) => {
   const { packFiles, publishPrivate } = load();
   const files = packFiles(customSlug);
   const root = await tree(t, files.map((file) => file.name));
@@ -249,7 +249,7 @@ test("a private upload never touches the public bucket", { todo: true }, async (
   );
 });
 
-test("a private upload is checked like any other", { todo: true }, async (t) => {
+test("a private upload is checked like any other", async () => {
   const { packFiles, publishPrivate } = load();
   const files = packFiles(customSlug);
   const client = fakeClient();
