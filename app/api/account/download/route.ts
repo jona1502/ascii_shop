@@ -3,7 +3,6 @@ import { newestLink, consumeAccountDownload } from "@/lib/account-downloads";
 import { accountQuotaKey, accountRefusal } from "@/lib/account-library";
 import { getSession } from "@/lib/auth";
 import { getProductsAnyStatus } from "@/lib/catalog";
-import { isOpenCustomOrder } from "@/lib/custom-order";
 import { isValidFileKey } from "@/lib/catalog-import";
 import { prisma } from "@/lib/db";
 import { recordDownload } from "@/lib/download-events";
@@ -66,8 +65,7 @@ export async function POST(request: Request) {
         },
       },
     });
-    if (!item || (await isOpenCustomOrder(item.order.id)))
-      return notAvailable();
+    if (!item) return notAvailable();
     const pack = (await getProductsAnyStatus([item.scene]))
       .get(item.scene)
       ?.packages.find((entry) => entry.id === item.package);

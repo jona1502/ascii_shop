@@ -38,7 +38,7 @@ export default async function CheckoutSuccessPage({
           discountCode: true,
           discountPercent: true,
           items: { select: { scene: true } },
-          customOrder: { select: { id: true, userId: true, status: true } },
+          customOrder: { select: { id: true, userId: true } },
         },
       })
     : null;
@@ -64,7 +64,6 @@ export default async function CheckoutSuccessPage({
           canDownload({ status: order.status, stripeSessionId: sessionId })
         }
         status={order?.status}
-        delivered={order?.customOrder?.status === "DELIVERED"}
         customOrderId={
           custom && viewer?.user.id === custom.userId ? custom.id : undefined
         }

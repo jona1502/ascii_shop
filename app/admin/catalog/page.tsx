@@ -45,7 +45,6 @@ export default async function AdminCatalogPage({ searchParams }: Props) {
         featured: true,
         sortOrder: true,
         variantLabel: true,
-        customOrderId: true,
         category: { select: { name: true } },
         primary: { select: { slug: true } },
         _count: { select: { files: true } },
@@ -149,14 +148,12 @@ export default async function AdminCatalogPage({ searchParams }: Props) {
                       <span className="w-8 tabular-nums text-ink-mute">
                         {scene.sortOrder}
                       </span>
-                      {!scene.customOrderId && (
-                        <ReorderButtons
-                          slug={scene.slug}
-                          name={scene.name}
-                          canMoveUp={filtered || index > 0}
-                          canMoveDown={filtered || index < scenes.length - 1}
-                        />
-                      )}
+                      <ReorderButtons
+                        slug={scene.slug}
+                        name={scene.name}
+                        canMoveUp={filtered || index > 0}
+                        canMoveDown={filtered || index < scenes.length - 1}
+                      />
                     </span>
                   </td>
                   <td className="py-3 pr-4">
@@ -181,9 +178,7 @@ export default async function AdminCatalogPage({ searchParams }: Props) {
                           : "text-ink-mute"
                       }
                     >
-                      {scene.customOrderId
-                        ? "Private"
-                        : statusLabels[scene.status]}
+                      {statusLabels[scene.status]}
                     </span>
                   </td>
                   <td className="py-3 pr-4 text-right tabular-nums">
@@ -193,20 +188,14 @@ export default async function AdminCatalogPage({ searchParams }: Props) {
                     {scene._count.files}
                   </td>
                   <td className="py-3 pr-4">
-                    {scene.customOrderId ? (
-                      <span className="text-ink-mute">—</span>
-                    ) : (
-                      <FeaturedToggle
-                        slug={scene.slug}
-                        name={scene.name}
-                        featured={scene.featured}
-                      />
-                    )}
+                    <FeaturedToggle
+                      slug={scene.slug}
+                      name={scene.name}
+                      featured={scene.featured}
+                    />
                   </td>
                   <td className="py-3 text-right">
-                    <Link href={`/admin/catalog/${scene.slug}`}>
-                      {scene.customOrderId ? "View" : "Edit"}
-                    </Link>
+                    <Link href={`/admin/catalog/${scene.slug}`}>Edit</Link>
                   </td>
                 </tr>
               ))}

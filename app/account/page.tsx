@@ -7,17 +7,11 @@ import { getAccountOrders, getLibraryProducts } from "@/lib/account-downloads";
 import { libraryCards } from "@/lib/account-library";
 import { getSession } from "@/lib/auth";
 import { getCatalog, getProducts } from "@/lib/catalog";
-import { customAccountPath, customOrderIdOf } from "@/lib/custom-order-rules";
 import { assertStorage } from "@/lib/r2";
 import { noindex } from "@/lib/seo";
 import { LibraryCard } from "./library-card";
 
 export const metadata = { title: "My wallpapers", robots: noindex };
-
-const date = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeZone: "Europe/Berlin",
-});
 
 function downloadsWork() {
   try {
@@ -75,16 +69,6 @@ export default async function AccountPage() {
   const [previews, catalog] = await Promise.all([loadPreviews(), getCatalog()]);
   const onSale = new Set(catalog.map((product) => product.slug));
   const available = downloadsWork();
-  // A custom wallpaper has no preview and no product page, but a chat.
-  const customOf = (slug: string) => {
-    const id = customOrderIdOf(slug);
-    const bought = orders.find((order) =>
-      order.items.some((item) => item.scene === slug),
-    );
-    return id && bought
-      ? { chat: customAccountPath(id), ordered: date.format(bought.createdAt) }
-      : undefined;
-  };
   return (
     <main className="wrap account-main">
       <div className="account-title">
@@ -107,11 +91,11 @@ export default async function AccountPage() {
             <LibraryCard
               card={card}
               href={onSale.has(card.slug) ? `/product/${card.slug}` : undefined}
-              custom={customOf(card.slug)}
               media={Object.fromEntries(
-                card.scenes
-                  .filter(({ slug }) => !customOrderIdOf(slug))
-                  .map(({ slug }) => [slug, previews(slug, "desktop", true)]),
+                card.scenes.map(({ slug }) => [
+                  slug,
+                  previews(slug, "desktop", true),
+                ]),
               )}
               available={available}
             />

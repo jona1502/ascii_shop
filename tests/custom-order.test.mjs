@@ -187,13 +187,3 @@ test("open orders are paid, undelivered and not refunded", async () => {
   });
   assert.equal(await countOpen(fake.db), 3);
 });
-
-test("an order is held back until it is delivered", async () => {
-  const { isOpenCustomOrder } = await load();
-  const fake = fakeDb({
-    customOrder: [row(), row({ id: "c2", orderId: "o2", status: "DELIVERED" })],
-  });
-  assert.equal(await isOpenCustomOrder("o1", fake.db), true);
-  assert.equal(await isOpenCustomOrder("o2", fake.db), false);
-  assert.equal(await isOpenCustomOrder("other", fake.db), false);
-});

@@ -1,17 +1,12 @@
 import { adminRoute } from "@/lib/admin-action";
-import { isOpenCustomOrder } from "@/lib/custom-order";
 import { sendOrderMail } from "@/lib/email";
 import { orderError, resolveOrder } from "@/lib/order-admin";
 import { mailBlocker } from "@/lib/order-admin-rules";
-import {
-  deliverOrderMail,
-  resendCustomOrderMail,
-} from "@/lib/order-delivery";
+import { deliverOrderMail } from "@/lib/order-delivery";
 
 /**
  * Sends the confirmation if it never went out, else a mail with fresh
- * download links. An undelivered custom order gets its confirmation without
- * links, see `resendCustomOrderMail`. A failed mail leaves no audit entry.
+ * download links. A failed mail leaves no audit entry.
  */
 export const POST = adminRoute(async ({ request, audit }) => {
   const order = await resolveOrder(request);
@@ -21,10 +16,7 @@ export const POST = adminRoute(async ({ request, audit }) => {
 
   let mail: "sent" | "already" | "unpaid";
   try {
-    if (await isOpenCustomOrder(order.id)) {
-      // No links before the delivery: its confirmation again.
-      mail = await resendCustomOrderMail(order.id);
-    } else if (order.mailedAt) {
+    if (order.mailedAt) {
       await sendOrderMail(order.id, true);
       mail = "sent";
     } else {

@@ -2,14 +2,12 @@
 // sends mail, checks the shop switch or counts limits, the callers do.
 import type { CustomAuthor, CustomOrderStatus } from "@prisma/client";
 import {
-  awaitsDelivery,
   canMove,
   checkBrief,
   checkMessage,
   customLimitKey,
   customLimits,
   customPriceCents,
-  customScenePrefix,
   lockedOrderStatuses,
   openStatuses,
   type Brief,
@@ -234,26 +232,4 @@ export function countOpen(db = prisma) {
       },
     },
   });
-}
-
-/** True while the order is a custom one whose files are not delivered. */
-export async function isOpenCustomOrder(
-  orderId: string,
-  db: Pick<typeof prisma, "customOrder" | "orderItem"> = prisma,
-) {
-  if (!orderId) return false;
-  const linked = await db.customOrder.findFirst({
-    where: { orderId },
-    select: { status: true },
-  });
-  if (linked) return awaitsDelivery(linked, []);
-  // Paid, but the draft was gone or taken: there is nothing to deliver either.
-  const orphaned = await db.orderItem.count({
-    // Escaped: "_" is a wildcard for Prisma.
-    where: {
-      orderId,
-      scene: { startsWith: customScenePrefix.replace("_", "\\_") },
-    },
-  });
-  return orphaned > 0;
 }

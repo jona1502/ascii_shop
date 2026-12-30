@@ -7,7 +7,7 @@ export type MailKind =
   | "order"
   | "order_renewed"
   | "withdrawal"
-  // Confirmation of a paid custom order: order-delivery asks if it was sent.
+  // Confirmation of a paid custom order.
   | "custom_order"
   // Something new in the chat of a custom order.
   | "custom_message";

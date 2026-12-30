@@ -5,7 +5,6 @@ const { readdir, stat, writeFile } = require("node:fs/promises");
 const { join, resolve } = require("node:path");
 const { parseEuroPrice, sceneLimits, slugError } = require("../lib/catalog-admin.ts");
 const { categorySlugError } = require("../lib/category-rules.ts");
-const { customScene } = require("../lib/custom-order-rules.ts");
 const { loadRemoteManifest, previewSources, upload, uploadScene } = require("./scene-upload");
 
 // The files every scene sells, in this order: name suffix, renderer flags
@@ -165,25 +164,6 @@ async function fileSizes(files) {
   return Promise.all(files.map(async (file) => ({ ...file, size: (await stat(file.path)).size })));
 }
 
-// Slug of the private pack of a custom order. Only a database id as the admin
-// shows it: a typing mistake must not put files under another name.
-function privateSlug(customOrderId) {
-  if (!/^c[a-z0-9]{24}$/.test(customOrderId)) {
-    throw new Error(`Not a custom order id: "${customOrderId}". Copy it from the Delivery panel of the order.`);
-  }
-  return customScene(customOrderId);
-}
-
-// The pack of a custom order: checked like any other, and nothing but the
-// pack files, in the private bucket. No preview, no manifest and no
-// description, so neither the shop nor the list of new scenes learns of it.
-async function publishPrivate({ client, buckets, slug, files, probe }) {
-  await checkFiles(files, probe);
-  for (const { name, path } of files) {
-    await upload(client, buckets.privateBucket, `${slug}/${name}`, path);
-  }
-}
-
 // Checks, then previews, manifest and pack, and the description last: once
 // it is there, the admin can rely on everything it names.
 async function publishScene({ client, buckets, slug, scene, files, probe, tempDir, render }) {
@@ -205,5 +185,4 @@ async function publishScene({ client, buckets, slug, scene, files, probe, tempDi
 module.exports = {
   packFiles, exampleSceneJson, findArtRoot, parseSceneArgument, findScene, parseSceneJson,
   buildDescription, descriptionKey, checkPack, checkFiles, fileSizes, publishScene,
-  privateSlug, publishPrivate,
 };

@@ -16,7 +16,7 @@ import {
 import { legalTexts } from "@/content/legal";
 import { authMails } from "./auth-mail-texts";
 import type { CustomMail } from "./custom-chat";
-import { customAccountPath } from "./custom-order-rules";
+import { customAccountPath, isCustomSale } from "./custom-order-rules";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -205,8 +205,10 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         select: { scene: true, name: true, price: true },
         orderBy: { id: "asc" },
       },
+      customOrder: { select: { id: true } },
     },
   });
+  if (isCustomSale(order.items)) return sendCustomOrderMail(order, renewed);
   const entry = {
     kind: orderMailKind(renewed),
     to: order.email,
@@ -252,25 +254,19 @@ export async function sendOrderMail(orderId: string, renewed = false) {
 }
 
 /**
- * The confirmation of a custom order that is not delivered yet: no download
- * links and nothing of the brief. `again` for an explicit resend, which must
- * not fall under the idempotency key of the first mail.
+ * The confirmation of a custom order: no download links and nothing of the
+ * brief. `again` for an explicit resend, which leaves out the legal texts and
+ * must not fall under the idempotency key of the first mail.
  */
-export async function sendCustomOrderMail(orderId: string, again = false) {
-  const order = await prisma.order.findUniqueOrThrow({
-    where: { id: orderId },
-    select: {
-      id: true,
-      email: true,
-      userId: true,
-      createdAt: true,
-      consentAt: true,
-      consentText: true,
-      currency: true,
-      total: true,
-      customOrder: { select: { id: true } },
-    },
-  });
+async function sendCustomOrderMail(
+  order: Parameters<typeof CustomOrderEmail>[0]["order"] & {
+    email: string;
+    userId: string | null;
+    customOrder: { id: string } | null;
+  },
+  again: boolean,
+) {
+  const orderId = order.id;
   const entry = {
     kind: "custom_order" as const,
     to: order.email,

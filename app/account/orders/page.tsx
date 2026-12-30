@@ -6,8 +6,8 @@ import { getSession } from "@/lib/auth";
 import { getProductsAnyStatus } from "@/lib/catalog";
 import {
   customAccountPath,
-  customerStatusLabels,
   customOrderIdOf,
+  isCustomSale,
 } from "@/lib/custom-order-rules";
 import { discountText } from "@/lib/discount-rules";
 import { canDownload, hasDownloads, statusLabel } from "@/lib/order-status";
@@ -45,8 +45,9 @@ export default async function OrdersPage() {
       <ul className="account-orders">
         {orders.map((order) => {
           const released = canDownload(order);
-          // A custom order has nothing to download before its delivery.
-          const downloadable = released && !order.awaitsDelivery;
+          // The files of a custom order are in its chat.
+          const custom = isCustomSale(order.items);
+          const downloadable = released && !custom;
           // Paid, but with a test card before the shop took real payments.
           const testPurchase = !released && hasDownloads(order.status);
           const revoked = order.items.some(
@@ -57,7 +58,7 @@ export default async function OrdersPage() {
             return {
               ...item,
               title: product?.name ?? item.name ?? item.scene,
-              // The private package of a custom order has no name to show.
+              // A custom wallpaper has no package to name.
               pack: customOrderIdOf(item.scene)
                 ? null
                 : (product?.packages.find((entry) => entry.id === item.package)
@@ -125,20 +126,12 @@ export default async function OrdersPage() {
                       </p>
                     )}
                     {order.customOrder && (
-                      <>
-                        {order.awaitsDelivery && released && (
-                          <p className="text-sm text-ink-mute">
-                            {customerStatusLabels[order.customOrder.status]}:
-                            your files appear here once they are delivered.
-                          </p>
-                        )}
-                        <Link
-                          className="inline-flex min-h-11 items-center text-sm underline"
-                          href={customAccountPath(order.customOrder.id)}
-                        >
-                          Open the chat
-                        </Link>
-                      </>
+                      <Link
+                        className="inline-flex min-h-11 items-center text-sm underline"
+                        href={customAccountPath(order.customOrder.id)}
+                      >
+                        Open the chat
+                      </Link>
                     )}
                     {testPurchase && (
                       <p className="text-sm text-ink-mute">

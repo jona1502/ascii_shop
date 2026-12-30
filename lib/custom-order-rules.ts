@@ -21,7 +21,7 @@ export const customItemName = "Custom wallpaper";
 
 export const customScenePrefix = "custom_";
 
-/** Scene of the order item and slug of the private package. */
+/** Scene of the order item. No product has it. */
 export function customScene(id: string) {
   return `${customScenePrefix}${id}`;
 }
@@ -146,15 +146,11 @@ export const lockedOrderStatuses = [
 ] as const satisfies readonly OrderStatus[];
 
 /**
- * Whether an order still waits for its files, so that nothing of it may be
- * downloaded or linked. Also true for a payment that found no draft.
+ * Whether the items of an order are a custom wallpaper. Its files are in the
+ * chat, so nothing of it is ever downloaded or linked.
  */
-export function awaitsDelivery(
-  customOrder: { status: CustomOrderStatus } | null | undefined,
-  scenes: readonly string[],
-) {
-  if (customOrder) return customOrder.status !== "DELIVERED";
-  return scenes.some((scene) => customOrderIdOf(scene) !== null);
+export function isCustomSale(items: readonly { scene: string }[]) {
+  return items.some(({ scene }) => customOrderIdOf(scene) !== null);
 }
 
 export type CustomActor = "customer" | "shop" | "webhook";

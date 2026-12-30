@@ -1,5 +1,6 @@
 // What the account offers for download, and whom it refuses. No `@/` imports,
 // so the tests load this file directly.
+import { customOrderIdOf } from "./custom-order-rules.ts";
 import { canDownload } from "./order-status.ts";
 import { packDownloads, type PackDownloadGroup } from "./pack-files.ts";
 import type { StripeEnv } from "./stripe-mode.ts";
@@ -26,8 +27,6 @@ type AccessOrder = {
   status: OrderStatus;
   stripeSessionId: string;
   downloadsRevokedAt: Date | null;
-  /** A custom order whose files are not delivered. */
-  awaitsDelivery?: boolean;
 };
 
 /**
@@ -40,7 +39,7 @@ export function accountRefusal(
   linkRevoked: boolean,
   env: StripeEnv = process.env,
 ): "forbidden" | "revoked" | null {
-  if (!canDownload(order, env) || order.awaitsDelivery) return "forbidden";
+  if (!canDownload(order, env)) return "forbidden";
   return order.downloadsRevokedAt || linkRevoked ? "revoked" : null;
 }
 
@@ -88,6 +87,8 @@ export function libraryCards(
     for (const item of order.items)
       if (
         !bought.has(item.scene) &&
+        // Its files are in the chat of the order.
+        !customOrderIdOf(item.scene) &&
         !accountRefusal(order, item.linkRevoked, env)
       )
         bought.set(item.scene, { itemId: item.id, package: item.package });

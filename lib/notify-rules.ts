@@ -215,7 +215,7 @@ export function alertMail(
     return {
       subject: "[ascii_shop] Custom order lost its account",
       lines: [
-        `The account of order ${orderId} was anonymized before its custom wallpaper was delivered.`,
+        `The account of order ${orderId} was anonymized before its custom wallpaper was done.`,
         "Refund the order.",
       ],
       url: adminUrl(shopUrl, `/admin/orders/${orderId}`),

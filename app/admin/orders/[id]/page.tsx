@@ -8,9 +8,9 @@ import { discountText } from "@/lib/discount-rules";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import {
-  awaitsDelivery,
   customItemName,
   customOrderIdOf,
+  isCustomSale,
 } from "@/lib/custom-order-rules";
 import { eventRetentionDays } from "@/lib/download-rules";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
@@ -19,7 +19,7 @@ import {
   countryLabel,
   isOrderId,
   mailBlocker,
-  openCustomBlocker,
+  customLinkBlocker,
   paidBlocker,
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
@@ -121,11 +121,7 @@ export default async function AdminOrderPage({
     order.stripeSessionId,
     order.paymentIntentId,
   );
-  // A custom order without its delivery has no links to make or to send.
-  const held = awaitsDelivery(
-    order.customOrder,
-    order.items.map((item) => item.scene),
-  );
+  const custom = isCustomSale(order.items);
 
   const details: [string, ReactNode][] = [
     ["Email", order.email],
@@ -156,11 +152,7 @@ export default async function AdminOrderPage({
     ],
     [
       "Mail sent",
-      order.mailedAt
-        ? dateTime.format(order.mailedAt)
-        : held
-          ? "With the delivery (the confirmation is in the mail log)"
-          : "Not sent",
+      order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent",
     ],
     ["Country", countryLabel(order.country)],
     ["Net", amount(order.subtotal)],
@@ -247,11 +239,13 @@ export default async function AdminOrderPage({
         mailed={order.mailedAt !== null}
         mailBlocker={mailBlocker(order)}
         emailBlocker={changeEmailBlocker(order)}
-        linkBlocker={paidBlocker(order) ?? (held ? openCustomBlocker : null)}
+        linkBlocker={
+          paidBlocker(order) ?? (custom ? customLinkBlocker : null)
+        }
         revocableLinks={downloads.revocable}
         // The account downloads without a link.
         accountAccess={
-          !held &&
+          !custom &&
           order.userId !== null &&
           !order.downloadsRevokedAt &&
           !paidBlocker(order)

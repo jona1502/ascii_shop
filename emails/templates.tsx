@@ -16,7 +16,6 @@ import type { Sale } from "@/lib/notify-rules";
 import type { Seller } from "@/lib/seller";
 import type { SignedLink } from "@/lib/types";
 import { declarationText, receiptTime } from "../lib/withdrawal-rules.ts";
-import { customOrderIdOf } from "../lib/custom-order-rules.ts";
 import { discountText } from "../lib/discount-rules.ts";
 
 const sans = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
@@ -278,7 +277,6 @@ export function OrderEmail({
   });
   const amount = (cents: number) => money.format(cents / 100);
   const discount = discountText(order);
-  const custom = order.items.some(({ scene }) => customOrderIdOf(scene));
   const paidTitle = order.total ? "Your order is paid" : "Your order is complete";
   return (
     <Frame title={renewed ? "Your new download links" : paidTitle}>
@@ -334,8 +332,8 @@ export function OrderEmail({
       {order.consentText ? (
         <>
           <Text>
-            On {dateTime.format(order.consentAt)} you agreed to the following{" "}
-            {custom ? "with your order" : "in the cart"}:
+            On {dateTime.format(order.consentAt)} you agreed to the following in
+            the cart:
           </Text>
           <Text
             style={{ borderLeft: "3px solid #e5e5e5", paddingLeft: "12px" }}
@@ -471,7 +469,7 @@ export function CustomOrderEmail({
       <Text>
         There is nothing to download yet. We make your wallpaper first
         {chat
-          ? ": talk to us and see previews on the page of your order."
+          ? ": talk to us on the page of your order, your files arrive there."
           : " and will get in touch with you."}
       </Text>
       <Button href={url} style={button}>

@@ -54,8 +54,6 @@ async function loadDbScenes() {
   const db = new PrismaClient();
   try {
     const rows = await db.product.findMany({
-      // The pack of a custom order must never get a public preview.
-      where: { customOrderId: null },
       orderBy: { sortOrder: "asc" },
       include: { files: { orderBy: { sortOrder: "asc" } } },
     });

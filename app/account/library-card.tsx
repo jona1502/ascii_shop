@@ -13,15 +13,12 @@ const sizes =
 export function LibraryCard({
   card,
   href,
-  custom,
   media,
   available,
 }: {
   card: Card;
   /** The product page, unless the scene is no longer in the shop. */
   href?: string;
-  /** A made to order wallpaper: it has a chat instead of a preview. */
-  custom?: { chat: string; ordered: string };
   media: Record<string, PreviewMedia>;
   /** False while the storage cannot serve downloads. */
   available: boolean;
@@ -63,30 +60,10 @@ export function LibraryCard({
 
   return (
     <article className="account-card">
-      {custom ? (
-        <div
-          className="grid aspect-video place-items-center rounded-md border border-line bg-surface font-mono text-sm text-ink-mute"
-          aria-hidden="true"
-        >
-          &gt; made for you
-        </div>
-      ) : (
-        <Preview media={media[scene.slug]} sizes={sizes} hover />
-      )}
+      <Preview media={media[scene.slug]} sizes={sizes} hover />
       <h2>
         {href ? <Link href={href}>{card.name}</Link> : card.name}
       </h2>
-      {custom && (
-        <p className="flex flex-wrap items-center gap-x-4 text-sm text-ink-mute">
-          <span>Ordered {custom.ordered}</span>
-          <Link
-            className="inline-flex min-h-11 items-center underline"
-            href={custom.chat}
-          >
-            Open the chat
-          </Link>
-        </p>
-      )}
       {card.scenes.length > 1 && (
         <fieldset className="shop-formats">
           <legend className="sr-only">

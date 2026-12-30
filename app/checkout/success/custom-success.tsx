@@ -9,14 +9,12 @@ export function CustomSuccess({
   sessionId,
   paid,
   status,
-  delivered,
   customOrderId,
   signedIn,
 }: {
   sessionId: string;
   paid: boolean;
   status?: string;
-  delivered: boolean;
   /** Only for the owner: the chat of this order. */
   customOrderId?: string;
   signedIn: boolean;
@@ -28,19 +26,11 @@ export function CustomSuccess({
     <main className="wrap py-12 lg:py-16">
       <section className="mx-auto max-w-[640px] space-y-4">
         <h1>{paid ? "Thank you for your order" : "Payment status"}</h1>
-        {paid && delivered ? (
-          <p>
-            Your wallpaper has been delivered. Find the files in{" "}
-            <Link className="underline" href="/account">
-              My wallpapers
-            </Link>
-            .
-          </p>
-        ) : paid ? (
+        {paid ? (
           <p>
             Your payment arrived. There is nothing to download yet: we talk
-            about your wallpaper with you in your account, and a confirmation is
-            on its way by email.
+            about your wallpaper with you in your account, your files arrive in
+            that chat, and a confirmation is on its way by email.
           </p>
         ) : status === "REFUNDED" ? (
           <p>This order has been refunded.</p>

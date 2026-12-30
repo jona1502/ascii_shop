@@ -294,12 +294,6 @@ model Product {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   files        ProductFile[]
-  /// Set on the private package of a custom order: never for sale. The check
-  /// "Product_custom_private_check" keeps it a draft or archived, also against
-  /// images that do not know this column.
-  customOrderId String?      @unique
-  /// Restrict: clearing the link would turn the package into an ordinary scene.
-  customOrder   CustomOrder? @relation(fields: [customOrderId], references: [id], onDelete: Restrict)
 
   @@index([status])
   @@index([categoryId])
@@ -430,7 +424,6 @@ model CustomOrder {
   approvedAt      DateTime?
   deliveredAt     DateTime?
   messages        CustomMessage[]
-  product         Product?
 
   @@index([userId])
   @@index([status, updatedAt])

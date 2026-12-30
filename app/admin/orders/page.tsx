@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { awaitsDelivery, customItemName } from "@/lib/custom-order-rules";
+import { customItemName } from "@/lib/custom-order-rules";
 import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
@@ -206,14 +206,7 @@ export default async function AdminOrdersPage({
                   </td>
                   <td className="py-3 pr-4">{countryLabel(order.country)}</td>
                   <td className="py-3 pr-4 whitespace-nowrap">
-                    {order.mailedAt
-                      ? "Sent"
-                      : awaitsDelivery(
-                            order.customOrder,
-                            order.items.map((item) => item.scene),
-                          )
-                        ? "With delivery"
-                        : "Not sent"}
+                    {order.mailedAt ? "Sent" : "Not sent"}
                   </td>
                   <td className="py-3 pr-4">{statusLabel(order)}</td>
                   <td className="py-3 text-right whitespace-nowrap tabular-nums">

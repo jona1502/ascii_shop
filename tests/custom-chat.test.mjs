@@ -259,7 +259,7 @@ test("every admin entry point of custom orders is guarded", () => {
       .filter((file) => file.endsWith(name))
       .map((file) => readFileSync(new URL(`${root}${file}`, import.meta.url), "utf8"));
   const routes = files("../app/api/admin/custom/", "route.ts");
-  assert.equal(routes.length, 6);
+  assert.equal(routes.length, 5);
   for (const source of routes)
     assert.match(source, /export const (GET|POST) = adminRoute\(/);
   const pages = files("../app/admin/custom/", "page.tsx");

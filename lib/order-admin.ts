@@ -40,7 +40,7 @@ export async function listOrders(filter: OrderFilter, requestedPage: number) {
         select: { scene: true, package: true, name: true },
         orderBy: { id: "asc" },
       },
-      customOrder: { select: { id: true, status: true } },
+      customOrder: { select: { id: true } },
     },
   });
 
@@ -62,7 +62,7 @@ export async function getOrder(id: string) {
     include: {
       user: { select: { id: true, email: true } },
       items: { orderBy: { id: "asc" } },
-      customOrder: { select: { id: true, status: true } },
+      customOrder: { select: { id: true } },
     },
   });
   if (!order) return null;
@@ -162,6 +162,7 @@ export async function resolveOrder(request: Request) {
           disputeState: true,
           disputeLostAmount: true,
           paymentIntentId: true,
+          items: { select: { scene: true } },
         },
       })
     : null;

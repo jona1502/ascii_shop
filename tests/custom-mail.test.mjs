@@ -34,7 +34,7 @@ const fake = fakeDb({
 });
 globalThis.prisma = fake.db;
 
-test("the confirmation goes out once and sets mailedAt", { todo: true }, async (t) => {
+test("the confirmation goes out once and sets mailedAt", async (t) => {
   const sent = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     sent.push({
@@ -65,7 +65,7 @@ test("the confirmation goes out once and sets mailedAt", { todo: true }, async (
   assert.equal(fake.table("downloadLink").length, 0);
 });
 
-test("a custom scene is never a card of the library", { todo: true }, async () => {
+test("a custom scene is never a card of the library", async () => {
   const { libraryCards } = await import("../lib/account-library.ts");
   const items = [
     { id: "i1", scene: "custom_c1", package: "komplett", linkRevoked: false },
