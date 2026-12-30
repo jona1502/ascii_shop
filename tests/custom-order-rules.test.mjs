@@ -7,7 +7,7 @@ const load = () => import("../lib/custom-order-rules.ts");
 const statuses = ["DRAFT", "IN_PROGRESS", "PREVIEW", "APPROVED", "DELIVERED"];
 const id = "cm5x0a1b2000008l4abcdefgh";
 
-test("paths, price and item name are fixed", { todo: true }, async () => {
+test("paths, price and item name are fixed", async () => {
   const rules = await load();
   assert.equal(rules.customPath, "/custom");
   assert.equal(rules.customAccountPath(id), `/account/custom/${id}`);
@@ -15,7 +15,7 @@ test("paths, price and item name are fixed", { todo: true }, async () => {
   assert.equal(rules.customItemName, "Custom wallpaper");
 });
 
-test("the scene of an order fits the cart and leads back to it", { todo: true }, async () => {
+test("the scene of an order fits the cart and leads back to it", async () => {
   const { customScene, customOrderIdOf } = await load();
   const scene = customScene(id);
   assert.equal(scene, `custom_${id}`);
@@ -29,7 +29,7 @@ test("the scene of an order fits the cart and leads back to it", { todo: true },
     assert.equal(customOrderIdOf(other), null, other);
 });
 
-test("text keeps its lines and loses invisible characters", { todo: true }, async () => {
+test("text keeps its lines and loses invisible characters", async () => {
   const { cleanText } = await load();
   assert.equal(
     cleanText("  a\r\nb\rc\u2028d \n\n\n\n e\t\tf  ", 100),
@@ -45,7 +45,7 @@ test("text keeps its lines and loses invisible characters", { todo: true }, asyn
   assert.equal(cleanText("x".repeat(100), 10).length, 11);
 });
 
-test("a brief needs a motif, a description and the rights", { todo: true }, async () => {
+test("a brief needs a motif, a description and the rights", async () => {
   const { readBrief, checkBrief } = await load();
   const form = {
     motif: "city",
@@ -74,7 +74,7 @@ test("a brief needs a motif, a description and the rights", { todo: true }, asyn
   assert.ok(checkBrief(long).description);
 });
 
-test("a message is cleaned and at most 2000 characters", { todo: true }, async () => {
+test("a message is cleaned and at most 2000 characters", async () => {
   const { checkMessage } = await load();
   assert.deepEqual(checkMessage(" hi\u200b "), { body: "hi", error: null });
   assert.ok(checkMessage("  ").error);
@@ -83,13 +83,13 @@ test("a message is cleaned and at most 2000 characters", { todo: true }, async (
   assert.ok(checkMessage("x".repeat(2001)).error);
 });
 
-test("every status has a label for customer and admin", { todo: true }, async () => {
+test("every status has a label for customer and admin", async () => {
   const { customerStatusLabels, adminStatusLabels } = await load();
   for (const labels of [customerStatusLabels, adminStatusLabels])
     assert.deepEqual(Object.keys(labels), statuses);
 });
 
-test("each actor makes exactly the moves of the status table", { todo: true }, async () => {
+test("each actor makes exactly the moves of the status table", async () => {
   const { canMove } = await load();
   const allowed = {
     webhook: ["DRAFT>IN_PROGRESS"],
@@ -117,14 +117,14 @@ test("each actor makes exactly the moves of the status table", { todo: true }, a
   }
 });
 
-test("the consent fits into Stripe metadata and names both points", { todo: true }, async () => {
+test("the consent fits into Stripe metadata and names both points", async () => {
   const { customConsentText } = await load();
   assert.ok(customConsentText.length <= 500);
   assert.match(customConsentText, /before the withdrawal period ends/);
   assert.match(customConsentText, /lose my right of withdrawal/);
 });
 
-test("limits of orders, messages and attachments", { todo: true }, async () => {
+test("limits of orders, messages and attachments", async () => {
   const rules = await load();
   assert.equal(rules.customLimitKey("order", "u1"), "custom:order:u1");
   assert.ok(rules.customLimits.order.limit < rules.customLimits.message.limit);

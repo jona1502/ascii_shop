@@ -26,7 +26,7 @@ const tables = (extra, messages = []) => ({
   customMessage: messages,
 });
 
-test("a draft takes the price of the server", { todo: true }, async () => {
+test("a draft takes the price of the server", async () => {
   const { createDraft } = await load();
   const fake = fakeDb();
   const brief = { motif: "pet", description: "My dog", screen: "" };
@@ -40,7 +40,7 @@ test("a draft takes the price of the server", { todo: true }, async () => {
   await assert.rejects(createDraft("u1", { ...brief, motif: "logo" }, fake.db));
 });
 
-test("an order is found for its owner only", { todo: true }, async () => {
+test("an order is found for its owner only", async () => {
   const { findForUser } = await load();
   const fake = fakeDb(tables());
   assert.equal((await findForUser("c1", "u1", fake.db)).id, "c1");
@@ -49,7 +49,7 @@ test("an order is found for its owner only", { todo: true }, async () => {
   assert.equal(await findForUser("c1", undefined, fake.db), null);
 });
 
-test("a message marks the order read for its author", { todo: true }, async () => {
+test("a message marks the order read for its author", async () => {
   const { addMessage } = await load();
   const fake = fakeDb(tables());
   const result = await addMessage(
@@ -68,7 +68,7 @@ test("a message marks the order read for its author", { todo: true }, async () =
   assert.equal(order.shopReadAt, null);
 });
 
-test("the recipient is told once until they have read", { todo: true }, async () => {
+test("the recipient is told once until they have read", async () => {
   const { addMessage } = await load();
   const unread = { customOrderId: "c1", author: "SHOP", createdAt: later };
   const send = (readAt) =>
@@ -81,7 +81,7 @@ test("the recipient is told once until they have read", { todo: true }, async ()
   assert.equal((await send(new Date("2026-12-03"))).notify, true);
 });
 
-test("a customer message reopens a preview, a shop message does not", { todo: true }, async () => {
+test("a customer message reopens a preview, a shop message does not", async () => {
   const { addMessage } = await load();
   for (const status of ["PREVIEW", "APPROVED"]) {
     const fake = fakeDb(tables({ status, approvedAt: earlier }));
@@ -100,7 +100,7 @@ test("a customer message reopens a preview, a shop message does not", { todo: tr
   }
 });
 
-test("drafts, foreign and refunded orders take no message", { todo: true }, async () => {
+test("drafts, foreign and refunded orders take no message", async () => {
   const { addMessage } = await load();
   const send = async (extra, input = {}) => {
     const fake = fakeDb(tables(extra));
@@ -128,7 +128,7 @@ test("drafts, foreign and refunded orders take no message", { todo: true }, asyn
   assert.equal(await send({ status: "DELIVERED" }), true);
 });
 
-test("a move needs the old status, the right actor and the owner", { todo: true }, async () => {
+test("a move needs the old status, the right actor and the owner", async () => {
   const { moveStatus } = await load();
   const fake = fakeDb(tables({ status: "PREVIEW" }));
   const approve = { customOrderId: "c1", from: "PREVIEW", to: "APPROVED" };
@@ -145,7 +145,7 @@ test("a move needs the old status, the right actor and the owner", { todo: true 
   assert.ok(fake.table("customOrder")[0].deliveredAt);
 });
 
-test("only a payment with its order opens a draft", { todo: true }, async () => {
+test("only a payment with its order opens a draft", async () => {
   const { moveStatus } = await load();
   const fake = fakeDb(tables({ status: "DRAFT", orderId: null, order: null }));
   const open = {
@@ -160,7 +160,7 @@ test("only a payment with its order opens a draft", { todo: true }, async () => 
   assert.equal(await moveStatus({ ...open, orderId: "o10" }, fake.db), false);
 });
 
-test("reading sets the marker of the reader", { todo: true }, async () => {
+test("reading sets the marker of the reader", async () => {
   const { markRead } = await load();
   const fake = fakeDb(tables());
   await markRead("c1", "SHOP", fake.db);
@@ -170,7 +170,7 @@ test("reading sets the marker of the reader", { todo: true }, async () => {
   assert.equal(fake.table("customOrder")[0].customerReadAt, null);
 });
 
-test("open orders are paid, undelivered and not refunded", { todo: true }, async () => {
+test("open orders are paid, undelivered and not refunded", async () => {
   const { countOpen } = await load();
   const fake = fakeDb({
     customOrder: [
@@ -188,7 +188,7 @@ test("open orders are paid, undelivered and not refunded", { todo: true }, async
   assert.equal(await countOpen(fake.db), 3);
 });
 
-test("an order is held back until it is delivered", { todo: true }, async () => {
+test("an order is held back until it is delivered", async () => {
   const { isOpenCustomOrder } = await load();
   const fake = fakeDb({
     customOrder: [row(), row({ id: "c2", orderId: "o2", status: "DELIVERED" })],
