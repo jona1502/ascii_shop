@@ -311,38 +311,6 @@ export async function markSeen(
   await markRead(customOrderId, reader, db, userId, at);
 }
 
-/** The customer's paid custom orders, newest first. */
-export async function listForCustomer(userId: string) {
-  const orders = await prisma.customOrder.findMany({
-    where: { userId, status: { not: "DRAFT" } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: {
-      id: true,
-      createdAt: true,
-      motif: true,
-      description: true,
-      status: true,
-      lastMessageAt: true,
-      customerReadAt: true,
-      order: { select: { status: true } },
-    },
-  });
-  return orders.map((order) => ({
-    ...order,
-    unread: isUnread(order.lastMessageAt, order.customerReadAt),
-    locked: chatLock(order.order),
-  }));
-}
-
-/** Whether the account header shows the page. */
-export async function hasCustomOrders(userId: string) {
-  return (
-    (await prisma.customOrder.count({
-      where: { userId, status: { not: "DRAFT" } },
-    })) > 0
-  );
-}
-
 /**
  * The customer as the admin shows them. A deleted or anonymized account has no
  * address: the placeholder anonymizing wrote is not one.

@@ -37,8 +37,8 @@ export default async function SettingsPage({
             <>
               <p className="text-sm">{customDeletionMessage}</p>
               <p className="flex flex-wrap gap-4 text-sm">
-                <Link href="/account/custom" className="underline">
-                  Your custom orders
+                <Link href="/account/orders" className="underline">
+                  Your orders
                 </Link>
                 {support && (
                   <a href={`mailto:${support}`} className="underline">

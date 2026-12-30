@@ -126,7 +126,7 @@ const accountOrder = (extra = {}, custom = {}) => ({
   ...extra,
 });
 
-test("the account orders hold the custom order of their owner", { todo: true }, async () => {
+test("the account orders hold the custom order of their owner", async () => {
   const { getAccountOrders } = await account();
   const { db } = fakeDb({ order: [accountOrder()] });
   const [order] = await getAccountOrders("u1", db);
@@ -138,7 +138,7 @@ test("the account orders hold the custom order of their owner", { todo: true }, 
   assert.equal(order.customOrder.unread, true);
 });
 
-test("a custom order whose payment went to no account stays listed", { todo: true }, async () => {
+test("a custom order whose payment went to no account stays listed", async () => {
   const { getAccountOrders } = await account();
   const { db } = fakeDb({ order: [accountOrder({ userId: null })] });
   const orders = await getAccountOrders("u1", db);
@@ -146,7 +146,7 @@ test("a custom order whose payment went to no account stays listed", { todo: tru
   assert.equal(orders[0].customOrder.id, "c1");
 });
 
-test("another account sees nothing of a custom order", { todo: true }, async () => {
+test("another account sees nothing of a custom order", async () => {
   const { getAccountOrders } = await account();
   const { db } = fakeDb({ order: [accountOrder({ userId: "u2" })] });
   const [order] = await getAccountOrders("u2", db);

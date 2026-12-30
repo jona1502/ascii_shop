@@ -7,7 +7,7 @@ import { expect, test } from "../support/fixtures";
 
 const reference = (id: string) => `#${id.slice(-8).toUpperCase()}`;
 
-test.fixme("the shop sees who ordered what", async ({ page }) => {
+test("the shop sees who ordered what", async ({ page }) => {
   const customer = await createCustomer();
   const { id, orderId } = await createCustomOrder(customer);
   await db.customOrder.update({
@@ -69,7 +69,7 @@ test.fixme("the shop sees who ordered what", async ({ page }) => {
   await expect(who.getByRole("link")).toHaveCount(0);
 });
 
-test.fixme("the custom order is an order of the account", async ({ page }) => {
+test("the custom order is an order of the account", async ({ page }) => {
   const customer = await createCustomer();
   const { id, orderId } = await createCustomOrder(customer);
   await db.customOrder.update({
@@ -132,7 +132,7 @@ test.fixme("the custom order is an order of the account", async ({ page }) => {
   await expect(entry.getByText("In progress")).toHaveCount(0);
 });
 
-test.fixme("orders show nothing of another customer", async ({ page }) => {
+test("orders show nothing of another customer", async ({ page }) => {
   const owner = await createCustomer();
   const { orderId } = await createCustomOrder(owner);
   await signIn(page, await createCustomer());

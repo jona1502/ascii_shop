@@ -4,10 +4,14 @@ import { getAccountOrders } from "@/lib/account-downloads";
 import { accountRefusal, orderReference } from "@/lib/account-library";
 import { getSession } from "@/lib/auth";
 import { getProductsAnyStatus } from "@/lib/catalog";
+import { chatLock } from "@/lib/custom-chat";
 import {
   customAccountPath,
   customOrderIdOf,
+  customStatusLabels,
   isCustomSale,
+  motifs,
+  screens,
 } from "@/lib/custom-order-rules";
 import { discountText } from "@/lib/discount-rules";
 import { canDownload, hasDownloads, statusLabel } from "@/lib/order-status";
@@ -65,9 +69,17 @@ export default async function OrdersPage() {
                     ?.name ?? item.package),
             };
           });
+          const brief = order.customOrder;
+          // Given back or disputed: nothing is being worked on.
+          const locked = chatLock(order);
+          // Open while there is something to do or to read.
+          const open = Boolean(
+            brief &&
+              (brief.unread || (!locked && brief.status !== "DELIVERED")),
+          );
           return (
             <li key={order.id}>
-              <details>
+              <details open={open}>
                 <summary>
                   <span>{date.format(order.createdAt)}</span>
                   <span className="account-order-scenes">
@@ -77,6 +89,11 @@ export default async function OrdersPage() {
                     {money.format(order.total / 100)}
                   </span>
                   <span>{statusLabel(order)}</span>
+                  {brief?.unread && (
+                    <span className="rounded-pill bg-action px-2 py-0.5 text-xs font-medium text-on-action">
+                      New message
+                    </span>
+                  )}
                   <span className="font-mono text-ink-mute">
                     #{orderReference(order.id)}
                   </span>
@@ -125,13 +142,44 @@ export default async function OrdersPage() {
                           : "Your downloads appear here once the payment is confirmed."}
                       </p>
                     )}
-                    {order.customOrder && (
-                      <Link
-                        className="inline-flex min-h-11 items-center text-sm underline"
-                        href={customAccountPath(order.customOrder.id)}
-                      >
-                        Open the chat
-                      </Link>
+                    {brief && (
+                      <>
+                        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] justify-self-stretch gap-x-6 gap-y-1 text-sm">
+                          <dt className="text-ink-mute">Motif</dt>
+                          <dd>
+                            {
+                              motifs.find(({ value }) => value === brief.motif)
+                                ?.label
+                            }
+                          </dd>
+                          <dt className="text-ink-mute">Screen</dt>
+                          <dd>
+                            {
+                              screens.find(
+                                ({ value }) => value === brief.screen,
+                              )?.label
+                            }
+                          </dd>
+                          <dt className="text-ink-mute">
+                            {locked ? "Payment" : "Work status"}
+                          </dt>
+                          <dd>
+                            {locked
+                              ? statusLabel(order)
+                              : customStatusLabels[brief.status]}
+                          </dd>
+                          <dt className="text-ink-mute">Your brief</dt>
+                          <dd className="wrap-anywhere whitespace-pre-wrap">
+                            {brief.description}
+                          </dd>
+                        </dl>
+                        <Link
+                          className="btn-secondary"
+                          href={customAccountPath(brief.id)}
+                        >
+                          Open the chat
+                        </Link>
+                      </>
                     )}
                     {testPurchase && (
                       <p className="text-sm text-ink-mute">

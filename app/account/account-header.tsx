@@ -10,19 +10,8 @@ const pages = [
   { href: "/account/settings", label: "Settings" },
 ];
 
-const customPage = { href: "/account/custom", label: "Custom orders" };
-
-export function AccountHeader({
-  email,
-  hasCustomOrders,
-}: {
-  email: string;
-  hasCustomOrders: boolean;
-}) {
+export function AccountHeader({ email }: { email: string }) {
   const pathname = usePathname();
-  const links = hasCustomOrders
-    ? [...pages.slice(0, 2), customPage, ...pages.slice(2)]
-    : pages;
   const { signOut, failed } = useSignOut();
   return (
     <div className="wrap account-header">
@@ -40,13 +29,15 @@ export function AccountHeader({
         </p>
       )}
       <nav className="account-nav" aria-label="Account">
-        {links.map(({ href, label }) => (
+        {pages.map(({ href, label }) => (
           <Link
             key={href}
             href={href}
             aria-current={
               pathname === href ||
-              (href === customPage.href && pathname.startsWith(`${href}/`))
+              // The page of one custom order belongs to its order.
+              (href === "/account/orders" &&
+                pathname.startsWith("/account/custom/"))
                 ? "page"
                 : undefined
             }
