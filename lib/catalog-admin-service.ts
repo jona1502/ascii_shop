@@ -1,11 +1,13 @@
 import { Prisma } from "@prisma/client";
 import type { AuditEntry, AuditClient } from "./admin-action";
 import {
+  customProductBlocker,
   deleteBlocker,
   liveBlocker,
   moveInOrder,
   parseSceneInput,
   removeFileGuard,
+  reservedSceneError,
   slugError,
   variantNotice,
   variantProblems,
@@ -151,9 +153,15 @@ async function resolvePrimary(tx: Tx, slug: string | null) {
   if (slug === null) return null;
   const primary = await tx.product.findUnique({
     where: { slug },
-    select: { id: true },
+    select: { id: true, customOrderId: true },
   });
   if (!primary) throw reject("The primary scene was not found.", 400, "primary");
+  if (primary.customOrderId)
+    throw reject(
+      "The private package of a custom order cannot have variants.",
+      400,
+      "primary",
+    );
   return primary.id;
 }
 
@@ -186,6 +194,8 @@ const slugTaken = "A scene with this slug already exists.";
  * files the caller writes in the same transaction; they count for LIVE.
  */
 async function insertScene(tx: Tx, input: SceneInput, fileKeys: string[] = []) {
+  const reserved = reservedSceneError(input.slug);
+  if (reserved) throw reject(reserved, 400, "slug");
   if (await tx.product.findUnique({ where: { slug: input.slug } }))
     throw reject(slugTaken, 409, "slug");
   const categoryId = await resolveCategory(tx, input.category);
@@ -260,7 +270,7 @@ export async function updateScene(
   const write = async (tx: Tx) => {
     const current = await tx.product.findUnique({
       where: { slug },
-      select: sceneSelect,
+      select: { ...sceneSelect, customOrderId: true },
     });
     if (!current) throw reject("Scene not found.", 404);
     touchedSlugs.push(current.primary?.slug ?? null);
@@ -268,6 +278,11 @@ export async function updateScene(
 
     const before = snapshot(current);
     const next = { ...before, ...patch, sortOrder: patch.sortOrder ?? before.sortOrder };
+
+    if (current.customOrderId) {
+      const blocked = customProductBlocker({ ...next, slug });
+      if (blocked) throw reject(blocked.message, 400, blocked.field);
+    }
 
     const data: Prisma.ProductUpdateInput = {};
     if (patch.name !== undefined) data.name = patch.name;

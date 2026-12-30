@@ -27,9 +27,14 @@ export type Settings = {
   promoText: string;
   /** Stripe id of the promotion code the banner belongs to, or empty. */
   promoCode: string;
+  /** Take new custom wallpaper orders on /custom. Running chats stay open. */
+  customOrders: boolean;
+  /** No new order while this many paid ones are not delivered. */
+  customOrderLimit: number;
 };
 
 export const MESSAGE_MAX = 280;
+export const maxCustomOrderLimit = 100;
 
 /** Safe values: the shop is open. Used for missing rows and database errors. */
 export const defaultSettings: Settings = {
@@ -44,6 +49,8 @@ export const defaultSettings: Settings = {
   promoBanner: false,
   promoText: "",
   promoCode: "",
+  customOrders: false,
+  customOrderLimit: 5,
 };
 
 const validators: { [K in keyof Settings]: (value: unknown) => value is Settings[K] } = {
@@ -64,6 +71,11 @@ const validators: { [K in keyof Settings]: (value: unknown) => value is Settings
     typeof value === "string" &&
     (value === "" ||
       /^(promo_[A-Za-z0-9]{1,100}|first-order-[A-Z0-9-]{3,30})$/.test(value)),
+  customOrders: (value): value is boolean => typeof value === "boolean",
+  customOrderLimit: (value): value is number =>
+    Number.isInteger(value) &&
+    (value as number) >= 1 &&
+    (value as number) <= maxCustomOrderLimit,
 };
 
 const keys = Object.keys(validators) as (keyof Settings)[];
@@ -125,7 +137,9 @@ export function validateSettingsInput(
                 ? `The banner text must be text of at most ${MESSAGE_MAX} characters.`
                 : name === "promoCode"
                   ? "Choose a discount code from the list."
-                  : `${name} must be true or false.`,
+                  : name === "customOrderLimit"
+                    ? `The limit of open custom orders must be a whole number from 1 to ${maxCustomOrderLimit}.`
+                    : `${name} must be true or false.`,
       };
     // Without extra fields that a request may have added to a step.
     Object.assign(value, {

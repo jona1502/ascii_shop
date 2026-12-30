@@ -18,7 +18,7 @@ async function existingTargets(entries: Target[]) {
       ),
     ),
   ];
-  const [users, orders, products, categories] = await Promise.all([
+  const [users, orders, products, categories, customOrders] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: ids("user") } },
       select: { id: true },
@@ -36,12 +36,17 @@ async function existingTargets(entries: Target[]) {
       where: { slug: { in: ids("Category") } },
       select: { slug: true },
     }),
+    prisma.customOrder.findMany({
+      where: { id: { in: ids("customOrder") } },
+      select: { id: true },
+    }),
   ]);
   return new Map([
     ["user", new Set(users.map((user) => user.id))],
     ["order", new Set(orders.map((order) => order.id))],
     ["Product", new Set(products.map((product) => product.slug))],
     ["Category", new Set(categories.map((category) => category.slug))],
+    ["customOrder", new Set(customOrders.map((order) => order.id))],
   ]);
 }
 

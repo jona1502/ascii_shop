@@ -36,7 +36,7 @@ const refused = (promise, message) =>
     return true;
   });
 
-test("a private package is never for sale or featured", { todo: true }, async () => {
+test("a private package is never for sale or featured", async () => {
   const { updateScene } = await service();
   for (const change of [
     { status: "LIVE" },
@@ -46,7 +46,7 @@ test("a private package is never for sale or featured", { todo: true }, async ()
     await refused(updateScene("custom_c1", change, audit), /private package/);
 });
 
-test("a private package is in no variant group", { todo: true }, async () => {
+test("a private package is in no variant group", async () => {
   const { updateScene } = await service();
   await refused(
     updateScene("custom_c1", { primary: "aurora", variantLabel: "Night" }, audit),
@@ -58,7 +58,7 @@ test("a private package is in no variant group", { todo: true }, async () => {
   );
 });
 
-test("no scene is created under the name of an order", { todo: true }, async () => {
+test("no scene is created under the name of an order", async () => {
   const { createScene } = await service();
   const body = {
     slug: "custom_c2",
@@ -76,7 +76,7 @@ test("no scene is created under the name of an order", { todo: true }, async () 
   await refused(createScene(body, audit), /reserved for custom orders/);
 });
 
-test("an uploaded package of an order is not offered for import", { todo: true }, async () => {
+test("an uploaded package of an order is not offered for import", async () => {
   const { importName, importKey } = await import("../lib/scene-import.ts");
   assert.equal(importName(importKey("custom_c2")), null);
   assert.equal(importName(importKey("aurora")), "aurora");

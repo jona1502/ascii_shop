@@ -211,7 +211,7 @@ test("view times are stored by the hour", async () => {
   );
 });
 
-test("the custom page is counted, private orders are not", { todo: true }, async () => {
+test("the custom page is counted, private orders are not", async () => {
   const { normalisePath } = await import("../lib/page-view-rules.ts");
   const { labelPath } = await import("../lib/traffic.ts");
   assert.equal(normalisePath("/custom")?.path, "/custom");

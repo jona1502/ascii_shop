@@ -24,6 +24,7 @@ const pages = new Set([
   "/sign-up",
   "/forgot-password",
   "/imprint",
+  "/custom",
   "/privacy",
   "/terms",
   "/withdrawal",

@@ -9,6 +9,7 @@ import {
 } from "./catalog-admin.ts";
 import { isValidFileKey } from "./catalog-import.ts";
 import { contentTypeForKey, maxUploadBytes } from "./catalog-upload.ts";
+import { customScenePrefix } from "./custom-order-rules.ts";
 
 export const importPrefix = "new-scenes/";
 export const maxDescriptionBytes = 64 * 1024;
@@ -29,7 +30,9 @@ export function importKey(slug: string) {
  */
 export function importName(key: string) {
   if (!key.startsWith(importPrefix)) return null;
-  return /^([^/]+)\.json$/.exec(key.slice(importPrefix.length))?.[1] ?? null;
+  const name = /^([^/]+)\.json$/.exec(key.slice(importPrefix.length))?.[1];
+  // Private packages of custom orders are no new scenes.
+  return !name || name.startsWith(customScenePrefix) ? null : name;
 }
 
 const fields = [

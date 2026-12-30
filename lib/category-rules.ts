@@ -25,6 +25,7 @@ const reservedSlugs: readonly string[] = [
   "cart",
   "category",
   "checkout",
+  "custom",
   "download",
   "forgot-password",
   "help",

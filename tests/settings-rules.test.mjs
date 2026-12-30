@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const load = () => import("../lib/settings-rules.ts");
 
-test("defaults keep the shop open", { todo: true }, async () => {
+test("defaults keep the shop open", async () => {
   const { defaultSettings, checkoutOpen } = await load();
   assert.deepEqual(defaultSettings, {
     maintenanceMode: false,
@@ -23,7 +23,7 @@ test("defaults keep the shop open", { todo: true }, async () => {
   assert.equal(checkoutOpen(defaultSettings), true);
 });
 
-test("parseSettings reads rows and falls back per key", { todo: true }, async () => {
+test("parseSettings reads rows and falls back per key", async () => {
   const { parseSettings, defaultSettings } = await load();
   assert.deepEqual(parseSettings([]), defaultSettings);
   const parsed = parseSettings([
@@ -183,7 +183,7 @@ test("the banner can belong to a first-order code", async () => {
   );
 });
 
-test("custom orders have a switch and a bounded limit", { todo: true }, async () => {
+test("custom orders have a switch and a bounded limit", async () => {
   const { parseSettings, validateSettingsInput, maxCustomOrderLimit } =
     await load();
   assert.equal(maxCustomOrderLimit, 100);

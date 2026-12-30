@@ -25,7 +25,8 @@ registerHooks({
     return nextResolve(file ? `${specifier}.ts` : specifier, context);
   },
   load(url, context, nextLoad) {
-    if (!url.endsWith(".tsx")) return nextLoad(url, context);
+    // The services use parameter properties, which Node cannot strip.
+    if (!/(\.tsx|-service\.ts)$/.test(url)) return nextLoad(url, context);
     const { outputText } = ts.transpileModule(
       readFileSync(fileURLToPath(url), "utf8"),
       {

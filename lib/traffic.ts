@@ -121,6 +121,7 @@ const pageNames = new Map([
   ["/account/settings", "Account settings"],
   ["/cart", "Cart"],
   ["/checkout/success", "Checkout success"],
+  ["/custom", "Custom wallpaper"],
   ["/forgot-password", "Forgot password"],
   ["/imprint", "Imprint"],
   ["/install", "Install guide"],

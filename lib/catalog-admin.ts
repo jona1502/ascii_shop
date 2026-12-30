@@ -3,6 +3,7 @@
 // and the same code runs in the browser and on the server.
 
 import { isVisibleStatus } from "./catalog-rules.ts";
+import { customScenePrefix } from "./custom-order-rules.ts";
 
 export const productStatuses = [
   "DRAFT",
@@ -21,6 +22,33 @@ export const statusLabels: Record<SceneStatus, string> = {
 
 export function isSceneStatus(value: unknown): value is SceneStatus {
   return (productStatuses as readonly unknown[]).includes(value);
+}
+
+/**
+ * Why the private package of a custom order may not be saved like this, or
+ * null. The database check covers status and featured a second time.
+ */
+export function customProductBlocker(next: {
+  slug: string;
+  status: SceneStatus;
+  featured: boolean;
+  primary: string | null;
+}): { field: "status" | "featured" | "primary"; message: string } | null {
+  const refuse = (field: "status" | "featured" | "primary", what: string) => ({
+    field,
+    message: `This is the private package of a custom order, it cannot ${what}.`,
+  });
+  if (isVisibleStatus(next.status)) return refuse("status", "be published");
+  if (next.featured) return refuse("featured", "be featured");
+  if (next.primary) return refuse("primary", "be a variant");
+  return null;
+}
+
+/** Slugs of the private packages, not for scenes made by hand or imported. */
+export function reservedSceneError(slug: string) {
+  return slug.startsWith(customScenePrefix)
+    ? `Slugs starting with "${customScenePrefix}" are reserved for custom orders.`
+    : null;
 }
 
 const slugPattern = /^[a-z0-9_]+$/;

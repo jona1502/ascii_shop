@@ -171,7 +171,7 @@ test("A stored cover stays selectable while it is not visible", async () => {
     });
 });
 
-test("the page for custom orders is a reserved slug", { todo: true }, async () => {
+test("the page for custom orders is a reserved slug", async () => {
   const { categorySlugError } = await import("../lib/category-rules.ts");
   assert.match(categorySlugError("custom") ?? "", /reserved/);
 });
