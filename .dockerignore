@@ -30,5 +30,6 @@ next-env.d.ts
 !public/previews/*/quadrat*.avif
 !app/apple-icon.png
 !public/og-default.png
+!public/custom/*.webp
 test-results
 playwright-report
