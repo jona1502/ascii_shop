@@ -37,7 +37,9 @@ test("the shop sees who ordered what", async ({ page }) => {
     "Test",
   ])
     await expect(row.getByText(text).first()).toBeVisible();
-  await row.getByRole("link", { name: "Open order" }).click();
+  // The whole row opens the order, not only its link.
+  await expect(row.getByRole("link", { name: "Open order" })).toBeVisible();
+  await row.click({ position: { x: 20, y: 20 } });
 
   const who = page.getByRole("region", { name: "Customer" });
   await expect(who.getByText(customer.name)).toBeVisible();
