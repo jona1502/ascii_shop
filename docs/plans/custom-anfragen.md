@@ -1,6 +1,6 @@
 # Plan: Individuelle Wallpaper bestellen
 
-Stand: 2026-12-30, in Arbeit. Die Hinweise zu Recht und Steuern ersetzen keine Beratung.
+Stand: 2026-12-30. Gebaut sind die Pull Requests 1, 2, 3 und 5, die Anhänge (4) sind in Arbeit. Die Hinweise zu Recht und Steuern ersetzen keine Beratung.
 
 Ziel: Kunden bestellen ein eigenes Motiv, zum Beispiel ihre Stadt, ihr Haustier oder ihr Auto, und zahlen sofort. In ihrem Konto gibt es dazu einen Chat mit dem Betreiber. Beide bleiben im Gespräch, bis der Kunde zufrieden ist, dann gibt es die Dateien.
 
@@ -59,6 +59,8 @@ Jeder Wechsel ist ein `updateMany` mit Bedingung auf den alten Status. Erstattun
 | 3 | `feat/customchat` | Chat im Konto und im Admin, Benachrichtigungen | 1 |
 | 4 | `feat/customfiles` | Anhänge | 3 |
 | 5 | `feat/customdelivery` | Privates Paket, Auslieferung, End-to-End-Test | 2, 3 |
+
+Wie die Auslieferung gebaut ist: Der Betreiber rendert und lädt mit `scripts/publish-scene --private <auftrags-id> <szene>` hoch, nicht über den Admin. „Deliver files“ verlangt alle zehn Dateien, legt das Paket als Entwurf in der versteckten Kategorie `custom-orders` an und verschickt danach die Download-Mail. Der Ablauf steht im [Betriebshandbuch](../betrieb.md#individuelle-wallpaper).
 
 2 und 3 laufen parallel. Der Bezahlweg bekommt ein zweites Review.
 

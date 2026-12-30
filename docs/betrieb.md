@@ -125,6 +125,28 @@ Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilde
 
 **Szene aktualisieren:** denselben Befehl erneut ausführen. Die Dateien werden unter denselben Namen ersetzt. Name, Beschreibung, Kategorie und Preis einer vorhandenen Szene ändert man im Admin, die `scene.json` überschreibt sie nicht. Wie bei `scripts/sync-assets` nie zwei Läufe gleichzeitig starten.
 
+## Individuelle Wallpaper
+
+Kunden bestellen auf `/custom` ein eigenes Motiv für 9,99 € und zahlen sofort. Vor dem Einschalten die offenen Punkte in [docs/plans/custom-anfragen.md](plans/custom-anfragen.md#vor-dem-einschalten-zu-klären) klären.
+
+1. **Einschalten:** Admin, Settings, „Custom orders“ (ab Werk aus). Dort auch die Obergrenze für offene Aufträge setzen. Ausschalten stoppt nur neue Bestellungen, laufende Chats und Lieferungen gehen weiter.
+2. **Neuer Auftrag:** Es kommt die Mail „New order“, bei individuellen Aufträgen auch dann, wenn sie in den Settings aus ist. Unter Admin, Custom orders stehen Motiv, Beschreibung und Bildschirm. Der Austausch läuft im Chat des Auftrags.
+3. **Vorschau:** Antwort im Chat schreiben und „Mark preview ready“ klicken. Der Kunde schreibt weiter (der Auftrag ist dann wieder in Arbeit) oder bestätigt mit „I'm happy with it“.
+4. **Rendern und hochladen:** Die Szene wie jede andere im Art-Repo anlegen, eine `scene.json` ist nicht nötig. Dann im Shop-Repo den Befehl aus dem Feld „Delivery“ ausführen:
+
+   ```bash
+   scripts/publish-scene --private <auftrags-id> <szene>
+   ```
+
+   Er rendert und prüft alle zehn Dateien und lädt nur diese in den privaten Bucket, unter `custom_<auftrags-id>/`. Es entstehen keine Vorschau, kein Eintrag im öffentlichen Manifest und keine neue Szene im Katalog. `--dry-run` prüft ohne Speicherzugriff. Ohne `--private` lehnt das Skript Ordner ab, die `custom_…` heißen.
+5. **Ausliefern:** Im Feld „Delivery“ die Seite neu laden, bis alle zehn Dateien mit Größe dastehen, dann „Deliver files“. Fehlt eine Datei, bleibt der Knopf gesperrt. Ohne Bestätigung des Kunden wird nachgefragt. Der Kunde bekommt die Mail mit den Links, die Dateien liegen in seinem Konto. Scheitert die Mail, bleibt der Auftrag geliefert und das Feld bietet „Send download mail“ an.
+6. **Dateien ersetzen:** Schritt 4 wiederholen. Die Downloads liefern sofort die neuen Dateien. Dem Kunden im Chat Bescheid geben.
+7. **Ablehnen und erstatten:** Nicht angenommen werden Vereinswappen, Logos, Figuren aus Filmen und Spielen, erkennbare Personen und fremde Kunstwerke. Im Chat begründen, dann die Bestellung des Auftrags öffnen und dort erstatten. Eine erstattete oder strittige Bestellung lässt sich nicht ausliefern. Nach der Lieferung sperren Erstattung, Widerruf mit Erstattung und Streitfall die Downloads wie bei jeder Bestellung.
+
+Löscht ein Kunde sein Konto oder wird anonymisiert, bevor geliefert wurde, kommt die Mail „Custom order lost its account“: die Bestellung erstatten.
+
+Die Pakete liegen nur in R2 und nicht im Backup, `scripts/sync-assets` kennt sie nicht. Den Szenenordner deshalb behalten, solange der Kunde die Dateien bekommen soll. Im Admin steht das Paket im Katalog als „Private“ in der versteckten Kategorie „Custom orders“, die nicht gelöscht werden kann, solange sie Pakete enthält.
+
 ## Schlüssel und Passwörter wechseln
 
 Grundsätzlich: neuen Schlüssel anlegen, eintragen, prüfen, erst dann den alten beim Anbieter löschen. Ist ein Schlüssel in fremde Hände geraten, den alten sofort löschen und die Unterbrechung hinnehmen.
@@ -351,6 +373,9 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | Betreff | Höchstens | Was tun |
 |---|---|---|
 | `[ascii_shop] Stripe webhook failed` | eine pro Stunde | Das genannte Ereignis im Stripe-Dashboard und das Log von `web` ansehen (`Stripe event could not be processed`). Stripe wiederholt selbst. Ist die Ursache behoben und die Wiederholung vorbei, das Ereignis erneut senden |
+| `[ascii_shop] New message on a custom order` | je Auftrag eine, bis der Chat gelesen ist | Admin, Custom orders, siehe [Individuelle Wallpaper](#individuelle-wallpaper) |
+| `[ascii_shop] Custom order payment needs a look` | je Bestellung eine pro Stunde | Die Bestellung prüfen und erstatten oder den Kunden anschreiben |
+| `[ascii_shop] Custom order lost its account` | je Bestellung eine pro Stunde | Die Bestellung erstatten |
 | `[ascii_shop] Order mail failed` | eine pro Stunde | Die verlinkte Bestellung und den Filter „Mail not sent“ prüfen, siehe [Mail](#mail-resend) |
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
 | `[ascii_shop] Data cleanup needs attention` | eine pro Tag | Zeile „Data cleanup“, `docker compose logs web` (`[cleanup]`), siehe [Aufräumlauf](#aufräumlauf) |
