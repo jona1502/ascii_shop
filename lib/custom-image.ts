@@ -1,6 +1,5 @@
 // Server only: rebuilds an uploaded picture, so that nothing but its pixels
 // gets into the bucket. No `@/` imports.
-import sharp from "sharp";
 
 /** Above the 48 MP of phone cameras, far below what would exhaust the memory. */
 const maxPixels = 50_000_000;
@@ -14,6 +13,9 @@ export async function reencode(
   input: Uint8Array,
   type: "image/jpeg" | "image/png" | "image/webp",
 ) {
+  // Loaded on use: this module reaches every page through lib/auth.ts, and a
+  // broken native library must not take the shop down.
+  const { default: sharp } = await import("sharp");
   const picture = sharp(input, {
     limitInputPixels: maxPixels,
     // A cut off file is refused instead of filled with grey.
