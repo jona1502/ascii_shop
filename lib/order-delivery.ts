@@ -59,3 +59,17 @@ export async function deliverOrderMail(
     { timeout: 55_000 },
   );
 }
+
+/**
+ * A resend for a custom order that is not delivered. The first confirmation
+ * carries the legal texts, so it goes out if it never did. Only then does the
+ * variant without them follow.
+ */
+export async function resendCustomOrderMail(
+  orderId: string,
+): Promise<"sent" | "unpaid"> {
+  const result = await deliverOrderMail(orderId);
+  if (result !== "already") return result;
+  await sendCustomOrderMail(orderId, true);
+  return "sent";
+}

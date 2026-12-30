@@ -32,7 +32,7 @@ const fake = fakeDb({
 });
 globalThis.prisma = fake.db;
 
-test("a resend sends the first confirmation if it never went out", { todo: true }, async (t) => {
+test("a resend sends the first confirmation if it never went out", async (t) => {
   const keys = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     keys.push(new Headers(init.headers).get("idempotency-key"));
@@ -50,13 +50,13 @@ test("a resend sends the first confirmation if it never went out", { todo: true 
   assert.equal(keys[1], null);
 });
 
-test("both resend routes go through it", { todo: true }, () => {
+test("both resend routes go through it", () => {
   for (const route of [
     "../app/api/admin/orders/[id]/resend-mail/route.ts",
     "../app/api/orders/resend-links/route.ts",
   ]) {
     const source = readFileSync(new URL(route, import.meta.url), "utf8");
     assert.match(source, /resendCustomOrderMail\(order\.id\)/);
-    assert.doesNotMatch(source, /sendCustomOrderMail/);
+    assert.doesNotMatch(source, /\bsendCustomOrderMail/);
   }
 });
