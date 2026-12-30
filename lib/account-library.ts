@@ -26,6 +26,8 @@ type AccessOrder = {
   status: OrderStatus;
   stripeSessionId: string;
   downloadsRevokedAt: Date | null;
+  /** A custom order whose files are not delivered. */
+  awaitsDelivery?: boolean;
 };
 
 /**
@@ -38,7 +40,7 @@ export function accountRefusal(
   linkRevoked: boolean,
   env: StripeEnv = process.env,
 ): "forbidden" | "revoked" | null {
-  if (!canDownload(order, env)) return "forbidden";
+  if (!canDownload(order, env) || order.awaitsDelivery) return "forbidden";
   return order.downloadsRevokedAt || linkRevoked ? "revoked" : null;
 }
 

@@ -1,6 +1,7 @@
 import { adminRoute } from "@/lib/admin-action";
+import { isOpenCustomOrder } from "@/lib/custom-order";
 import { orderError, resolveOrder } from "@/lib/order-admin";
-import { paidBlocker } from "@/lib/order-admin-rules";
+import { openCustomBlocker, paidBlocker } from "@/lib/order-admin-rules";
 import { createSignedLinks } from "@/lib/r2";
 
 /**
@@ -12,6 +13,8 @@ export const POST = adminRoute(async ({ request, audit }) => {
   if (order instanceof Response) return order;
   const reason = paidBlocker(order);
   if (reason) return orderError(reason, 409);
+  if (await isOpenCustomOrder(order.id))
+    return orderError(openCustomBlocker, 409);
 
   let files: number;
   try {

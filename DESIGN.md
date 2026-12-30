@@ -138,6 +138,10 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Rechts daneben (mobil darunter) eine Zusammenfassung auf `surface` mit Radius `md`: Summe, „incl. VAT“, Primärbutton „Checkout“.
 - Leerer Warenkorb: kurzer Text und Sekundärbutton „Continue shopping“.
 
+### Custom wallpaper (`/custom`)
+
+Zwei Spalten ab 1024px, darunter gestapelt. Links Angebot, Preis, „How it works“ als nummerierte Liste und „What we do not make“. Rechts das Formular auf `surface` mit Radius `md`, wie die Zusammenfassung im Warenkorb. Abgemeldet steht dort stattdessen „Sign in to order“. Fehler stehen unter ihrem Feld und gesammelt unter dem Knopf, der erste bekommt den Fokus. Links auf die Seite (Footer, Kategorieseiten) gibt es nur, wenn der Schalter an ist.
+
 ### Formulare (Login, Registrieren, Konto)
 
 - Formular zentriert, maximal 400px breit.

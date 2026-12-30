@@ -285,8 +285,8 @@ test("a custom message alerts the operator with a link only", async () => {
 test("the mail to the customer links the chat and holds no text of it", async () => {
   const { createElement } = await import("react");
   const { render } = await import("react-email");
-  const { CustomOrderEmail } = await import("../emails/templates.tsx");
+  const { CustomNewsEmail } = await import("../emails/templates.tsx");
   const url = "https://shop.example/account/custom/c1";
-  const html = await render(createElement(CustomOrderEmail, { url }));
+  const html = await render(createElement(CustomNewsEmail, { url }));
   assert.ok(html.includes(`href="${url}"`));
 });

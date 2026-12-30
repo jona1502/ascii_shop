@@ -5,6 +5,7 @@ import {
   type LibraryOrder,
 } from "./account-library";
 import { getProductsAnyStatus } from "./catalog";
+import { awaitsDelivery } from "./custom-order-rules";
 import { prisma } from "./db";
 import { maxDownloadsPerLink } from "./download-rules";
 
@@ -21,10 +22,15 @@ export async function getAccountOrders(userId: string) {
     orderBy: { createdAt: "desc" },
     include: {
       items: { orderBy: { id: "asc" }, include: { links: newestLink } },
+      customOrder: { select: { id: true, status: true } },
     },
   });
   return orders.map((order) => ({
     ...order,
+    awaitsDelivery: awaitsDelivery(
+      order.customOrder,
+      order.items.map((item) => item.scene),
+    ),
     items: order.items.map(({ links, ...item }) => ({
       ...item,
       linkRevoked: Boolean(links[0]?.revokedAt),

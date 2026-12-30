@@ -13,7 +13,17 @@ export type AlertKind =
   | "cleanup"
   | "withdrawal"
   | "withdrawal-mail"
-  | "custom-message";
+  | "custom-message"
+  | "custom-payment";
+
+/** Why a paid custom order opened no job. */
+export type CustomPaymentProblem = "gone" | "linked" | "amount";
+
+const customProblems: Record<CustomPaymentProblem, string> = {
+  gone: "Its request no longer exists, for example because the account was deleted.",
+  linked: "Its request already belongs to another paid order: it was paid twice.",
+  amount: "The amount paid does not match the price of its request.",
+};
 
 const HOUR = 60 * 60 * 1000;
 
@@ -29,6 +39,8 @@ export const alertWindowMs: Record<AlertKind, number> = {
   "withdrawal-mail": HOUR,
   // Sent only once the operator had read everything, so a short window.
   "custom-message": 5 * 60 * 1000,
+  // One per order, see alertKey.
+  "custom-payment": HOUR,
 };
 
 export function operatorAddress(env: Record<string, string | undefined>) {
@@ -50,6 +62,7 @@ export type AlertDetail = {
   cleanup?: string;
   withdrawalId?: string;
   customOrderId?: string;
+  custom?: CustomPaymentProblem;
 };
 
 /**
@@ -62,7 +75,8 @@ export function alertKey(
 ) {
   const key = `notify:${kind}`;
   if (kind === "custom-message") return `${key}:${customOrderId}`;
-  if (kind === "withdrawal" && orderId) return `${key}:${orderId}`;
+  if ((kind === "withdrawal" || kind === "custom-payment") && orderId)
+    return `${key}:${orderId}`;
   if (kind !== "payment-methods" || !problem) return key;
   return problem === "not-offered" && isSupportedMethod(methods)
     ? `${key}:${problem}:${methods}`
@@ -104,6 +118,7 @@ export function alertMail(
     cleanup,
     withdrawalId,
     customOrderId,
+    custom,
   }: AlertDetail,
   shopUrl: string | undefined,
 ): OperatorMail {
@@ -165,6 +180,16 @@ export function alertMail(
         "The same problem is not mailed again for a day.",
       ],
       url: adminUrl(shopUrl, "/admin/settings/health"),
+    };
+  if (kind === "custom-payment")
+    return {
+      subject: "[ascii_shop] Custom order payment needs a look",
+      lines: [
+        `Order ${orderId} paid for a custom wallpaper, but no job was opened.`,
+        custom ? customProblems[custom] : "",
+        "The money is recorded. Refund the order or contact the customer.",
+      ].filter(Boolean),
+      url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
     };
   if (kind === "cleanup")
     return {

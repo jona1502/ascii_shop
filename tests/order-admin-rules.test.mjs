@@ -133,6 +133,11 @@ test("mail not sent means downloadable without mailedAt and keeps the status fil
                 },
               },
             },
+            {
+              NOT: {
+                customOrder: { is: { status: { not: "DELIVERED" } } },
+              },
+            },
           ],
         },
       ],

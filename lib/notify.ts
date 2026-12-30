@@ -1,6 +1,7 @@
 // Server only: mails to the operator. Nothing here throws into the caller or
 // delays a response.
 import { after } from "next/server";
+import { customOrderIdOf } from "./custom-order-rules";
 import { prisma } from "./db";
 import {
   alertKey,
@@ -88,7 +89,7 @@ export function notifyOperator(kind: AlertKind, detail: AlertDetail) {
  */
 export function notifyNewOrder(orderId: string) {
   later(async () => {
-    if (!(await loadSettings()).newOrderMail) return;
+    const { newOrderMail: wanted } = await loadSettings();
     const recent = new Date(Date.now() - NEW_ORDER_AGE_MS);
     const order = await prisma.order.findFirst({
       where: { id: orderId, status: "PAID", createdAt: { gte: recent } },
@@ -110,6 +111,9 @@ export function notifyNewOrder(orderId: string) {
       },
     });
     if (!order) return;
+    // A custom order is work to do, so it is mailed with the setting off too.
+    if (!wanted && !order.items.some(({ scene }) => customOrderIdOf(scene)))
+      return;
     await prisma.rateLimit.deleteMany({
       where: {
         key: { startsWith: NEW_ORDER_PREFIX },

@@ -34,7 +34,7 @@ export default async function PrivacyPage() {
   return (
     <main className="wrap space-y-8 py-16">
       <h1>Privacy Policy</h1>
-      <p className="text-sm text-ink-mute">Version 2026-12-23</p>
+      <p className="text-sm text-ink-mute">Version 2026-12-30</p>
 
       <Section title="Controller">
         <p>Responsible for the processing of your data in this shop is:</p>
@@ -145,6 +145,29 @@ export default async function PrivacyPage() {
             privacy policy of Stripe
           </a>
           . Without an email address and payment data we cannot process an order.
+        </p>
+      </Section>
+
+      <Section title="Custom wallpapers and chat">
+        <p>
+          If you order a custom wallpaper, we store what you ask for (kind of
+          motif, description and screen), the state of the order, the messages
+          of the chat in your account and the pictures you attach to them, with
+          the times. We need this data to make your wallpaper with you (Art.
+          6(1)(b) GDPR). You see it in your account, and we see it as the
+          operator of the shop. Do not send data about other people.
+        </p>
+        <p>
+          Stripe gets the price and your email address for the payment, but
+          neither your description nor your messages. Emails about new messages
+          only link to the chat and do not contain the text.
+        </p>
+        <p>
+          A request that was not paid is deleted 30 days after its last change.
+          Paid requests and their chat are kept with the order. If you delete
+          your account, unpaid requests are deleted, and paid ones lose their
+          description and chat. What remains is the kind of motif, the screen,
+          the price and the state.
         </p>
       </Section>
 

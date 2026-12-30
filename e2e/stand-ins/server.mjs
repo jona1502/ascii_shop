@@ -213,6 +213,16 @@ async function checkoutSessions(request, response) {
     json(response, 200, state(session));
     return true;
   }
+  const one = /^\/v1\/checkout\/sessions\/(cs_\w+)$/.exec(url.pathname)?.[1];
+  if (one && request.method === "GET") {
+    const session = sessions.find((entry) => entry.id === one);
+    if (session) json(response, 200, state(session));
+    else
+      json(response, 404, {
+        error: { type: "invalid_request_error", code: "resource_missing" },
+      });
+    return true;
+  }
   if (url.pathname !== "/v1/checkout/sessions") return false;
   if (request.method === "GET") {
     const since = Number(url.searchParams.get("created[gte]") ?? 0);

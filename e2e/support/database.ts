@@ -88,6 +88,8 @@ export async function setShopSettings(settings: {
   promoBanner?: boolean;
   promoText?: string;
   promoCode?: string;
+  customOrders?: boolean;
+  customOrderLimit?: number;
 }) {
   for (const [key, value] of Object.entries(settings))
     await db.setting.upsert({
@@ -107,4 +109,6 @@ export const openShop = () =>
     promoBanner: false,
     promoText: "",
     promoCode: "",
+    customOrders: false,
+    customOrderLimit: 5,
   });

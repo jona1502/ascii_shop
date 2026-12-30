@@ -4,6 +4,11 @@ import { getAccountOrders } from "@/lib/account-downloads";
 import { accountRefusal, orderReference } from "@/lib/account-library";
 import { getSession } from "@/lib/auth";
 import { getProductsAnyStatus } from "@/lib/catalog";
+import {
+  customAccountPath,
+  customerStatusLabels,
+  customOrderIdOf,
+} from "@/lib/custom-order-rules";
 import { discountText } from "@/lib/discount-rules";
 import { canDownload, hasDownloads, statusLabel } from "@/lib/order-status";
 import { noindex } from "@/lib/seo";
@@ -39,9 +44,11 @@ export default async function OrdersPage() {
       )}
       <ul className="account-orders">
         {orders.map((order) => {
-          const downloadable = canDownload(order);
+          const released = canDownload(order);
+          // A custom order has nothing to download before its delivery.
+          const downloadable = released && !order.awaitsDelivery;
           // Paid, but with a test card before the shop took real payments.
-          const testPurchase = !downloadable && hasDownloads(order.status);
+          const testPurchase = !released && hasDownloads(order.status);
           const revoked = order.items.some(
             (item) => accountRefusal(order, item.linkRevoked) === "revoked",
           );
@@ -50,9 +57,11 @@ export default async function OrdersPage() {
             return {
               ...item,
               title: product?.name ?? item.name ?? item.scene,
-              pack:
-                product?.packages.find((entry) => entry.id === item.package)
-                  ?.name ?? item.package,
+              // The private package of a custom order has no name to show.
+              pack: customOrderIdOf(item.scene)
+                ? null
+                : (product?.packages.find((entry) => entry.id === item.package)
+                    ?.name ?? item.package),
             };
           });
           return (
@@ -82,7 +91,8 @@ export default async function OrdersPage() {
                       {items.map((item) => (
                         <li key={item.id}>
                           <span>
-                            {item.title} · {item.pack}
+                            {item.title}
+                            {item.pack && ` · ${item.pack}`}
                           </span>
                           <span className="tabular-nums">
                             {item.listPrice !== null &&
@@ -113,6 +123,22 @@ export default async function OrdersPage() {
                           ? "The payment did not go through, so there is nothing to download."
                           : "Your downloads appear here once the payment is confirmed."}
                       </p>
+                    )}
+                    {order.customOrder && (
+                      <>
+                        {order.awaitsDelivery && released && (
+                          <p className="text-sm text-ink-mute">
+                            {customerStatusLabels[order.customOrder.status]}:
+                            your files appear here once they are delivered.
+                          </p>
+                        )}
+                        <Link
+                          className="inline-flex min-h-11 items-center text-sm underline"
+                          href={customAccountPath(order.customOrder.id)}
+                        >
+                          Open the chat
+                        </Link>
+                      </>
                     )}
                     {testPurchase && (
                       <p className="text-sm text-ink-mute">

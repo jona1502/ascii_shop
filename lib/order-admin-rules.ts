@@ -93,6 +93,12 @@ export function unsentMailWhere(env: StripeEnv = process.env) {
           },
         },
       },
+      // A custom order without its delivery has no download mail to send yet.
+      {
+        NOT: {
+          customOrder: { is: { status: { not: "DELIVERED" as const } } },
+        },
+      },
     ],
   } satisfies Prisma.OrderWhereInput;
 }
@@ -186,6 +192,9 @@ export function paidBlocker(
     ? "A test mode order has no downloads while the shop takes live payments."
     : null;
 }
+
+export const openCustomBlocker =
+  "This custom order is not delivered yet, so it has no download links.";
 
 export function isAnonymizedAddress(email: string) {
   return email.toLowerCase().endsWith(`@${anonymizedDomain}`);

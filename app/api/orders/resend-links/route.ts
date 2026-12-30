@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { after } from "next/server";
+import { isOpenCustomOrder } from "@/lib/custom-order";
 import { prisma } from "@/lib/db";
-import { sendOrderMail } from "@/lib/email";
+import { sendCustomOrderMail, sendOrderMail } from "@/lib/email";
 import { sameEmail } from "@/lib/email-match";
 import { downloadableWhere } from "@/lib/order-status";
 
@@ -90,7 +91,11 @@ export async function POST(request: Request) {
         },
         select: { id: true },
       });
-      if (order) await sendOrderMail(order.id, true);
+      if (!order) return;
+      // Nothing to link yet: the confirmation of the custom order instead.
+      if (await isOpenCustomOrder(order.id))
+        await sendCustomOrderMail(order.id, true);
+      else await sendOrderMail(order.id, true);
     } catch (error) {
       console.error(
         "Resending download links failed",
