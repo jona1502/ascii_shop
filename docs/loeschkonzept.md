@@ -33,7 +33,8 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 | `Withdrawal` | Name, E-Mail-Adresse, Bestellnummer, genannte Artikel, Zeitpunkte | Widerrufserklärung und Nachweis des Eingangs | Bleibt. Der Lauf löscht sie nie | Welche Frist, und ab wann läuft sie (Löschen ist nicht gebaut)? |
 | `CustomOrder` | Konto, Motivart, Beschreibung als Freitext, Bildschirm, Preis, Status, Bestellung, Stripe-Sitzung, Zeitpunkte | Individuelles Wallpaper herstellen und liefern | Unbezahlte Entwürfe 30 Tage nach der letzten Änderung, sie sind technisch wertlos. Bezahlte Aufträge bleiben bei ihrer Bestellung | Welche Frist für bezahlte Aufträge, und ab wann läuft sie (Löschen ist nicht gebaut)? |
 | `CustomMessage` | Text des Chats, Absender (Kunde oder Shop), Zeitpunkt | Abstimmung des Motivs | Geht mit dem Auftrag, außerdem beim Löschen des Kontos und beim Anonymisieren | Frist nach der Lieferung festlegen (nicht gebaut) |
-| `CustomAttachment` | Dateiname, Typ, Größe und Schlüssel eines Bildes oder Videos aus dem Chat | Vorlagen und Vorschauen | Geht mit der Nachricht. Die Datei im Bucket löscht erst der Ausbau für Anhänge | Frist nach der Lieferung festlegen (nicht gebaut) |
+| `CustomAttachment` | Dateiname, Typ, Größe und Schlüssel eines Bildes oder Videos aus dem Chat | Vorlagen und Vorschauen | Geht mit der Nachricht. Die Datei im Bucket wird direkt danach gelöscht, siehe [Dateien im Chat](#dateien-im-chat) | Frist nach der Lieferung festlegen (nicht gebaut) |
+| `PendingFile` | keine: Schlüssel einer Datei im Bucket, die zu keiner Nachricht gehört (darin die ID des Auftrags), Zeitpunkt | Nie gesendete Uploads und offene Löschungen wiederfinden | Der tägliche Lauf löscht Datei und Zeile, sobald der Eintrag 24 Stunden alt ist, offene Löschungen beim nächsten Lauf | keine |
 | `PageView` | Seite, Stunde, Kampagnenname des Links, Tages-Hash aus IP-Adresse und Browser-Kennung | Besucherstatistik | 25 Monate, so auch in der Datenschutzerklärung genannt | Frist bestätigen |
 | `CampaignPurchase` | keine: Zahl der Käufe je Tag und Kampagnenname, ohne Bezug zur Bestellung | Erfolg der Kampagnen | 25 Monate, wie `PageView`. Gezählt wird nur, wenn der Schalter an ist | Frist bestätigen. Bei sehr wenigen Käufen am Tag ist ein Rückschluss auf die Bestellung möglich |
 | `AnalyticsSalt` | keine: Zufallswert je Tag | Schlüssel für den Tages-Hash | Am nächsten Tag gelöscht | keine |
@@ -42,7 +43,13 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 
 ### Individuelle Aufträge beim Löschen und Anonymisieren
 
-Löscht eine Person ihr Konto oder anonymisiert der Admin es, werden unbezahlte Entwürfe gelöscht. Bezahlte Aufträge bleiben bei ihrer Bestellung, ohne Beschreibung, Chat und Einträge zu Anhängen. Motivart, Bildschirm, Preis und Status bleiben. Die Dateien im Bucket werden noch nicht gelöscht, weil es Anhänge erst mit einem späteren Ausbau gibt.
+Löscht eine Person ihr Konto oder anonymisiert der Admin es, werden unbezahlte Entwürfe gelöscht. Bezahlte Aufträge bleiben bei ihrer Bestellung, ohne Beschreibung, Chat und Einträge zu Anhängen. Motivart, Bildschirm, Preis und Status bleiben.
+
+### Dateien im Chat
+
+Bilder und Videos liegen im privaten Bucket unter `custom-orders/<Auftrag>/`. Bilder werden vor dem Speichern neu kodiert, ohne Ortsdaten und andere Metadaten, der Dateiname des Absenders wird nicht gespeichert. Videos lädt nur der Betreiber hoch, sie werden unverändert gespeichert.
+
+Beim Löschen des Kontos und beim Anonymisieren merkt dieselbe Transaktion, die die Einträge löscht, jede Datei als `PendingFile` vor. Danach löscht der Server die Objekte. Schlägt das fehl, bleibt der Eintrag, und der tägliche Aufräumlauf versucht es erneut. Die Löschung des Kontos hängt nie am Speicher. Ein Upload, der nie zu einer Nachricht wurde, ist ebenso vorgemerkt und geht nach 24 Stunden.
 
 Der Datenexport eines Kunden enthält seine Aufträge mit Beschreibung, Chat und den Namen der Anhänge.
 

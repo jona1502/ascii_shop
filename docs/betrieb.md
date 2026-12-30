@@ -50,6 +50,13 @@ Alle Werte des Shops stehen in der `.env` neben der `docker-compose.yml` auf dem
 
 Die Deploy- und Rollback-Workflows melden sich per SSH an. Dafür stehen in GitHub unter Settings, Secrets and variables, Actions: `SERVER_HOST`, `SERVER_PORT`, `SERVER_USER`, `SSH_PRIVATE_KEY`.
 
+### Dateien im Chat der individuellen Aufträge
+
+- **Nginx** braucht im Server-Block des Shops `client_max_body_size 42m;` (vier Bilder zu 10 MB und der Text in einer Anfrage). Ohne die Zeile gilt 1 MB, und das Senden eines Bildes endet mit „The files are too large.“. Cloudflare lässt im kostenlosen Tarif 100 MB durch.
+- **CORS** des privaten Buckets: Videos des Betreibers gehen wie die Szenendateien direkt vom Browser nach R2, es gilt dieselbe Regel.
+- **Aufräumen:** Nie gesendete Uploads und fehlgeschlagene Löschungen stehen in der Tabelle `PendingFile`. Der [Aufräumlauf](#aufräumlauf) löscht sie (`pendingFiles`) und meldet `STORAGE`, wenn R2 ein Löschen ablehnt. Eine Lifecycle-Regel im Bucket ist nicht nötig. Unter `custom-orders/` darf keine stehen, sie träfe auch Dateien laufender Chats.
+- **Speicher:** Ein Upload belegt für kurze Zeit die Anfrage (bis 41 MB) und je Bild das entpackte Bild (bis 50 Megapixel, etwa 200 MB).
+
 ## Deploy
 
 Ein Push auf `main` startet [`deploy.yml`](../.github/workflows/deploy.yml):
