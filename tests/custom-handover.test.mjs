@@ -69,7 +69,7 @@ const untouched = ({ fake, state }) => {
   assert.equal(state.mails.length, 0);
 };
 
-test("the expected files are those the publish command makes", { todo: true }, async () => {
+test("the expected files are those the publish command makes", async () => {
   const { createRequire } = await import("node:module");
   const { packFiles } = createRequire(import.meta.url)(
     "../scripts/publish-rules",
@@ -81,7 +81,7 @@ test("the expected files are those the publish command makes", { todo: true }, a
   );
 });
 
-test("an incomplete pack is refused with the missing names", { todo: true }, async () => {
+test("an incomplete pack is refused with the missing names", async () => {
   const gone = [`${slug}-art.png`, `${slug}-1920x1080.mp4`];
   const shop = await setup({ gone });
   const result = await shop.run();
@@ -91,7 +91,7 @@ test("an incomplete pack is refused with the missing names", { todo: true }, asy
   untouched(shop);
 });
 
-test("an empty file or a wrong type does not count", { todo: true }, async () => {
+test("an empty file or a wrong type does not count", async () => {
   const shop = await setup();
   shop.stored.set(`${slug}/${shop.names[0]}`, {
     state: "present",
@@ -102,7 +102,7 @@ test("an empty file or a wrong type does not count", { todo: true }, async () =>
   untouched(shop);
 });
 
-test("only a paid order without refund or dispute is delivered", { todo: true }, async () => {
+test("only a paid order without refund or dispute is delivered", async () => {
   for (const payment of [
     { status: "PENDING" },
     { status: "REFUNDED" },
@@ -119,7 +119,7 @@ test("only a paid order without refund or dispute is delivered", { todo: true },
   }
 });
 
-test("without the approval it asks first", { todo: true }, async () => {
+test("without the approval it asks first", async () => {
   const shop = await setup({ order: { status: "PREVIEW" } });
   const asked = await shop.run();
   assert.equal(asked.needsConfirm, true);
@@ -127,7 +127,7 @@ test("without the approval it asks first", { todo: true }, async () => {
   assert.equal((await shop.run({ confirm: true })).ok, true);
 });
 
-test("delivery makes the private package once and mails", { todo: true }, async () => {
+test("delivery makes the private package once and mails", async () => {
   const shop = await setup();
   assert.deepEqual(await shop.run(), { ok: true, mail: "sent" });
   const [product] = shop.fake.table("product");
@@ -155,7 +155,7 @@ test("delivery makes the private package once and mails", { todo: true }, async 
   assert.equal(shop.state.audits.length, 1);
 });
 
-test("a failed mail leaves the order delivered", { todo: true }, async () => {
+test("a failed mail leaves the order delivered", async () => {
   const shop = await setup();
   shop.state.mailFails = true;
   assert.deepEqual(await shop.run(), { ok: true, mail: "failed" });

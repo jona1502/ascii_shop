@@ -103,9 +103,10 @@ export function fakeDb(tables = {}) {
     upsert: ({ where, create, update }) => {
       const row = rows(model).find((entry) => matches(entry, where));
       // A copy through JSON, as a Json column would store it.
-      if (!row) rows(model).push(JSON.parse(JSON.stringify(create)));
-      else Object.assign(row, JSON.parse(JSON.stringify(update)));
-      return row;
+      if (row) return Object.assign(row, JSON.parse(JSON.stringify(update)));
+      const made = { id: `${model}-${rows(model).length + 1}`, ...JSON.parse(JSON.stringify(create)) };
+      rows(model).push(made);
+      return made;
     },
     update: ({ where, data }) => {
       const row = rows(model).find((entry) => matches(entry, where));

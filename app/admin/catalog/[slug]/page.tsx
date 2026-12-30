@@ -19,6 +19,47 @@ type Props = { params: Promise<{ slug: string }> };
 
 export const metadata: Metadata = { title: "Admin · Edit scene" };
 
+/** The pack of a custom order: managed by its delivery, never published. */
+function PrivateScene({
+  name,
+  slug,
+  customOrderId,
+  files,
+}: {
+  name: string;
+  slug: string;
+  customOrderId: string;
+  files: string[];
+}) {
+  return (
+    <main className="space-y-6">
+      <header className="space-y-2">
+        <p className="font-mono text-sm text-ink-mute">
+          <Link href="/admin/catalog" className="inline-block py-1">
+            &gt; catalog
+          </Link>
+        </p>
+        <h1>{name}</h1>
+        <p className="break-all font-mono text-sm text-ink-mute">{slug}</p>
+      </header>
+      <p className="max-w-prose">
+        Private package of a custom order. It is never for sale and not shown in
+        the shop.{" "}
+        <Link href={`/admin/custom/${customOrderId}`} className="underline">
+          Open the custom order
+        </Link>
+      </p>
+      <ul className="space-y-1 font-mono text-sm">
+        {files.map((file) => (
+          <li key={file} className="break-all">
+            {file}
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
 export default async function EditScenePage({ params }: Props) {
   await requireAdmin();
   const { slug } = await params;
@@ -34,6 +75,15 @@ export default async function EditScenePage({ params }: Props) {
     },
   });
   if (!scene) notFound();
+  if (scene.customOrderId)
+    return (
+      <PrivateScene
+        name={scene.name}
+        slug={slug}
+        customOrderId={scene.customOrderId}
+        files={scene.files.map((file) => file.key)}
+      />
+    );
 
   const configured = isStorageConfigured();
   const [categories, primaries, orderCount, states] = await Promise.all([
@@ -45,7 +95,11 @@ export default async function EditScenePage({ params }: Props) {
     scene._count.variants
       ? []
       : prisma.product.findMany({
-          where: { primaryId: null, slug: { not: slug } },
+          where: {
+            primaryId: null,
+            customOrderId: null,
+            slug: { not: slug },
+          },
           orderBy: { sortOrder: "asc" },
           select: { slug: true, name: true },
         }),

@@ -7,10 +7,12 @@ import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { chatForShop } from "@/lib/custom-chat";
+import { deliveryOrderSelect } from "@/lib/custom-handover";
 import { motifs, screens } from "@/lib/custom-order-rules";
 import { prisma } from "@/lib/db";
 import { statusLabel } from "@/lib/order-status";
 import { AdminChat } from "./admin-chat";
+import { Delivery } from "./delivery";
 
 export const metadata: Metadata = { title: "Admin · Custom order" };
 
@@ -49,9 +51,9 @@ export default async function AdminCustomOrderPage({
       order: {
         select: {
           id: true,
-          status: true,
           paymentFailedAt: true,
-          stripeSessionId: true,
+          mailedAt: true,
+          ...deliveryOrderSelect,
         },
       },
     },
@@ -128,13 +130,13 @@ export default async function AdminCustomOrderPage({
               ]}
             />
           </AdminPanel>
-          <AdminPanel id="delivery-title" title="Delivery">
-            <p className="text-sm text-ink-mute">
-              {order.deliveredAt
-                ? `Delivered ${dateTime.format(order.deliveredAt)}.`
-                : "The files cannot be delivered from here yet."}
-            </p>
-          </AdminPanel>
+          <Delivery
+            order={order}
+            deliveredText={
+              order.deliveredAt &&
+              `Delivered ${dateTime.format(order.deliveredAt)}.`
+            }
+          />
         </div>
         <div className="min-w-0 xl:col-start-1 xl:row-start-1">
           <AdminChat id={order.id} initial={view} />

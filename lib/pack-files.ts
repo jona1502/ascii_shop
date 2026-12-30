@@ -21,6 +21,20 @@ function parse(file: string) {
   };
 }
 
+/**
+ * The files of the pack of one scene, as `scripts/publish-scene` names them
+ * (a test compares the two lists).
+ */
+export function packFileNames(slug: string) {
+  const sizes = Object.keys(sizeNames);
+  return [
+    ...sizes.map((size) => `-${size}.mp4`),
+    ...sizes.map((size) => `-${size}.png`),
+    "-art.mp4",
+    "-art.png",
+  ].map((suffix) => `${slug}${suffix}`);
+}
+
 /** Resolution and format of one file, as far as the name tells. */
 export function describeFile(file: string) {
   const { extension, width, height } = parse(file);

@@ -15,7 +15,7 @@ export default async function NewScenePage() {
       select: { slug: true, name: true },
     }),
     prisma.product.findMany({
-      where: { primaryId: null },
+      where: { primaryId: null, customOrderId: null },
       orderBy: { sortOrder: "asc" },
       select: { slug: true, name: true },
     }),
