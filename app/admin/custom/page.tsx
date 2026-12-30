@@ -58,7 +58,7 @@ export default async function AdminCustomOrdersPage({
             return (
               <li
                 key={order.id}
-                className="grid gap-x-6 gap-y-3 border-b border-line py-4 wrap-anywhere sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_max-content]"
+                className="relative grid gap-x-6 gap-y-3 border-b border-line py-4 wrap-anywhere hover:bg-surface sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_max-content]"
               >
                 <div className="min-w-0">
                   <p className="font-medium">{order.customer.name}</p>
@@ -107,9 +107,10 @@ export default async function AdminCustomOrdersPage({
                       Unread
                     </span>
                   )}
+                  {/* Stretched over the row, so a click anywhere opens it. */}
                   <Link
                     href={`/admin/custom/${order.id}`}
-                    className="inline-flex min-h-11 items-center font-medium underline"
+                    className="after:absolute after:inset-0 inline-flex min-h-11 items-center font-medium underline"
                   >
                     Open order
                   </Link>
