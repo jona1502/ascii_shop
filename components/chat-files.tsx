@@ -142,7 +142,7 @@ export function FileChoice({
                 </div>
               )}
               {shop && (
-                <p className="truncate font-mono text-xs" title={file.name}>
+                <p className="font-mono text-xs wrap-anywhere">
                   {file.name}
                 </p>
               )}

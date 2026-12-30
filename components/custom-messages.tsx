@@ -26,7 +26,7 @@ function Attachments({ files, from }: { files: ChatAttachment[]; from: string })
         const picture = file.contentType.startsWith("image/");
         const label = `${video ? "Video" : "Picture"} ${index + 1} of ${files.length} from ${from}`;
         return (
-          <li key={file.id} className="min-w-0 self-end">
+          <li key={file.id} className="min-w-0">
             {video && (
               <video
                 src={url}
@@ -51,7 +51,7 @@ function Attachments({ files, from }: { files: ChatAttachment[]; from: string })
             )}
             <p className="flex items-center gap-3 text-sm">
               <span className="min-w-0 flex-1 py-1">
-                <span className="block truncate font-mono" title={file.name}>
+                <span className="block font-mono wrap-anywhere">
                   {file.name}
                 </span>
                 <span className="block text-ink-mute">
