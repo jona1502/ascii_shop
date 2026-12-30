@@ -1,5 +1,6 @@
+import { isOpenCustomOrder } from "./custom-order";
 import { prisma } from "./db";
-import { sendOrderMail } from "./email";
+import { sendCustomOrderMail, sendOrderMail } from "./email";
 import { canDownload } from "./order-status";
 
 /**
@@ -13,6 +14,10 @@ export type DeliveryResult = "sent" | "already" | "unpaid";
  * Sends the order confirmation once and sets `Order.mailedAt`. Safe to call
  * concurrently for the same order. Throws when the mail could not be sent;
  * `mailedAt` then stays empty, so a later call tries again.
+ *
+ * A custom order that is not delivered gets its confirmation without links
+ * instead, once per address by the mail log. `mailedAt` stays empty, so the
+ * same call sends the download mail once the order is DELIVERED.
  */
 export async function deliverOrderMail(
   orderId: string,
@@ -32,6 +37,18 @@ export async function deliverOrderMail(
       if (!canDownload({ status: current.status, stripeSessionId }))
         return "unpaid";
       if (current.mailedAt) return "already";
+      if (await isOpenCustomOrder(orderId, tx)) {
+        const { email } = await tx.order.findUniqueOrThrow({
+          where: { id: orderId },
+          select: { email: true },
+        });
+        const sent = await tx.emailLog.count({
+          where: { orderId, kind: "custom_order", to: email, status: "sent" },
+        });
+        if (sent) return "already";
+        await sendCustomOrderMail(orderId);
+        return "sent";
+      }
       await sendOrderMail(orderId);
       await tx.order.update({
         where: { id: orderId },

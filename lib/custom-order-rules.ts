@@ -144,6 +144,18 @@ export const lockedOrderStatuses = [
   "DISPUTED",
 ] as const satisfies readonly OrderStatus[];
 
+/**
+ * Whether an order still waits for its files, so that nothing of it may be
+ * downloaded or linked. Also true for a payment that found no draft.
+ */
+export function awaitsDelivery(
+  customOrder: { status: CustomOrderStatus } | null | undefined,
+  scenes: readonly string[],
+) {
+  if (customOrder) return customOrder.status !== "DELIVERED";
+  return scenes.some((scene) => customOrderIdOf(scene) !== null);
+}
+
 export type CustomActor = "customer" | "shop" | "webhook";
 
 const moves: Record<

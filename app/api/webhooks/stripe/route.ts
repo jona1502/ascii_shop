@@ -1,7 +1,9 @@
-import type { Prisma } from "@prisma/client";
+import type { OrderStatus, Prisma } from "@prisma/client";
 import Stripe from "stripe";
 import { parseCartEntry } from "@/lib/cart";
 import { countCampaignPurchase } from "@/lib/campaign-purchases";
+import { customItemName, customOrderIdOf } from "@/lib/custom-order-rules";
+import { openCustomOrder } from "@/lib/custom-payment";
 import {
   becomesPaid,
   checkoutOutcome,
@@ -22,6 +24,7 @@ import { checkoutSource, currency } from "@/lib/stripe";
 import { shopStripe, webhookAction } from "@/lib/stripe-mode";
 import { orderFieldsFromSession } from "@/lib/stripe-order";
 import { notifyNewOrder, notifyOperator } from "@/lib/notify";
+import type { CustomPaymentProblem } from "@/lib/notify-rules";
 
 function purchaseDetails(checkout: Stripe.Checkout.Session) {
   const metadata = checkout.metadata ?? {};
@@ -110,6 +113,9 @@ async function recordCheckout(
   );
   // Set only by the delivery that brings the money, never by a replay.
   let paidNow = false;
+  // A custom wallpaper is a checkout of its own, with this one item.
+  const custom = purchase.items.find((item) => customOrderIdOf(item.scene));
+  let customProblem: CustomPaymentProblem | undefined;
   // Outside of the transaction: it asks Stripe.
   // A code the shop applied itself is named in the metadata.
   const discountCode = purchase.codeDiscount
@@ -140,6 +146,23 @@ async function recordCheckout(
     });
   }
 
+  /** Opens the job together with the order, so neither exists alone. */
+  async function openCustom(
+    tx: Prisma.TransactionClient,
+    saved: { id: string; status: OrderStatus },
+  ) {
+    if (!custom || !paidNow) return;
+    const result = await openCustomOrder(tx, {
+      orderId: saved.id,
+      status: saved.status,
+      scene: custom.scene,
+      price: custom.price,
+      total: purchase.total,
+    });
+    if (result === "gone" || result === "linked" || result === "amount")
+      customProblem = result;
+  }
+
   const order = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${checkout.id}, 0))`;
     // Refunds and disputes write the same row, see order-payment-events.
@@ -158,7 +181,7 @@ async function recordCheckout(
         });
       if (step !== "confirm") return existing;
       if (existing.paymentFailedAt) await emptyCart(tx);
-      return tx.order.update({
+      const confirmed = await tx.order.update({
         where,
         data: {
           ...payment,
@@ -169,6 +192,8 @@ async function recordCheckout(
           createdAt: new Date(),
         },
       });
+      await openCustom(tx, confirmed);
+      return confirmed;
     }
 
     const account = await tx.user.findFirst({
@@ -197,17 +222,25 @@ async function recordCheckout(
         items: {
           create: purchase.items.map((item) => ({
             ...item,
-            name: products.get(item.scene)?.name,
+            name: customOrderIdOf(item.scene)
+              ? customItemName
+              : products.get(item.scene)?.name,
           })),
         },
       },
     });
     if (outcome !== "failed") await emptyCart(tx);
+    await openCustom(tx, saved);
     return saved;
   });
   if (paidNow)
     await countCampaignPurchase(checkout.metadata?.channel, checkout.id);
   notifyNewOrder(order.id);
+  if (customProblem)
+    notifyOperator("custom-payment", {
+      orderId: order.id,
+      custom: customProblem,
+    });
 
   // A replay must not mail an order that was refunded or disputed since, and
   // a customer anonymized while the payment was pending has no address left.

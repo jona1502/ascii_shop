@@ -6,7 +6,8 @@ export type MailKind =
   | AuthMailKind
   | "order"
   | "order_renewed"
-  | "withdrawal";
+  | "withdrawal"
+  | "custom_order";
 
 export const maxMailErrorLength = 300;
 

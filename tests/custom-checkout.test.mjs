@@ -88,7 +88,7 @@ const draft = (extra = {}) => ({
   ...extra,
 });
 
-test("every guard refuses before anything is written or sent", { todo: true }, async () => {
+test("every guard refuses before anything is written or sent", async () => {
   const { defaultSettings } = await import("../lib/settings-rules.ts");
   const on = { ...defaultSettings, customOrders: true };
   const user = (changes) => ({ user: { ...account.user, ...changes } });
@@ -127,7 +127,7 @@ test("every guard refuses before anything is written or sent", { todo: true }, a
   assert.equal(full.stripe.created.length, 0);
 });
 
-test("the brief errors come back by field", { todo: true }, async () => {
+test("the brief errors come back by field", async () => {
   const result = await run({
     input: { body: await request({ description: "", rights: "" }) },
   });
@@ -137,7 +137,7 @@ test("the brief errors come back by field", { todo: true }, async () => {
   ]);
 });
 
-test("the price comes from the server only", { todo: true }, async () => {
+test("the price comes from the server only", async () => {
   const { customConsentText } = await import("../lib/custom-order-rules.ts");
   const result = await run({
     input: { body: await request({ priceCents: 1, price: 1, discount: 100 }) },
@@ -175,7 +175,7 @@ test("the price comes from the server only", { todo: true }, async () => {
   });
 });
 
-test("the unpaid draft is reused and its open session expired", { todo: true }, async () => {
+test("the unpaid draft is reused and its open session expired", async () => {
   const stripe = fakeStripe({ cs_test_old: "open" });
   const result = await run({ tables: { customOrder: [draft()] }, stripe });
   assert.equal(result.status, 200);
@@ -187,14 +187,14 @@ test("the unpaid draft is reused and its open session expired", { todo: true }, 
   assert.equal(rows[0].stripeSessionId, "cs_test_new1");
 });
 
-test("an expired session needs no second expiry", { todo: true }, async () => {
+test("an expired session needs no second expiry", async () => {
   const stripe = fakeStripe({ cs_test_old: "expired" });
   const result = await run({ tables: { customOrder: [draft()] }, stripe });
   assert.equal(result.status, 200);
   assert.deepEqual(stripe.expired, []);
 });
 
-test("a paid session is never followed by a second one", { todo: true }, async () => {
+test("a paid session is never followed by a second one", async () => {
   const stripe = fakeStripe({ cs_test_old: "complete" });
   const result = await run({
     tables: { customOrder: [draft()], order: [] },
@@ -206,7 +206,7 @@ test("a paid session is never followed by a second one", { todo: true }, async (
   assert.equal(result.fake.table("customOrder")[0].description, "Old");
 });
 
-test("after a refund of that payment a new draft starts", { todo: true }, async () => {
+test("after a refund of that payment a new draft starts", async () => {
   const stripe = fakeStripe({ cs_test_old: "complete" });
   const result = await run({
     tables: {
@@ -219,7 +219,7 @@ test("after a refund of that payment a new draft starts", { todo: true }, async 
   assert.equal(result.fake.table("customOrder").length, 2);
 });
 
-test("the consent is checked like that of the cart", { todo: true }, async () => {
+test("the consent is checked like that of the cart", async () => {
   const { customConsentProblem } = await rules();
   const { customConsentText } = await import("../lib/custom-order-rules.ts");
   const { consentText } = await import("../lib/consent.ts");
@@ -247,7 +247,7 @@ async function pay(rows, extra) {
   return { result, row: fake.table("customOrder")[0], fake };
 }
 
-test("the payment opens the draft once", { todo: true }, async () => {
+test("the payment opens the draft once", async () => {
   const first = await pay([draft()]);
   assert.equal(first.result, "opened");
   assert.equal(first.row.status, "IN_PROGRESS");
@@ -257,7 +257,7 @@ test("the payment opens the draft once", { todo: true }, async () => {
   assert.equal(again.fake.writes().length, 0);
 });
 
-test("a payment that fits no draft changes nothing", { todo: true }, async () => {
+test("a payment that fits no draft changes nothing", async () => {
   const cases = [
     ["gone", [], {}],
     ["linked", [draft({ status: "IN_PROGRESS", orderId: "o9" })], {}],
@@ -275,7 +275,7 @@ test("a payment that fits no draft changes nothing", { todo: true }, async () =>
     assert.equal((await pay([draft()], { status })).result, "opened");
 });
 
-test("the operator is told about each payment that needs a look", { todo: true }, async () => {
+test("the operator is told about each payment that needs a look", async () => {
   const { alertKey, alertMail } = await import("../lib/notify-rules.ts");
   for (const custom of ["gone", "linked", "amount"]) {
     const mail = alertMail(

@@ -1,6 +1,7 @@
 // Pure rules about what the shop shows and sells. Type imports only, so the
 // tests can load this file directly.
 import type { CartEntry, Package, Product } from "./types";
+import { customOrderIdOf } from "./custom-order-rules.ts";
 
 /** Statuses the shop shows. COMING_SOON is listed but cannot be bought. */
 export const visibleStatuses = ["LIVE", "COMING_SOON"] as const;
@@ -39,6 +40,8 @@ export function resolveEntries(
     const plan: Package | undefined = product?.packages.find(
       (candidate) => candidate.id === entry.package,
     );
+    // A custom wallpaper is sold on /custom only, never through the cart.
+    if (customOrderIdOf(entry.scene)) return null;
     if (!product?.available || !plan || !isSellablePack(plan)) return null;
     return { entry, product, plan };
   });

@@ -16,6 +16,7 @@ import type { Sale } from "@/lib/notify-rules";
 import type { Seller } from "@/lib/seller";
 import type { SignedLink } from "@/lib/types";
 import { declarationText, receiptTime } from "../lib/withdrawal-rules.ts";
+import { customOrderIdOf } from "../lib/custom-order-rules.ts";
 import { discountText } from "../lib/discount-rules.ts";
 
 const sans = "Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
@@ -262,6 +263,7 @@ export function OrderEmail({
   });
   const amount = (cents: number) => money.format(cents / 100);
   const discount = discountText(order);
+  const custom = order.items.some(({ scene }) => customOrderIdOf(scene));
   const paidTitle = order.total ? "Your order is paid" : "Your order is complete";
   return (
     <Frame title={renewed ? "Your new download links" : paidTitle}>
@@ -317,8 +319,8 @@ export function OrderEmail({
       {order.consentText ? (
         <>
           <Text>
-            On {dateTime.format(order.consentAt)} you agreed to the following in
-            the cart:
+            On {dateTime.format(order.consentAt)} you agreed to the following{" "}
+            {custom ? "with your order" : "in the cart"}:
           </Text>
           <Text
             style={{ borderLeft: "3px solid #e5e5e5", paddingLeft: "12px" }}
@@ -356,6 +358,21 @@ export function OrderEmail({
           .
         </Text>
       )}
+      <SellerAndLegal seller={seller} legal={legal} />
+    </Frame>
+  );
+}
+
+/** The seller and, in a first confirmation, the texts of the contract. */
+function SellerAndLegal({
+  seller,
+  legal,
+}: {
+  seller?: Seller;
+  legal: { title: string; text: LegalText }[];
+}) {
+  return (
+    <>
       {seller && (
         <Text>
           <strong>Seller</strong>
@@ -391,6 +408,83 @@ export function OrderEmail({
           ))}
         </Fragment>
       ))}
+    </>
+  );
+}
+
+/** The confirmation of a paid custom order, before there are any files. */
+export function CustomOrderEmail({
+  order,
+  url,
+  chat,
+  supportEmail,
+  seller,
+  taxNote,
+  legal = [],
+}: {
+  order: {
+    id: string;
+    createdAt: Date;
+    consentAt: Date;
+    consentText: string | null;
+    currency: string;
+    total: number;
+  };
+  url: string;
+  /** False if `url` is the order list, because no chat could be opened. */
+  chat: boolean;
+  supportEmail?: string;
+  seller?: Seller;
+  taxNote?: string;
+  legal?: { title: string; text: LegalText }[];
+}) {
+  const amount = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: order.currency.toUpperCase(),
+  }).format(order.total / 100);
+  return (
+    <Frame title="Your order is paid">
+      <Text>
+        Order number {order.id}
+        <br />
+        Order date {dateTime.format(order.createdAt)}
+      </Text>
+      <Row label="Custom wallpaper" amount={amount} strong />
+      <Hr style={{ borderColor: "#111111" }} />
+      <Row label="Order total" amount={amount} strong />
+      {taxNote && <Text>{taxNote}</Text>}
+      <Text>
+        There is nothing to download yet. We make your wallpaper first
+        {chat
+          ? ": talk to us and see previews on the page of your order."
+          : " and will get in touch with you."}
+      </Text>
+      <Button href={url} style={button}>
+        {chat ? "Open your custom order" : "Open your orders"}
+      </Button>
+      {order.consentText && (
+        <>
+          <Text>
+            On {dateTime.format(order.consentAt)} you agreed to the following
+            with your order:
+          </Text>
+          <Text
+            style={{ borderLeft: "3px solid #e5e5e5", paddingLeft: "12px" }}
+          >
+            “{order.consentText}”
+          </Text>
+        </>
+      )}
+      {supportEmail && (
+        <Text>
+          Questions about your order? Write to{" "}
+          <Link href={`mailto:${supportEmail}`} style={link}>
+            {supportEmail}
+          </Link>
+          .
+        </Text>
+      )}
+      <SellerAndLegal seller={seller} legal={legal} />
     </Frame>
   );
 }

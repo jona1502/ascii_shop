@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { prisma } from "./db";
 import { getProductsAnyStatus } from "./catalog";
+import { isOpenCustomOrder } from "./custom-order";
 import { isValidFileKey } from "./catalog-import";
 import {
   downloadUrl,
@@ -140,6 +141,8 @@ export async function createSignedLinks(
     });
     if (!canDownload(order))
       throw new Error("The order has no download access.");
+    if (await isOpenCustomOrder(orderId, tx))
+      throw new Error("The custom order is not delivered yet.");
 
     const batch = (expiresAt: Date) =>
       tx.downloadLink.findMany({

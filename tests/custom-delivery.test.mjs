@@ -35,7 +35,7 @@ const tables = {
 const fake = fakeDb(tables);
 globalThis.prisma = fake.db;
 
-test("an order waits for its delivery", { todo: true }, async () => {
+test("an order waits for its delivery", async () => {
   const { awaitsDelivery } = await import("../lib/custom-order-rules.ts");
   assert.equal(awaitsDelivery(null, ["aurora"]), false);
   assert.equal(awaitsDelivery({ status: "IN_PROGRESS" }, ["custom_c1"]), true);
@@ -45,7 +45,7 @@ test("an order waits for its delivery", { todo: true }, async () => {
   assert.equal(awaitsDelivery(null, ["custom_c1"]), true);
 });
 
-test("an order without its draft is held back too", { todo: true }, async () => {
+test("an order without its draft is held back too", async () => {
   const { isOpenCustomOrder } = await import("../lib/custom-order.ts");
   const orphan = fakeDb({
     orderItem: [
@@ -57,13 +57,13 @@ test("an order without its draft is held back too", { todo: true }, async () => 
   assert.equal(await isOpenCustomOrder("o3", orphan.db), false);
 });
 
-test("no links are made for an open custom order", { todo: true }, async () => {
+test("no links are made for an open custom order", async () => {
   const { createSignedLinks } = await import("../lib/r2.ts");
   await assert.rejects(createSignedLinks("o1"), /not delivered/);
   assert.equal(fake.table("downloadLink").length, 0);
 });
 
-test("delivery sends the confirmation once, without links", { todo: true }, async (t) => {
+test("delivery sends the confirmation once, without links", async (t) => {
   const sent = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     sent.push(JSON.parse(init.body));
@@ -84,7 +84,7 @@ test("delivery sends the confirmation once, without links", { todo: true }, asyn
   assert.equal(fake.table("emailLog")[0].kind, "custom_order");
 });
 
-test("the account offers nothing before the delivery", { todo: true }, async () => {
+test("the account offers nothing before the delivery", async () => {
   const { accountRefusal, libraryCards } = await import(
     "../lib/account-library.ts"
   );
@@ -96,7 +96,7 @@ test("the account offers nothing before the delivery", { todo: true }, async () 
   assert.deepEqual(libraryCards([{ ...held, items }], new Map(), {}), []);
 });
 
-test("an open custom order is not listed as waiting for a mail", { todo: true }, async () => {
+test("an open custom order is not listed as waiting for a mail", async () => {
   const { unsentMailWhere } = await import("../lib/order-admin-rules.ts");
   assert.ok(
     unsentMailWhere({}).AND.some(
@@ -105,7 +105,7 @@ test("an open custom order is not listed as waiting for a mail", { todo: true },
   );
 });
 
-test("a cart cannot hold a custom scene", { todo: true }, async () => {
+test("a cart cannot hold a custom scene", async () => {
   const { resolveEntries } = await import("../lib/catalog-rules.ts");
   const product = (slug) => ({
     slug,
