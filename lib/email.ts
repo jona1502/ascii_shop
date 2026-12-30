@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import {
   AuthEmail,
   CodeEmail,
+  CustomOrderEmail,
   NewOrderEmail,
   OperatorEmail,
   OrderEmail,
@@ -13,6 +14,8 @@ import {
 } from "@/emails/templates";
 import { legalTexts } from "@/content/legal";
 import { authMails } from "./auth-mail-texts";
+import type { CustomMail } from "./custom-chat";
+import { customAccountPath } from "./custom-order-rules";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -132,6 +135,27 @@ export async function sendAuthMail(
   await logged({ kind, to: email, userId }, () =>
     send(email, subject, createElement(AuthEmail, { title, preview, url })),
   );
+}
+
+/** A link to the chat of a custom order, never any text of it. */
+export async function sendCustomMail(mail: CustomMail) {
+  const { customOrderId, orderId, userId, to } = mail;
+  const entry = {
+    kind: "custom_order" as const,
+    to,
+    userId,
+    orderId: orderId ?? undefined,
+  };
+  await logged(entry, () => {
+    const origin = process.env.BETTER_AUTH_URL;
+    if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
+    const url = new URL(customAccountPath(customOrderId), origin).toString();
+    return send(
+      to,
+      "News about your custom wallpaper",
+      createElement(CustomOrderEmail, { url }),
+    );
+  });
 }
 
 /** The code that confirms an address. It is neither logged nor in the subject. */

@@ -142,6 +142,21 @@ export function AuthEmail({
   );
 }
 
+/** Something waits in the chat of a custom order. Holds nothing of it. */
+export function CustomOrderEmail({ url }: { url: string }) {
+  return (
+    <Frame title="News about your custom wallpaper">
+      <Text>There is something new for you in the chat of your order.</Text>
+      <Button href={url} style={button}>
+        Open the chat
+      </Button>
+      <Text style={ignore}>
+        You get no further email about this order until you have opened it.
+      </Text>
+    </Frame>
+  );
+}
+
 /** The stored order, as far as the mail shows it. */
 export type OrderSummary = {
   id: string;

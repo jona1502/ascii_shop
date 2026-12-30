@@ -61,7 +61,7 @@ function setup(extra, messages = []) {
 const fromCustomer = { customOrderId: "c1", author: "CUSTOMER", userId: "u1" };
 const fromShop = { customOrderId: "c1", author: "SHOP" };
 
-test("unread means a message after the last read", { todo: true }, async () => {
+test("unread means a message after the last read", async () => {
   const { isUnread } = await rules();
   assert.equal(isUnread(null, null), false);
   assert.equal(isUnread(earlier, null), true);
@@ -69,7 +69,7 @@ test("unread means a message after the last read", { todo: true }, async () => {
   assert.equal(isUnread(later, later), false);
 });
 
-test("the poll backs off on errors up to a limit", { todo: true }, async () => {
+test("the poll backs off on errors up to a limit", async () => {
   const { pollDelay } = await rules();
   assert.equal(pollDelay(0), 15_000);
   assert.equal(pollDelay(1), 30_000);
@@ -77,7 +77,7 @@ test("the poll backs off on errors up to a limit", { todo: true }, async () => {
   assert.equal(pollDelay(20), 300_000);
 });
 
-test("the status buttons of the shop per status", { todo: true }, async () => {
+test("the status buttons of the shop per status", async () => {
   const { shopActions } = await rules();
   assert.deepEqual(shopActions("IN_PROGRESS", null), ["preview"]);
   assert.deepEqual(shopActions("PREVIEW", null), ["reopen"]);
@@ -87,7 +87,7 @@ test("the status buttons of the shop per status", { todo: true }, async () => {
   assert.deepEqual(shopActions("IN_PROGRESS", "REFUNDED"), []);
 });
 
-test("the chat view is for the owner, without drafts for the shop", { todo: true }, async () => {
+test("the chat view is for the owner, without drafts for the shop", async () => {
   const { chatForCustomer, chatForShop } = await service();
   const message = {
     id: "m1",
@@ -109,7 +109,7 @@ test("the chat view is for the owner, without drafts for the shop", { todo: true
   assert.equal(await chatForShop("c1", deps), null);
 });
 
-test("a customer message is limited, owned and tells the operator once", { todo: true }, async () => {
+test("a customer message is limited, owned and tells the operator once", async () => {
   const { sendMessage } = await service();
   const { deps, sent, state, messages, done } = setup();
   const foreign = await sendMessage({ ...fromCustomer, userId: "u2", body: "hi" }, deps);
@@ -129,7 +129,7 @@ test("a customer message is limited, owned and tells the operator once", { todo:
   assert.equal(sent.mails.length, 0);
 });
 
-test("a locked order takes no customer message", { todo: true }, async () => {
+test("a locked order takes no customer message", async () => {
   const { sendMessage } = await service();
   for (const status of ["REFUNDED", "DISPUTED"]) {
     const { deps, messages } = setup({ order: { ...paid, status } });
@@ -138,7 +138,7 @@ test("a locked order takes no customer message", { todo: true }, async () => {
   }
 });
 
-test("one mail to the customer until they have read", { todo: true }, async () => {
+test("one mail to the customer until they have read", async () => {
   const { sendMessage, markSeen } = await service();
   const { deps, sent, done } = setup();
   await sendMessage({ ...fromShop, body: "one" }, deps);
@@ -159,7 +159,7 @@ test("one mail to the customer until they have read", { todo: true }, async () =
   assert.equal(sent.mails.length, 2);
 });
 
-test("a preview and a message together send one mail", { todo: true }, async () => {
+test("a preview and a message together send one mail", async () => {
   const { sendMessage, changeStatus } = await service();
   for (const previewFirst of [true, false]) {
     const { deps, sent, done, audit } = setup();
@@ -173,7 +173,7 @@ test("a preview and a message together send one mail", { todo: true }, async () 
   }
 });
 
-test("no mail to a deleted, anonymized or banned account", { todo: true }, async () => {
+test("no mail to a deleted, anonymized or banned account", async () => {
   const { sendMessage } = await service();
   for (const extra of [
     { userId: null, user: null },
@@ -188,7 +188,7 @@ test("no mail to a deleted, anonymized or banned account", { todo: true }, async
   }
 });
 
-test("a failed mail keeps the message and frees the mail", { todo: true }, async () => {
+test("a failed mail keeps the message and frees the mail", async () => {
   const { sendMessage, changeStatus } = await service();
   const { deps, sent, state, done, messages, audit } = setup();
   state.mailFails = true;
@@ -201,7 +201,7 @@ test("a failed mail keeps the message and frees the mail", { todo: true }, async
   assert.equal(sent.mails.length, 1);
 });
 
-test("a status change is audited with ids and status only", { todo: true }, async () => {
+test("a status change is audited with ids and status only", async () => {
   const { changeStatus } = await service();
   const { deps, sent, audit, order, done } = setup();
   assert.equal(await changeStatus("c1", "reopen", audit, deps), false);
@@ -222,13 +222,13 @@ test("a status change is audited with ids and status only", { todo: true }, asyn
   assert.equal(sent.audits.length, 2);
 });
 
-test("a locked order gets no preview", { todo: true }, async () => {
+test("a locked order gets no preview", async () => {
   const { changeStatus } = await service();
   const { deps, audit } = setup({ order: { ...paid, status: "REFUNDED" } });
   assert.equal(await changeStatus("c1", "preview", audit, deps), false);
 });
 
-test("only the owner approves, and only a preview", { todo: true }, async () => {
+test("only the owner approves, and only a preview", async () => {
   const { approvePreview } = await service();
   const { deps, order } = setup({ status: "PREVIEW" });
   assert.equal(await approvePreview("c1", "u2", deps), false);
@@ -238,7 +238,7 @@ test("only the owner approves, and only a preview", { todo: true }, async () => 
   assert.equal(await approvePreview("c1", "u1", deps), false);
 });
 
-test("reading does not swallow a message that was not shown", { todo: true }, async () => {
+test("reading does not swallow a message that was not shown", async () => {
   const { markSeen } = await service();
   const unseen = { id: "m2", customOrderId: "c1", author: "SHOP", createdAt: later };
   const { deps, order } = setup({ lastMessageAt: later }, [unseen]);
@@ -275,14 +275,14 @@ test("the polling route answers its owner only and is never cached", { todo: tru
   assert.match(source, /chatForCustomer\(/);
 });
 
-test("a custom message alerts the operator with a link only", { todo: true }, async () => {
+test("a custom message alerts the operator with a link only", async () => {
   const { alertMail, alertKey } = await import("../lib/notify-rules.ts");
   const mail = alertMail("custom-message", { customOrderId: "c1" }, "https://shop.example");
   assert.equal(mail.url, "https://shop.example/admin/custom/c1");
   assert.equal(alertKey("custom-message", { customOrderId: "c1" }), "notify:custom-message:c1");
 });
 
-test("the mail to the customer links the chat and holds no text of it", { todo: true }, async () => {
+test("the mail to the customer links the chat and holds no text of it", async () => {
   const { createElement } = await import("react");
   const { render } = await import("react-email");
   const { CustomOrderEmail } = await import("../emails/templates.tsx");

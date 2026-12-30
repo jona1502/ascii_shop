@@ -6,7 +6,9 @@ export type MailKind =
   | AuthMailKind
   | "order"
   | "order_renewed"
-  | "withdrawal";
+  | "withdrawal"
+  // Something new in the chat of a custom order.
+  | "custom_order";
 
 export const maxMailErrorLength = 300;
 

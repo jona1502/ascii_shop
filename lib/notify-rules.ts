@@ -12,7 +12,8 @@ export type AlertKind =
   | "payment-methods"
   | "cleanup"
   | "withdrawal"
-  | "withdrawal-mail";
+  | "withdrawal-mail"
+  | "custom-message";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -26,6 +27,8 @@ export const alertWindowMs: Record<AlertKind, number> = {
   // One per hour: per named order, and one for all without an order.
   withdrawal: HOUR,
   "withdrawal-mail": HOUR,
+  // Sent only once the operator had read everything, so a short window.
+  "custom-message": 5 * 60 * 1000,
 };
 
 export function operatorAddress(env: Record<string, string | undefined>) {
@@ -46,6 +49,7 @@ export type AlertDetail = {
   reason?: string;
   cleanup?: string;
   withdrawalId?: string;
+  customOrderId?: string;
 };
 
 /**
@@ -54,9 +58,10 @@ export type AlertDetail = {
  */
 export function alertKey(
   kind: AlertKind,
-  { problem, methods, orderId }: AlertDetail,
+  { problem, methods, orderId, customOrderId }: AlertDetail,
 ) {
   const key = `notify:${kind}`;
+  if (kind === "custom-message") return `${key}:${customOrderId}`;
   if (kind === "withdrawal" && orderId) return `${key}:${orderId}`;
   if (kind !== "payment-methods" || !problem) return key;
   return problem === "not-offered" && isSupportedMethod(methods)
@@ -98,10 +103,20 @@ export function alertMail(
     reason,
     cleanup,
     withdrawalId,
+    customOrderId,
   }: AlertDetail,
   shopUrl: string | undefined,
 ): OperatorMail {
   const quiet = "Further failures of this kind are not mailed for an hour.";
+  if (kind === "custom-message")
+    return {
+      subject: "[ascii_shop] New message on a custom order",
+      lines: [
+        "A customer wrote about a custom wallpaper.",
+        "No further mail for this order until the chat was read.",
+      ],
+      url: adminUrl(shopUrl, `/admin/custom/${customOrderId}`),
+    };
   if (kind === "webhook")
     return {
       subject: "[ascii_shop] Stripe webhook failed",

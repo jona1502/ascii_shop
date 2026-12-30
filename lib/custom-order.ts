@@ -185,10 +185,11 @@ export async function markRead(
   reader: CustomAuthor,
   db = prisma,
   userId?: string,
+  at = new Date(),
 ) {
   await db.customOrder.updateMany({
     where: { id: customOrderId, ...(userId !== undefined && { userId }) },
-    data: { [readField[reader]]: new Date() },
+    data: { [readField[reader]]: at },
   });
 }
 
