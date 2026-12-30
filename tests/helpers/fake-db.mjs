@@ -12,8 +12,6 @@ const operators = {
   gt: (value, bound) => value != null && value > bound,
   gte: (value, bound) => value != null && value >= bound,
   not: (value, bound) => value !== bound,
-  // Prisma passes LIKE wildcards through, so callers escape them.
-  startsWith: (value, prefix) => value?.startsWith(prefix.replaceAll("\\", "")) ?? false,
   in: (value, list, condition) =>
     condition.mode === "insensitive"
       ? list.map(lower).includes(lower(value))
@@ -103,10 +101,9 @@ export function fakeDb(tables = {}) {
     upsert: ({ where, create, update }) => {
       const row = rows(model).find((entry) => matches(entry, where));
       // A copy through JSON, as a Json column would store it.
-      if (row) return Object.assign(row, JSON.parse(JSON.stringify(update)));
-      const made = { id: `${model}-${rows(model).length + 1}`, ...JSON.parse(JSON.stringify(create)) };
-      rows(model).push(made);
-      return made;
+      if (!row) rows(model).push(JSON.parse(JSON.stringify(create)));
+      else Object.assign(row, JSON.parse(JSON.stringify(update)));
+      return row;
     },
     update: ({ where, data }) => {
       const row = rows(model).find((entry) => matches(entry, where));
