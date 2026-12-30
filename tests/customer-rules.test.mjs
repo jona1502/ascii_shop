@@ -437,3 +437,64 @@ test("a customer without orders has empty figures", async () => {
     uncounted: 0,
   });
 });
+
+test("GDPR export includes custom orders with brief and chat", { todo: true }, async () => {
+  const { shapeCustomerExport } = await load();
+  const at = new Date("2026-12-30T10:00:00Z");
+  const out = shapeCustomerExport(
+    {
+      ...sample(),
+      customOrders: [
+        {
+          id: "c1",
+          createdAt: at,
+          motif: "pet",
+          description: "My dog",
+          screen: "",
+          priceCents: 999,
+          status: "PREVIEW",
+          orderId: "o1",
+          stripeSessionId: "cs_test_1",
+          approvedAt: null,
+          deliveredAt: null,
+          messages: [
+            {
+              author: "CUSTOMER",
+              body: "Bigger ears",
+              createdAt: at,
+              attachments: [
+                { name: "dog.jpg", contentType: "image/jpeg", size: 5, key: "secret-key" },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    at,
+  );
+  const time = "2026-12-30T10:00:00.000Z";
+  assert.deepEqual(out.customOrders, [
+    {
+      id: "c1",
+      createdAt: time,
+      motif: "pet",
+      description: "My dog",
+      screen: "",
+      priceCents: 999,
+      status: "PREVIEW",
+      orderId: "o1",
+      stripeSessionId: "cs_test_1",
+      approvedAt: null,
+      deliveredAt: null,
+      messages: [
+        {
+          author: "CUSTOMER",
+          body: "Bigger ears",
+          createdAt: time,
+          attachments: [{ name: "dog.jpg", contentType: "image/jpeg", size: 5 }],
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(shapeCustomerExport(sample(), at).customOrders, []);
+});
