@@ -153,3 +153,33 @@ test("an unpaid order says so", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Go to the order form" }))
     .toHaveAttribute("href", "/custom");
 });
+
+test("an account with paid work is not deleted", async ({ page }) => {
+  const customer = await createCustomer();
+  const { id } = await createCustomOrder(customer);
+  await page.goto("/sign-in");
+  await signIn(page, customer);
+  await page.goto("/account/settings");
+  const notice = page.getByText("your account cannot be deleted");
+  await expect(notice).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete account" }),
+  ).toHaveCount(0);
+  // The request past the page is refused, too.
+  const refused = await page.request.post("/api/auth/delete-user", {
+    headers: { origin: new URL(page.url()).origin },
+    data: { password: customer.password },
+  });
+  expect(refused.status()).toBe(400);
+  expect((await refused.json()).message).toContain("cannot be deleted");
+
+  await db.customOrder.update({
+    where: { id },
+    data: { status: "DELIVERED" },
+  });
+  await page.reload();
+  await expect(notice).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Delete account" }),
+  ).toBeVisible();
+});
