@@ -82,7 +82,7 @@ test("the content never gets narrower as the window grows", async ({ page }) => 
   }
 });
 
-test.fixme("the sign-in form stays inside the content column", async ({ page }) => {
+test("the sign-in form stays inside the content column", async ({ page }) => {
   for (const width of [1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/sign-in");
