@@ -6,7 +6,11 @@ export type MailKind =
   | AuthMailKind
   | "order"
   | "order_renewed"
-  | "withdrawal";
+  | "withdrawal"
+  // Confirmation of a paid custom order.
+  | "custom_order"
+  // Something new in the chat of a custom order.
+  | "custom_message";
 
 export const maxMailErrorLength = 300;
 

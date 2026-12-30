@@ -50,6 +50,13 @@ Alle Werte des Shops stehen in der `.env` neben der `docker-compose.yml` auf dem
 
 Die Deploy- und Rollback-Workflows melden sich per SSH an. Dafür stehen in GitHub unter Settings, Secrets and variables, Actions: `SERVER_HOST`, `SERVER_PORT`, `SERVER_USER`, `SSH_PRIVATE_KEY`.
 
+### Dateien im Chat der individuellen Aufträge
+
+- **Nginx** braucht im Server-Block des Shops `client_max_body_size 42m;` (vier Bilder eines Kunden zu 10 MB und der Text in einer Anfrage). Die Dateien des Betreibers gehen am Server vorbei, deshalb muss der Wert für sie nicht größer sein, für die Bilder der Kunden aber auch nicht kleiner. Ohne die Zeile gilt 1 MB, und das Senden eines Bildes endet mit „The files are too large.“. Cloudflare lässt im kostenlosen Tarif 100 MB durch.
+- **CORS** des privaten Buckets: Alle Dateien des Betreibers gehen wie die Szenendateien direkt vom Browser nach R2, es gilt [dieselbe Regel](../README.md) (`PUT` mit `content-type`). Heruntergeladen wird über den Shop, dafür braucht es keine Regel.
+- **Aufräumen:** Nie gesendete Uploads und fehlgeschlagene Löschungen stehen in der Tabelle `PendingFile`. Der [Aufräumlauf](#aufräumlauf) löscht sie (`pendingFiles`) und meldet `STORAGE`, wenn R2 ein Löschen ablehnt. Eine Lifecycle-Regel im Bucket ist nicht nötig. Unter `custom-orders/` darf keine stehen, sie träfe auch Dateien laufender Chats.
+- **Speicher:** Ein Upload belegt für kurze Zeit die Anfrage (bis 41 MB) und je Bild das entpackte Bild (bis 50 Megapixel, etwa 200 MB).
+
 ## Deploy
 
 Ein Push auf `main` startet [`deploy.yml`](../.github/workflows/deploy.yml):
@@ -124,6 +131,30 @@ Ein Befehl rendert eine Szene aus dem Art-Repo, prüft sie und legt sie in den S
 Der Befehl rendert immer alle zehn Dateien des Pakets neu (Videos und Standbilder in 1920x1080, 2560x1440, 3440x1440 und 3840x2160, dazu Video und Standbild im Quadrat) und lädt erst hoch, wenn alle geprüft sind. Die Beschreibung (`new-scenes/<slug>.json` im privaten Bucket) kommt zuletzt. Bricht er vorher ab, einfach erneut starten.
 
 **Szene aktualisieren:** denselben Befehl erneut ausführen. Die Dateien werden unter denselben Namen ersetzt. Name, Beschreibung, Kategorie und Preis einer vorhandenen Szene ändert man im Admin, die `scene.json` überschreibt sie nicht. Wie bei `scripts/sync-assets` nie zwei Läufe gleichzeitig starten.
+
+## Individuelle Wallpaper
+
+Kunden bestellen auf `/custom` ein eigenes Motiv für 9,99 € und zahlen sofort. Vor dem Einschalten die offenen Punkte in [docs/plans/custom-anfragen.md](plans/custom-anfragen.md#vor-dem-einschalten-zu-klären) klären.
+
+1. **Einschalten:** Admin, Settings, „Custom orders“ (ab Werk aus). Dort auch die Obergrenze für offene Aufträge setzen. Ausschalten stoppt nur neue Bestellungen, laufende Chats gehen weiter.
+2. **Neuer Auftrag:** Es kommt die Mail „New order“, bei individuellen Aufträgen auch dann, wenn sie in den Settings aus ist. Unter Admin, Custom orders stehen alle bezahlten Aufträge, ungelesene oben, mit Motiv, Beschreibung und Bildschirm.
+3. **Antworten:** Im Chat des Auftrags schreiben und mit „Attach files“ Bilder oder Videos schicken. Der Kunde bekommt je Schwung ungelesener Nachrichten eine Mail mit dem Link.
+4. **Rendern:** Die Szene wie jede andere im Art-Repo anlegen, mit `scene.json`, und im Shop-Repo rendern, ohne etwas hochzuladen:
+
+   ```bash
+   scripts/publish-scene --dry-run --keep <szene>
+   ```
+
+   Er rendert und prüft alle zehn Dateien und nennt den Ordner, in dem sie liegen. Die `scene.json` braucht der Befehl für die Prüfung, veröffentlicht wird nichts. Den Szenenordner nie ohne `--dry-run` veröffentlichen.
+5. **Schicken:** Die Dateien im Chat anhängen und senden, oder vorher als ZIP packen. Erlaubt sind PNG, JPEG, WebP, MP4 und ZIP bis 500 MB je Datei, höchstens 12 je Nachricht. Sie gehen direkt vom Browser nach R2 und kommen unverändert an, unter ihrem Dateinamen. Die Seite bis „Reply sent.“ offen lassen.
+6. **Erledigt:** „Mark as done“. Dafür geht keine Mail raus, die Nachricht mit den Dateien hat den Kunden schon benachrichtigt. Der Chat bleibt offen, „Reopen“ nimmt „Done“ zurück. Korrigierte Dateien einfach erneut schicken.
+7. **Ablehnen und erstatten:** Nicht angenommen werden Vereinswappen, Logos, Figuren aus Filmen und Spielen, erkennbare Personen und fremde Kunstwerke. Im Chat begründen, dann die Bestellung des Auftrags öffnen und dort erstatten. Danach kann der Kunde nur noch lesen und herunterladen, was schon im Chat steht.
+
+Bevor ein Auftrag erledigt oder erstattet ist, kann ein Kunde sein Konto nicht selbst löschen. Will er abbrechen, die Bestellung erstatten, danach geht die Löschung. Wird er trotzdem anonymisiert, kommt die Mail „Custom order lost its account“: die Bestellung erstatten. Der Chat ist dann geschlossen.
+
+Vor dem Löschen und Anonymisieren beendet der Shop die offenen Stripe-Sitzungen unbezahlter Entwürfe. Ist Stripe nicht erreichbar, wird nichts geändert („try again later“). Kommt die Warnung mit der Nummer einer Anfrage statt einer Bestellung, wurde gerade bezahlt, als anonymisiert wurde: die Zahlung im Stripe-Dashboard suchen und erstatten.
+
+Die Dateien der Chats liegen nur in R2 und nicht im Backup. Den Szenenordner deshalb behalten, solange der Kunde die Dateien bekommen soll. Mit dem Konto gehen auch die Dateien.
 
 ## Schlüssel und Passwörter wechseln
 
@@ -351,6 +382,9 @@ Sie gehen über Resend an `OPERATOR_EMAIL`, sonst an `ADMIN_EMAIL`, und enthalte
 | Betreff | Höchstens | Was tun |
 |---|---|---|
 | `[ascii_shop] Stripe webhook failed` | eine pro Stunde | Das genannte Ereignis im Stripe-Dashboard und das Log von `web` ansehen (`Stripe event could not be processed`). Stripe wiederholt selbst. Ist die Ursache behoben und die Wiederholung vorbei, das Ereignis erneut senden |
+| `[ascii_shop] New message on a custom order` | je Auftrag eine, bis der Chat gelesen ist | Admin, Custom orders, siehe [Individuelle Wallpaper](#individuelle-wallpaper) |
+| `[ascii_shop] Custom order payment needs a look` | je Bestellung eine pro Stunde | Die Bestellung prüfen und erstatten oder den Kunden anschreiben |
+| `[ascii_shop] Custom order lost its account` | je Bestellung eine pro Stunde | Die Bestellung erstatten |
 | `[ascii_shop] Order mail failed` | eine pro Stunde | Die verlinkte Bestellung und den Filter „Mail not sent“ prüfen, siehe [Mail](#mail-resend) |
 | `[ascii_shop] Database backup needs attention` | eine pro Tag | Zeile „Last backup“, `docker compose logs backup` |
 | `[ascii_shop] Data cleanup needs attention` | eine pro Tag | Zeile „Data cleanup“, `docker compose logs web` (`[cleanup]`), siehe [Aufräumlauf](#aufräumlauf) |
@@ -378,7 +412,7 @@ Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird 
 - Schlägt eine Tabelle fehl, laufen die anderen weiter. Der Lauf gilt als fehlgeschlagen und wird nach einer Stunde wiederholt.
 - Gelöscht wird in Blöcken zu 1000 Zeilen mit kurzen Pausen. Im Log stehen nur Anzahlen.
 
-Immer gelöscht werden: abgelaufene Sitzungen, Prüf-Tokens und Zähler für Limits, Download-Links 180 Tage nach Ablauf, Download-Protokoll nach 180 Tagen, Seitenaufrufe nach 25 Monaten und alte Tages-Schlüssel der Statistik. Bestellungen nie.
+Immer gelöscht werden: abgelaufene Sitzungen, Prüf-Tokens und Zähler für Limits, Download-Links 180 Tage nach Ablauf, Download-Protokoll nach 180 Tagen, Seitenaufrufe nach 25 Monaten, unbezahlte Entwürfe individueller Aufträge 30 Tage nach der letzten Änderung und alte Tages-Schlüssel der Statistik. Bestellungen nie.
 
 ### Fristen einschalten
 

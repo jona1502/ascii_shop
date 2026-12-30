@@ -21,6 +21,7 @@ export async function getAccountOrders(userId: string) {
     orderBy: { createdAt: "desc" },
     include: {
       items: { orderBy: { id: "asc" }, include: { links: newestLink } },
+      customOrder: { select: { id: true } },
     },
   });
   return orders.map((order) => ({

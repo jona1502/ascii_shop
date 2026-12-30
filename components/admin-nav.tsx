@@ -7,6 +7,7 @@ export const adminLinks = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/traffic", label: "Traffic" },
   { href: "/admin/orders", label: "Orders" },
+  { href: "/admin/custom", label: "Custom orders" },
   { href: "/admin/customers", label: "Customers" },
   { href: "/admin/withdrawals", label: "Withdrawals" },
   { href: "/admin/catalog", label: "Catalog" },

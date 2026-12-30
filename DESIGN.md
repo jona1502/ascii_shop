@@ -138,6 +138,10 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - Rechts daneben (mobil darunter) eine Zusammenfassung auf `surface` mit Radius `md`: Summe, „incl. VAT“, Primärbutton „Checkout“.
 - Leerer Warenkorb: kurzer Text und Sekundärbutton „Continue shopping“.
 
+### Custom wallpaper (`/custom`)
+
+Oben Titel und Einleitung, darunter über die Inhaltsbreite ein Bild mit Beispielmotiven (`components/custom-examples.tsx`), ab 700px quer, darunter hoch. Ab 1024px steht die Überschrift rechts daneben, damit der Anfang des Formulars auf dem Schirm bleibt. Darunter zwei Spalten ab 1024px, darunter gestapelt. Links Preis, „How it works“ als nummerierte Liste und „What we do not make“. Rechts das Formular auf `surface` mit Radius `md`, wie die Zusammenfassung im Warenkorb. Abgemeldet steht dort stattdessen „Sign in to order“. Fehler stehen unter ihrem Feld und gesammelt unter dem Knopf, der erste bekommt den Fokus. Links auf die Seite (Footer, Kategorieseiten) gibt es nur, wenn der Schalter an ist.
+
 ### Formulare (Login, Registrieren, Konto)
 
 - Formular zentriert, maximal 400px breit.
@@ -154,6 +158,17 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - **My wallpapers:** eine Karte pro gekaufter Szene mit Vorschau, Name und den Downloads nach Verwendung und Größe (wie „What you get“), als Knöpfe von 44px Höhe. Gekaufte Varianten teilen sich eine Karte mit dem Pill-Umschalter. Meldungen als Text in der Karte.
 - **Orders:** eine Zeile pro Bestellung (Datum, Szenen, Betrag, Status, Kurznummer), aufklappbar mit ganzer Bestellnummer, Positionen und „Request new links“.
 - Leeres Konto: ein Satz und drei Szenen aus dem Shop.
+
+### Chat der individuellen Aufträge
+
+- Konto und Admin zeigen dieselbe Nachrichtenliste (`components/custom-messages.tsx`), älteste zuerst, ohne eigenen Scrollbereich.
+- Eigene Nachrichten rechts auf `surface`, fremde links mit breiter schwarzer Kante. Autor und Zeit stehen als Text darüber, die Unterscheidung hängt nie nur an der Farbe.
+- Text bleibt Text: Zeilenumbrüche ja, keine Links, kein HTML.
+- Anhänge stehen unter dem Text als Raster mit zwei Spalten (mobil eine). Bilder und Videos liegen in einem Feld 16:9, ganz sichtbar statt beschnitten; ein Bild öffnet sich per Klick in einem neuen Tab, ein Video hat Bedienelemente und startet nie von selbst. Darunter stehen Dateiname in JetBrains Mono, Größe und „Download“, bei ZIP nur diese Zeile.
+- Unter dem Textfeld ein Feld „Attach files“ mit Vorschau und „Remove“ je Datei, beim Senden ein Fortschrittsbalken. Der Knopf heißt „Send“. Ohne JavaScript fehlt das Dateifeld.
+- Die offene Seite fragt alle 15 Sekunden nach, nur solange der Tab sichtbar ist. Neue Nachrichten werden Screenreadern angesagt.
+- Kundenseite: Überschrift, Chat und daneben (mobil darüber) die Beschreibung des Auftrags. Nur ein erledigter, erstatteter oder strittiger Auftrag zeigt eine Zeile dazu.
+- Admin: derselbe Chat, daneben Beschreibung, Kunde und Bestellung, als einziger Statusknopf „Mark as done“ oder „Reopen“.
 
 ### Anmeldeseiten
 

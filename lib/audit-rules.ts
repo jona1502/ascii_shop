@@ -107,6 +107,7 @@ const targetLabels = new Map([
   ["Setting", "Settings"],
   ["export", "Export"],
   ["withdrawal", "Withdrawal"],
+  ["customOrder", "Custom order"],
 ]);
 
 export function targetLabel(type: string) {
@@ -119,6 +120,7 @@ export const recordPaths = new Map([
   ["order", "/admin/orders/"],
   ["Product", "/admin/catalog/"],
   ["Category", "/admin/categories/"],
+  ["customOrder", "/admin/custom/"],
 ]);
 
 /** The admin page of a target, or null if there is none. */

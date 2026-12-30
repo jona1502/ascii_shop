@@ -2,8 +2,8 @@
  * A Prisma client in memory that records every call, as far as the cleanup
  * needs it. Conditions on relations are left to the real database.
  */
-const reads = ["findMany", "findUnique", "findFirst", "count", "groupBy", "aggregate"];
-const relations = ["orders", "sessions", "cart"];
+const reads = ["findMany", "findUnique", "findUniqueOrThrow", "findFirst", "count", "groupBy", "aggregate"];
+const relations = ["orders", "sessions", "cart", "customOrders"];
 
 const lower = (value) => (typeof value === "string" ? value.toLowerCase() : value);
 const operators = {
@@ -17,6 +17,7 @@ const operators = {
       ? list.map(lower).includes(lower(value))
       : list.includes(value),
   mode: () => true,
+  notIn: (value, list) => !list.includes(value),
 };
 
 export function matches(row, where = {}) {
@@ -25,6 +26,9 @@ export function matches(row, where = {}) {
     if (key === "OR") return condition.some((part) => matches(row, part));
     if (key === "NOT") return !matches(row, condition);
     if (relations.includes(key)) return true;
+    // A to-one relation, which the test puts into the row.
+    if (condition?.is)
+      return Boolean(row[key]) && matches(row[key], condition.is);
     if (condition === null || typeof condition !== "object" || condition instanceof Date)
       return (row[key] ?? null) === condition;
     return Object.entries(condition).every(([operator, bound]) => {
@@ -56,6 +60,38 @@ export function fakeDb(tables = {}) {
         .map((row) => ({ ...row }));
     },
     findUnique: ({ where }) => rows(model).find((row) => matches(row, where)) ?? null,
+    findUniqueOrThrow: ({ where }) => {
+      const row = rows(model).find((entry) => matches(entry, where));
+      if (!row) throw new Error(`No ${model} found`);
+      return { ...row };
+    },
+    findFirst: ({ where } = {}) => {
+      const row = rows(model).find((entry) => matches(entry, where));
+      return row ? { ...row } : null;
+    },
+    create: ({ data }) => {
+      const row = { id: `${model}-${rows(model).length + 1}`, ...data };
+      rows(model).push(row);
+      return { ...row };
+    },
+    createMany: ({ data, skipDuplicates }) => {
+      let count = 0;
+      for (const entry of [data].flat()) {
+        const same = (row) =>
+          Object.entries(entry).every(([field, value]) =>
+            field === "sortOrder" ? true : row[field] === value,
+          );
+        if (skipDuplicates && rows(model).some(same)) continue;
+        rows(model).push({ id: `${model}-${rows(model).length + 1}`, ...entry });
+        count++;
+      }
+      return { count };
+    },
+    updateMany: ({ where, data }) => {
+      const found = rows(model).filter((row) => matches(row, where));
+      for (const row of found) Object.assign(row, data);
+      return { count: found.length };
+    },
     count: ({ where } = {}) => rows(model).filter((row) => matches(row, where)).length,
     deleteMany: ({ where } = {}) => {
       const before = rows(model).length;

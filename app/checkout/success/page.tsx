@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
+import { customOrderIdOf } from "@/lib/custom-order-rules";
 import { prisma } from "@/lib/db";
 import { discountText } from "@/lib/discount-rules";
 import { canDownload } from "@/lib/order-status";
 import { getActiveSignedLinks } from "@/lib/r2";
 import { ClearGuestCart } from "@/components/ClearGuestCart";
+import { CustomSuccess } from "./custom-success";
 import { ResendForm } from "./resend-form";
 import { noindex } from "@/lib/seo";
 import { isSuccessSessionId } from "@/lib/stripe-mode";
@@ -35,9 +37,40 @@ export default async function CheckoutSuccessPage({
           codeDiscount: true,
           discountCode: true,
           discountPercent: true,
+          items: { select: { scene: true } },
+          customOrder: { select: { id: true, userId: true } },
         },
       })
     : null;
+  // Known by its session already before the webhook has stored the order.
+  const custom =
+    order?.customOrder ??
+    (validSessionId
+      ? await prisma.customOrder.findUnique({
+          where: { stripeSessionId: sessionId },
+          select: { id: true, userId: true },
+        })
+      : null);
+  if (
+    validSessionId &&
+    (custom || order?.items.some(({ scene }) => customOrderIdOf(scene)))
+  ) {
+    const viewer = await getSession();
+    return (
+      <CustomSuccess
+        sessionId={sessionId}
+        paid={
+          order !== null &&
+          canDownload({ status: order.status, stripeSessionId: sessionId })
+        }
+        status={order?.status}
+        customOrderId={
+          custom && viewer?.user.id === custom.userId ? custom.id : undefined
+        }
+        signedIn={Boolean(viewer)}
+      />
+    );
+  }
   const session = order?.userId ? await getSession() : null;
   const ownsOrder = Boolean(
     session?.user.emailVerified && session.user.id === order?.userId,

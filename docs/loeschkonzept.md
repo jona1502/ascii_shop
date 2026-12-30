@@ -31,15 +31,35 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 | `EmailLog` | Empfängeradresse, Art der Mail, Bestellung, Fehlertext | Nachweis des Versands, Hilfe bei Problemen | Aus (`CLEANUP_MAIL_LOG_DAYS`) | Welche Frist? Länger für Mails zu Bestellungen (nicht gebaut)? |
 | `StripeEvent` | keine: ID, Art und Zeit eines Ereignisses | Verhindert doppelte Verarbeitung von Zahlungen | Aus (`CLEANUP_STRIPE_EVENT_DAYS`, mindestens 30) | Muss das Protokoll für die Buchhaltung länger bleiben? |
 | `Withdrawal` | Name, E-Mail-Adresse, Bestellnummer, genannte Artikel, Zeitpunkte | Widerrufserklärung und Nachweis des Eingangs | Bleibt. Der Lauf löscht sie nie | Welche Frist, und ab wann läuft sie (Löschen ist nicht gebaut)? |
+| `CustomOrder` | Konto, Motivart, Beschreibung als Freitext, Bildschirm, Preis, Status, Bestellung, Stripe-Sitzung, Zeitpunkte | Individuelles Wallpaper herstellen und liefern | Unbezahlte Entwürfe 30 Tage nach der letzten Änderung, sie sind technisch wertlos. Bezahlte Aufträge bleiben bei ihrer Bestellung | Welche Frist für bezahlte Aufträge, und ab wann läuft sie (Löschen ist nicht gebaut)? |
+| `CustomMessage` | Text des Chats, Absender (Kunde oder Shop), Zeitpunkt | Abstimmung des Motivs | Geht mit dem Auftrag, außerdem beim Löschen des Kontos und beim Anonymisieren | Frist nach „Done“ festlegen (nicht gebaut) |
+| `CustomAttachment` | Dateiname, Typ, Größe und Schlüssel einer Datei aus dem Chat | Vorlagen und Übergabe der fertigen Dateien | Geht mit der Nachricht. Die Datei im Bucket wird direkt danach gelöscht, siehe [Dateien im Chat](#dateien-im-chat) | Frist nach „Done“ festlegen (nicht gebaut) |
+| `PendingFile` | keine: Schlüssel einer Datei im Bucket, die zu keiner Nachricht gehört (darin die ID des Auftrags), Zeitpunkt | Nie gesendete Uploads und offene Löschungen wiederfinden | Der tägliche Lauf löscht Datei und Zeile, sobald der Eintrag 24 Stunden alt ist, offene Löschungen beim nächsten Lauf | keine |
 | `PageView` | Seite, Stunde, Kampagnenname des Links, Tages-Hash aus IP-Adresse und Browser-Kennung | Besucherstatistik | 25 Monate, so auch in der Datenschutzerklärung genannt | Frist bestätigen |
 | `CampaignPurchase` | keine: Zahl der Käufe je Tag und Kampagnenname, ohne Bezug zur Bestellung | Erfolg der Kampagnen | 25 Monate, wie `PageView`. Gezählt wird nur, wenn der Schalter an ist | Frist bestätigen. Bei sehr wenigen Käufen am Tag ist ein Rückschluss auf die Bestellung möglich |
 | `AnalyticsSalt` | keine: Zufallswert je Tag | Schlüssel für den Tages-Hash | Am nächsten Tag gelöscht | keine |
 | `Setting` | Konto-ID des Admins, der zuletzt geändert hat | Einstellungen, Stand von Backup und Aufräumlauf | Bleibt | keine |
 | `Category`, `Product`, `ProductFile` | keine | Katalog | Bleiben | keine |
 
+### Individuelle Aufträge beim Löschen und Anonymisieren
+
+Löscht eine Person ihr Konto oder anonymisiert der Admin es, werden unbezahlte Entwürfe gelöscht. Bezahlte Aufträge bleiben bei ihrer Bestellung, ohne Beschreibung, Chat und Einträge zu Anhängen. Motivart, Bildschirm, Preis und Status bleiben.
+
+Solange ein bezahlter Auftrag weder erledigt noch erstattet oder strittig ist, kann die Person ihr Konto nicht selbst löschen: Die Kontoeinstellungen sagen das und verweisen auf den Chat und den Support. Ist er erledigt oder erstattet, geht es. Der Admin kann trotzdem anonymisieren, dann kommt die Warnung „Custom order lost its account“. In einen gelöschten Chat schreibt auch der Shop nichts mehr.
+
+Ein unbezahlter Entwurf kann noch eine offene Stripe-Sitzung haben. Löschen und Anonymisieren beenden sie zuerst, damit niemand mehr dafür zahlen kann. Ist sie schon bezahlt und nicht erstattet, bleibt der Entwurf: Die Selbstlöschung wird wie oben abgelehnt. Beim Anonymisieren bleibt die Zeile ohne Beschreibung, und der Betreiber bekommt die Warnung. Antwortet Stripe nicht, wird nichts gelöscht und nichts anonymisiert: Die Person oder der Admin versucht es später erneut.
+
+### Dateien im Chat
+
+Die Dateien liegen im privaten Bucket unter `custom-orders/<Auftrag>/`. Bilder des Kunden werden vor dem Speichern neu kodiert, ohne Ortsdaten und andere Metadaten, sein Dateiname wird nicht gespeichert. Dateien des Betreibers (Bilder, MP4, ZIP) werden unverändert und mit Namen gespeichert, darunter die fertigen Wallpaper. Sie gehen mit dem Konto verloren, worauf die Datenschutzerklärung hinweist.
+
+Beim Löschen des Kontos und beim Anonymisieren merkt dieselbe Transaktion, die die Einträge löscht, jede Datei als `PendingFile` vor. Danach löscht der Server die Objekte. Schlägt das fehl, bleibt der Eintrag, und der tägliche Aufräumlauf versucht es erneut. Die Löschung des Kontos hängt nie am Speicher. Ein Upload, der nie zu einer Nachricht wurde, ist ebenso vorgemerkt und geht nach 24 Stunden.
+
+Der Datenexport eines Kunden enthält seine Aufträge mit Beschreibung, Chat und den Namen der Anhänge.
+
 ### Was „ohne jede Spur“ bei Konten heißt
 
-Ein nie bestätigtes Konto wird nur gelöscht, wenn alles zutrifft: älter als die Frist, keine Bestellung zum Konto oder zur E-Mail-Adresse, kein Warenkorb mit Inhalt, keine laufende Sitzung, nicht gesperrt (also auch nicht anonymisiert), kein Admin, kein Eintrag im Audit-Log zu diesem Konto und keine Mail an das Konto innerhalb der Frist. Mit dem Konto gehen seine Einträge im Mail-Log ohne Bestellbezug und seine offenen Links.
+Ein nie bestätigtes Konto wird nur gelöscht, wenn alles zutrifft: älter als die Frist, keine Bestellung zum Konto oder zur E-Mail-Adresse, kein individueller Auftrag, kein Warenkorb mit Inhalt, keine laufende Sitzung, nicht gesperrt (also auch nicht anonymisiert), kein Admin, kein Eintrag im Audit-Log zu diesem Konto und keine Mail an das Konto innerhalb der Frist. Mit dem Konto gehen seine Einträge im Mail-Log ohne Bestellbezug und seine offenen Links.
 
 Die Regel bleibt aus, solange eine Frist für das Mail-Log oder das Audit-Log gesetzt und kürzer als die Frist für Konten ist. Auch bei passenden Fristen schützt ein Eintrag im Audit-Log nur, solange er vorhanden ist: Läuft er nach der Frist des Audit-Logs ab, kann ein späterer Lauf das Konto löschen.
 

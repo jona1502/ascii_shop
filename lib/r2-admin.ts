@@ -18,6 +18,7 @@ import {
 // Downloads for customers stay in lib/r2.ts.
 
 const requestTimeout = 8000;
+const uploadTimeout = 30_000;
 let cached: { settings: R2Settings; s3: S3Client } | undefined;
 
 function storage() {
@@ -105,6 +106,69 @@ export async function presignUpload(
       signableHeaders: new Set(["content-type", "content-length"]),
     },
   );
+}
+
+/** Stores an object the server built itself; false on failure. */
+export async function putObject(
+  key: string,
+  data: Uint8Array,
+  contentType: string,
+) {
+  const target = storage();
+  if (!target) return false;
+  try {
+    await target.s3.send(
+      new PutObjectCommand({
+        Bucket: target.settings.bucket,
+        Key: key,
+        Body: data,
+        ContentType: contentType,
+      }),
+      { abortSignal: AbortSignal.timeout(uploadTimeout) },
+    );
+    return true;
+  } catch (error) {
+    console.error("[admin] storage write failed", {
+      key,
+      error: error instanceof Error ? error.name : "Unknown error",
+    });
+    return false;
+  }
+}
+
+/**
+ * An object or a range of it as a stream. Null if it cannot be read. `signal`
+ * is the one of the visitor's request, so that a closed page ends the read.
+ */
+export async function getObject(
+  key: string,
+  range: string | undefined,
+  signal: AbortSignal,
+) {
+  const target = storage();
+  if (!target) return null;
+  try {
+    const object = await target.s3.send(
+      new GetObjectCommand({
+        Bucket: target.settings.bucket,
+        Key: key,
+        Range: range,
+      }),
+      { abortSignal: signal },
+    );
+    if (!object.Body) return null;
+    return {
+      body: object.Body.transformToWebStream() as ReadableStream,
+      length: object.ContentLength,
+      contentRange: object.ContentRange,
+    };
+  } catch (error) {
+    console.error("[admin] storage read failed", {
+      key,
+      error: error instanceof Error ? error.name : "Unknown error",
+    });
+    return null;
+  }
 }
 
 /** Deletes an object; false when R2 is missing or the call failed. */

@@ -210,3 +210,12 @@ test("view times are stored by the hour", async () => {
     "2026-12-22T10:00:00.000Z",
   );
 });
+
+test("the custom page is counted, private orders are not", async () => {
+  const { normalisePath } = await import("../lib/page-view-rules.ts");
+  const { labelPath } = await import("../lib/traffic.ts");
+  assert.equal(normalisePath("/custom")?.path, "/custom");
+  assert.equal(normalisePath("/account/custom/abc123"), null);
+  assert.equal(normalisePath("/admin/custom/abc123"), null);
+  assert.equal(labelPath("/custom"), "Custom wallpaper");
+});

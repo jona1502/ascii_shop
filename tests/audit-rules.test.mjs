@@ -234,3 +234,10 @@ test("a category entry has a label and links to its page", async () => {
   assert.equal(targetPath("Category", null), null);
   assert.ok(recordPaths.has("Category"));
 });
+
+test("custom orders are a target of the audit log", async () => {
+  const { targetLabel, targetPath, recordPaths } = await import("../lib/audit-rules.ts");
+  assert.equal(targetLabel("customOrder"), "Custom order");
+  assert.equal(targetPath("customOrder", "c1"), "/admin/custom/c1");
+  assert.ok(recordPaths.has("customOrder"));
+});

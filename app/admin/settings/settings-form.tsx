@@ -9,7 +9,11 @@ import {
   maxSteps,
   minQuantity,
 } from "@/lib/discount-rules";
-import { MESSAGE_MAX, type Settings } from "@/lib/settings-rules";
+import {
+  maxCustomOrderLimit,
+  MESSAGE_MAX,
+  type Settings,
+} from "@/lib/settings-rules";
 
 /** The inputs as typed; an empty field is not turned into a number. */
 type Row = { key: number; quantity: string; percent: string };
@@ -185,6 +189,38 @@ export function SettingsForm({ initial }: { initial: Settings }) {
             orders. Adds a paragraph to the privacy policy. Have the wording
             checked before you turn this on.
           </Toggle>
+          <Toggle
+            title="Custom orders"
+            checked={values.customOrders}
+            onChange={(customOrders) => set({ customOrders })}
+          >
+            Takes new orders for custom wallpapers. Turning it off keeps running
+            chats open. Switch it on only after legal advice.
+          </Toggle>
+          <label className="form-label grid gap-2">
+            Limit of open custom orders
+            <input
+              type="number"
+              inputMode="numeric"
+              required
+              min={1}
+              max={maxCustomOrderLimit}
+              step={1}
+              className="field w-28"
+              // An emptied field is not turned into a number.
+              value={
+                Number.isNaN(values.customOrderLimit)
+                  ? ""
+                  : values.customOrderLimit
+              }
+              onChange={(event) =>
+                set({ customOrderLimit: event.target.valueAsNumber })
+              }
+            />
+            <span className="block text-sm font-normal text-ink-mute">
+              No new order while this many paid ones are not done.
+            </span>
+          </label>
         </AdminPanel>
 
         <AdminPanel id="discounts-title" title="Discounts" className="space-y-5">

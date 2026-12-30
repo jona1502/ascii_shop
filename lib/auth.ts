@@ -1,4 +1,9 @@
 import { betterAuth } from "better-auth";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { admin } from "better-auth/plugins";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { headers } from "next/headers";
@@ -10,11 +15,37 @@ import {
   unusedSessionPaths,
 } from "@/lib/admin-paths";
 import { prisma } from "@/lib/db";
+import { eraseForDeletion } from "@/lib/account-deletion";
+import { discardFiles } from "@/lib/custom-files";
+import { findUnfulfilled } from "@/lib/custom-order-erase";
+import {
+  customDeletionCode,
+  customDeletionMessage,
+} from "@/lib/custom-order-rules";
 import { sendAuthMail } from "@/lib/email";
 import { emailCodePlugins, refuseConfirmed } from "@/lib/email-code";
 import { sameEmail } from "@/lib/email-match";
 import { clientIpOptions } from "@/lib/security-rules";
 import { isBannedUser } from "@/lib/session-rules";
+
+const deletionRefused = (message: string) =>
+  new APIError("BAD_REQUEST", { message, code: customDeletionCode });
+
+/**
+ * The deletion is confirmed by mail, so `beforeDelete` alone would refuse only
+ * after the link. This says it at the request already, and leads a link that
+ * was sent before the order back to the settings, which explain it.
+ */
+const refuseDeletion = createAuthMiddleware(async (ctx) => {
+  const link = ctx.path === "/delete-user/callback";
+  if (!link && ctx.path !== "/delete-user") return;
+  const session = await getSessionFromCtx(ctx);
+  if (!session) return;
+  const waiting = await findUnfulfilled(prisma, { userId: session.user.id });
+  if (!waiting.length) return;
+  if (link) throw ctx.redirect("/account/settings");
+  throw deletionRefused(customDeletionMessage);
+});
 
 function configureAuth() {
   return betterAuth({
@@ -29,6 +60,7 @@ function configureAuth() {
       // Would mail a confirmation link: addresses are confirmed by code.
       "/send-verification-email",
     ],
+    hooks: { before: refuseDeletion },
     plugins: [
       admin({ adminRoles: ["admin"], defaultRole: "user" }),
       ...emailCodePlugins(),
@@ -79,6 +111,13 @@ function configureAuth() {
         enabled: true,
         sendDeleteAccountVerification: ({ user, url }) =>
           sendAuthMail(user.email, url, "delete", user.id),
+        // Before the account goes: the database then clears `userId`.
+        beforeDelete: async (user) => {
+          const { refused, attachmentKeys = [] } = await eraseForDeletion(user.id);
+          if (refused) throw deletionRefused(refused);
+          // Not awaited: a slow storage must not hold up the deletion.
+          void discardFiles(attachmentKeys);
+        },
         // Without the account nobody could find or anonymize these rows. Mails
         // about orders stay with the order.
         afterDelete: async (user) => {

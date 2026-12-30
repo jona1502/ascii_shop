@@ -25,6 +25,7 @@ model User {
   accounts      Account[]
   cart          Cart?
   orders        Order[]
+  customOrders  CustomOrder[]
 }
 
 model Session {
@@ -142,6 +143,7 @@ model Order {
   /// downloads need no link, so this is what stops them.
   downloadsRevokedAt DateTime?
   items           OrderItem[]
+  customOrder     CustomOrder?
 
   @@index([userId])
   @@index([email])
@@ -380,4 +382,83 @@ model Withdrawal {
   @@index([createdAt])
   @@index([orderKey])
   @@index([handledAt, createdAt])
+}
+
+enum CustomOrderStatus {
+  DRAFT
+  IN_PROGRESS
+  DELIVERED
+}
+
+enum CustomAuthor {
+  CUSTOMER
+  SHOP
+}
+
+/// A wallpaper made to order, paid up front and discussed in a chat. See
+/// docs/plans/custom-anfragen.md. Refunds and disputes are on the order.
+model CustomOrder {
+  id              String            @id @default(cuid())
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  userId          String?
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// One of `motifs` in lib/custom-order-rules.ts.
+  motif           String
+  /// Free text of the customer, emptied when they are removed.
+  description     String
+  /// Resolution from the pack, empty for "not sure".
+  screen          String            @default("")
+  priceCents      Int
+  status          CustomOrderStatus @default(DRAFT)
+  /// Set with the payment, null for a draft.
+  orderId         String?           @unique
+  order           Order?            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  /// The latest checkout session.
+  stripeSessionId String?           @unique
+  customerReadAt  DateTime?
+  shopReadAt      DateTime?
+  lastMessageAt   DateTime?
+  deliveredAt     DateTime?
+  messages        CustomMessage[]
+
+  @@index([userId])
+  @@index([status, updatedAt])
+  @@index([lastMessageAt])
+}
+
+model CustomMessage {
+  id            String             @id @default(cuid())
+  customOrderId String
+  customOrder   CustomOrder        @relation(fields: [customOrderId], references: [id], onDelete: Cascade)
+  author        CustomAuthor
+  body          String
+  createdAt     DateTime           @default(now())
+  attachments   CustomAttachment[]
+
+  @@index([customOrderId, createdAt])
+}
+
+model CustomAttachment {
+  id          String        @id @default(cuid())
+  messageId   String
+  message     CustomMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  /// Object in the private bucket, below `custom-orders/<custom order id>/`.
+  key         String        @unique
+  name        String
+  contentType String
+  /// Bytes.
+  size        Int
+  createdAt   DateTime      @default(now())
+
+  @@index([messageId])
+}
+
+/// An object in the private bucket that belongs to no attachment: an upload
+/// that was not sent yet, or a file whose deletion is still open.
+model PendingFile {
+  key       String   @id
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

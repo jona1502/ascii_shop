@@ -6,7 +6,9 @@ import { ProductCard } from "@/components/product-card";
 import { metaDescriptionLength, summaryText } from "@/lib/description";
 import { getListedCategories } from "@/lib/categories";
 import { getProducts } from "@/lib/catalog";
+import { customPath } from "@/lib/custom-order-rules";
 import { pageMetadata, siteUrl } from "@/lib/seo";
+import { getSettings } from "@/lib/settings";
 import { breadcrumbData } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -37,7 +39,10 @@ export async function generateMetadata(props: Props) {
 
 export default async function CategoryPage(props: Props) {
   const category = await resolveCategory(props);
-  const products = await getProducts(category.slug);
+  const [products, settings] = await Promise.all([
+    getProducts(category.slug),
+    getSettings(),
+  ]);
   return (
     <main className="wrap shop-subpage">
       <JsonLd
@@ -79,6 +84,17 @@ export default async function CategoryPage(props: Props) {
           />
         ))}
       </section>
+      {settings.customOrders && (
+        <p className="shop-muted mt-12">
+          Looking for your own motif?{" "}
+          <Link
+            href={customPath}
+            className="text-ink underline underline-offset-4"
+          >
+            Order a custom wallpaper
+          </Link>
+        </p>
+      )}
     </main>
   );
 }

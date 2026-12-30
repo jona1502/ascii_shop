@@ -268,6 +268,24 @@ export type CustomerExportInput = {
     confirmationSentAt: Date | null;
     handledAt: Date | null;
   }[];
+  customOrders?: {
+    id: string;
+    createdAt: Date;
+    motif: string;
+    description: string;
+    screen: string;
+    priceCents: number;
+    status: string;
+    orderId: string | null;
+    stripeSessionId: string | null;
+    deliveredAt: Date | null;
+    messages: {
+      author: string;
+      body: string;
+      createdAt: Date;
+      attachments: { name: string; contentType: string; size: number }[];
+    }[];
+  }[];
 };
 
 /**
@@ -354,6 +372,28 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
         ? iso(withdrawal.confirmationSentAt)
         : null,
       handledAt: withdrawal.handledAt ? iso(withdrawal.handledAt) : null,
+    })),
+    customOrders: (input.customOrders ?? []).map((order) => ({
+      id: order.id,
+      createdAt: iso(order.createdAt),
+      motif: order.motif,
+      description: order.description,
+      screen: order.screen,
+      priceCents: order.priceCents,
+      status: order.status,
+      orderId: order.orderId,
+      stripeSessionId: order.stripeSessionId,
+      deliveredAt: order.deliveredAt ? iso(order.deliveredAt) : null,
+      messages: order.messages.map((message) => ({
+        author: message.author,
+        body: message.body,
+        createdAt: iso(message.createdAt),
+        attachments: message.attachments.map((file) => ({
+          name: file.name,
+          contentType: file.contentType,
+          size: file.size,
+        })),
+      })),
     })),
     downloads: input.downloads.map((event) => ({
       orderId: event.orderId,

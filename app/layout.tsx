@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/admin";
 import { getSession } from "@/lib/auth";
 import { getCartCount } from "@/lib/cart";
 import { getCategoryLinks } from "@/lib/categories";
+import { customPath } from "@/lib/custom-order-rules";
 import { socialLinks } from "@/lib/social-links";
 import { getSettings } from "@/lib/settings";
 import { bannerText } from "@/lib/settings-rules";
@@ -93,6 +94,9 @@ export default async function RootLayout({
             <nav aria-label="Help">
               <Link href="/help">Help</Link>
               <Link href="/install">How to install</Link>
+              {settings.customOrders && (
+                <Link href={customPath}>Custom wallpaper</Link>
+              )}
             </nav>
             <nav aria-label="Social media">
               {socialLinks.map(({ label, href }) => (

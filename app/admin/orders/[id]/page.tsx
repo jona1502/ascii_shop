@@ -7,6 +7,11 @@ import { WithdrawalCard } from "@/components/admin-withdrawal";
 import { discountText } from "@/lib/discount-rules";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
+import {
+  customItemName,
+  customOrderIdOf,
+  isCustomSale,
+} from "@/lib/custom-order-rules";
 import { eventRetentionDays } from "@/lib/download-rules";
 import { getOrder, getOrderDownloads } from "@/lib/order-admin";
 import {
@@ -14,6 +19,7 @@ import {
   countryLabel,
   isOrderId,
   mailBlocker,
+  customLinkBlocker,
   paidBlocker,
   stripePaymentUrl,
 } from "@/lib/order-admin-rules";
@@ -38,6 +44,8 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
 const mailKinds: Record<string, string> = {
   order: "Order confirmation",
   order_renewed: "New download links",
+  custom_order: "Custom order confirmation",
+  custom_message: "Custom order chat",
   withdrawal: "Withdrawal confirmation",
 };
 
@@ -113,6 +121,7 @@ export default async function AdminOrderPage({
     order.stripeSessionId,
     order.paymentIntentId,
   );
+  const custom = isCustomSale(order.items);
 
   const details: [string, ReactNode][] = [
     ["Email", order.email],
@@ -141,7 +150,10 @@ export default async function AdminOrderPage({
         {order.consentText ?? "Not stored"}
       </span>,
     ],
-    ["Mail sent", order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent"],
+    [
+      "Mail sent",
+      order.mailedAt ? dateTime.format(order.mailedAt) : "Not sent",
+    ],
     ["Country", countryLabel(order.country)],
     ["Net", amount(order.subtotal)],
     ["Tax", amount(order.tax)],
@@ -227,10 +239,13 @@ export default async function AdminOrderPage({
         mailed={order.mailedAt !== null}
         mailBlocker={mailBlocker(order)}
         emailBlocker={changeEmailBlocker(order)}
-        linkBlocker={paidBlocker(order)}
+        linkBlocker={
+          paidBlocker(order) ?? (custom ? customLinkBlocker : null)
+        }
         revocableLinks={downloads.revocable}
         // The account downloads without a link.
         accountAccess={
+          !custom &&
           order.userId !== null &&
           !order.downloadsRevokedAt &&
           !paidBlocker(order)
@@ -257,7 +272,16 @@ export default async function AdminOrderPage({
           {order.items.map((item) => (
             <tr key={item.id} className={row}>
               <td className={cell}>
-                {item.name ?? `${item.scene}/${item.package}`}
+                {order.customOrder && customOrderIdOf(item.scene) ? (
+                  <Link
+                    href={`/admin/custom/${order.customOrder.id}`}
+                    className="underline"
+                  >
+                    {item.name ?? customItemName}
+                  </Link>
+                ) : (
+                  (item.name ?? `${item.scene}/${item.package}`)
+                )}
               </td>
               <td className={`${cell} font-mono text-xs`}>{item.package}</td>
               {order.discount ? (

@@ -14,6 +14,12 @@ async function get<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** The Checkout Sessions of one account, oldest first. */
+export async function checkoutRequestsOf(userId: string) {
+  const all = await get<CheckoutRequest[]>("/sessions");
+  return all.filter(({ params }) => params["metadata[user_id]"] === userId);
+}
+
 /** The Checkout Sessions requested for one scene. */
 export async function checkoutRequests(scene: string) {
   const all = await get<CheckoutRequest[]>("/sessions");

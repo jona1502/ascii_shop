@@ -12,7 +12,19 @@ export type AlertKind =
   | "payment-methods"
   | "cleanup"
   | "withdrawal"
-  | "withdrawal-mail";
+  | "withdrawal-mail"
+  | "custom-message"
+  | "custom-abandoned"
+  | "custom-payment";
+
+/** Why a paid custom order opened no job. */
+export type CustomPaymentProblem = "gone" | "linked" | "amount";
+
+const customProblems: Record<CustomPaymentProblem, string> = {
+  gone: "Its request no longer exists, for example because the account was deleted.",
+  linked: "Its request already belongs to another paid order: it was paid twice.",
+  amount: "The amount paid does not match the price of its request.",
+};
 
 const HOUR = 60 * 60 * 1000;
 
@@ -26,6 +38,11 @@ export const alertWindowMs: Record<AlertKind, number> = {
   // One per hour: per named order, and one for all without an order.
   withdrawal: HOUR,
   "withdrawal-mail": HOUR,
+  // Sent only once the operator had read everything, so a short window.
+  "custom-message": 5 * 60 * 1000,
+  // One per order, see alertKey.
+  "custom-payment": HOUR,
+  "custom-abandoned": HOUR,
 };
 
 export function operatorAddress(env: Record<string, string | undefined>) {
@@ -46,6 +63,10 @@ export type AlertDetail = {
   reason?: string;
   cleanup?: string;
   withdrawalId?: string;
+  customOrderId?: string;
+  /** When the operator last read that chat, 0 for never. */
+  shopReadAt?: number;
+  custom?: CustomPaymentProblem;
 };
 
 /**
@@ -54,10 +75,19 @@ export type AlertDetail = {
  */
 export function alertKey(
   kind: AlertKind,
-  { problem, methods, orderId }: AlertDetail,
+  { problem, methods, orderId, customOrderId, shopReadAt }: AlertDetail,
 ) {
   const key = `notify:${kind}`;
-  if (kind === "withdrawal" && orderId) return `${key}:${orderId}`;
+  // One per read of the chat, so the window cannot swallow the next batch.
+  if (kind === "custom-message")
+    return `${key}:${customOrderId}:${shopReadAt ?? 0}`;
+  const perOrder =
+    kind === "withdrawal" ||
+    kind === "custom-payment" ||
+    kind === "custom-abandoned";
+  if (perOrder && orderId) return `${key}:${orderId}`;
+  // A payment whose order has not arrived yet.
+  if (kind === "custom-abandoned") return `${key}:${customOrderId}`;
   if (kind !== "payment-methods" || !problem) return key;
   return problem === "not-offered" && isSupportedMethod(methods)
     ? `${key}:${problem}:${methods}`
@@ -98,10 +128,21 @@ export function alertMail(
     reason,
     cleanup,
     withdrawalId,
+    customOrderId,
+    custom,
   }: AlertDetail,
   shopUrl: string | undefined,
 ): OperatorMail {
   const quiet = "Further failures of this kind are not mailed for an hour.";
+  if (kind === "custom-message")
+    return {
+      subject: "[ascii_shop] New message on a custom order",
+      lines: [
+        "A customer wrote about a custom wallpaper.",
+        "No further mail for this order until the chat was read.",
+      ],
+      url: adminUrl(shopUrl, `/admin/custom/${customOrderId}`),
+    };
   if (kind === "webhook")
     return {
       subject: "[ascii_shop] Stripe webhook failed",
@@ -150,6 +191,34 @@ export function alertMail(
         "The same problem is not mailed again for a day.",
       ],
       url: adminUrl(shopUrl, "/admin/settings/health"),
+    };
+  if (kind === "custom-payment")
+    return {
+      subject: "[ascii_shop] Custom order payment needs a look",
+      lines: [
+        `Order ${orderId} paid for a custom wallpaper, but no job was opened.`,
+        custom ? customProblems[custom] : "",
+        "The money is recorded. Refund the order or contact the customer.",
+      ].filter(Boolean),
+      url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+    };
+  if (kind === "custom-abandoned" && !orderId)
+    return {
+      subject: "[ascii_shop] Custom order lost its account",
+      lines: [
+        `The account of custom order request ${customOrderId} was anonymized while its payment was on the way.`,
+        "Refund the payment in Stripe, or the order once it shows up.",
+      ],
+      url: adminUrl(shopUrl, "/admin/orders"),
+    };
+  if (kind === "custom-abandoned")
+    return {
+      subject: "[ascii_shop] Custom order lost its account",
+      lines: [
+        `The account of order ${orderId} was anonymized before its custom wallpaper was done.`,
+        "Refund the order.",
+      ],
+      url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
     };
   if (kind === "cleanup")
     return {

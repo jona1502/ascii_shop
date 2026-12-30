@@ -2,6 +2,10 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
+import {
+  customDeletionCode,
+  customDeletionMessage,
+} from "@/lib/custom-order-rules";
 
 import { PasswordField } from "@/components/password-field";
 import { StatusMessage } from "@/components/status-message";
@@ -82,7 +86,16 @@ function SettingsForm({
   );
 }
 
-export function AccountForms({ name, email }: { name: string; email: string }) {
+export function AccountForms({
+  name,
+  email,
+  deletionBlocked,
+}: {
+  name: string;
+  email: string;
+  /** Shown instead of the deletion while paid work is outstanding. */
+  deletionBlocked?: ReactNode;
+}) {
   return (
     <div className="account-settings">
       <SettingsForm
@@ -189,39 +202,48 @@ export function AccountForms({ name, email }: { name: string; email: string }) {
         )}
       </SettingsForm>
       <p className="account-danger-label">Danger zone</p>
-      <SettingsForm
-        title="Delete account"
-        button="Delete account"
-        destructive
-        onSave={async (form) => {
-          const { error } = await authClient.deleteUser({
-            password: String(form.get("password")),
-            callbackURL: "/",
-          });
-          return feedback(
-            error,
-            "The deletion could not be requested.",
-            "Confirm the deletion using the link in your inbox.",
-          );
-        }}
-      >
-        {(field) => (
-          <>
-            <p className="text-sm text-ink-mute">
-              Deleting your account removes your access to your order
-              history.
-            </p>
-            <PasswordField
-              label="Current password"
-              {...field}
-              name="password"
-              autoComplete="current-password"
-              maxLength={128}
-              required
-            />
-          </>
-        )}
-      </SettingsForm>
+      {deletionBlocked ? (
+        <section className="space-y-4 border-t border-line py-6">
+          <h2 className="text-lg font-semibold">Delete account</h2>
+          {deletionBlocked}
+        </section>
+      ) : (
+        <SettingsForm
+          title="Delete account"
+          button="Delete account"
+          destructive
+          onSave={async (form) => {
+            const { error } = await authClient.deleteUser({
+              password: String(form.get("password")),
+              callbackURL: "/",
+            });
+            return feedback(
+              error,
+              error?.code === customDeletionCode
+                ? (error.message ?? customDeletionMessage)
+                : "The deletion could not be requested.",
+              "Confirm the deletion using the link in your inbox.",
+            );
+          }}
+        >
+          {(field) => (
+            <>
+              <p className="text-sm text-ink-mute">
+                Deleting your account removes your access to your order
+                history.
+              </p>
+              <PasswordField
+                label="Current password"
+                {...field}
+                name="password"
+                autoComplete="current-password"
+                maxLength={128}
+                required
+              />
+            </>
+          )}
+        </SettingsForm>
+      )}
     </div>
   );
 }

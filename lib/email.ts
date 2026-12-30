@@ -5,6 +5,8 @@ import { Resend } from "resend";
 import {
   AuthEmail,
   CodeEmail,
+  CustomNewsEmail,
+  CustomOrderEmail,
   NewOrderEmail,
   OperatorEmail,
   OrderEmail,
@@ -13,6 +15,8 @@ import {
 } from "@/emails/templates";
 import { legalTexts } from "@/content/legal";
 import { authMails } from "./auth-mail-texts";
+import type { CustomMail } from "./custom-chat";
+import { customAccountPath, isCustomSale } from "./custom-order-rules";
 import { prisma } from "./db";
 import {
   type AuthMailKind,
@@ -134,6 +138,27 @@ export async function sendAuthMail(
   );
 }
 
+/** A link to the chat of a custom order, never any text of it. */
+export async function sendCustomMail(mail: CustomMail) {
+  const { customOrderId, orderId, userId, to } = mail;
+  const entry = {
+    kind: "custom_message" as const,
+    to,
+    userId,
+    orderId: orderId ?? undefined,
+  };
+  await logged(entry, () => {
+    const origin = process.env.BETTER_AUTH_URL;
+    if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
+    const url = new URL(customAccountPath(customOrderId), origin).toString();
+    return send(
+      to,
+      "News about your custom wallpaper",
+      createElement(CustomNewsEmail, { url }),
+    );
+  });
+}
+
 /** The code that confirms an address. It is neither logged nor in the subject. */
 export async function sendCodeMail(
   email: string,
@@ -145,6 +170,9 @@ export async function sendCodeMail(
     send(email, subject, createElement(CodeEmail, { title, preview, code })),
   );
 }
+
+const mailKey = (value: string) =>
+  createHash("sha256").update(value).digest("base64url");
 
 /**
  * The same for a retry of one mail. A corrected address or new links make it
@@ -177,8 +205,10 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         select: { scene: true, name: true, price: true },
         orderBy: { id: "asc" },
       },
+      customOrder: { select: { id: true } },
     },
   });
+  if (isCustomSale(order.items)) return sendCustomOrderMail(order, renewed);
   const entry = {
     kind: orderMailKind(renewed),
     to: order.email,
@@ -219,6 +249,54 @@ export async function sendOrderMail(orderId: string, renewed = false) {
         legal: renewed ? [] : mailTexts(process.env, legalTexts, withdrawalFunction),
       }),
       renewed ? undefined : confirmationKey(orderId, order.email, links),
+    );
+  });
+}
+
+/**
+ * The confirmation of a custom order: no download links and nothing of the
+ * brief. `again` for an explicit resend, which leaves out the legal texts and
+ * must not fall under the idempotency key of the first mail.
+ */
+async function sendCustomOrderMail(
+  order: Parameters<typeof CustomOrderEmail>[0]["order"] & {
+    email: string;
+    userId: string | null;
+    customOrder: { id: string } | null;
+  },
+  again: boolean,
+) {
+  const orderId = order.id;
+  const entry = {
+    kind: "custom_order" as const,
+    to: order.email,
+    orderId,
+    userId: order.userId ?? undefined,
+  };
+  await logged(entry, async () => {
+    const origin = process.env.BETTER_AUTH_URL;
+    if (!origin) throw new Error("BETTER_AUTH_URL is missing.");
+    // Without a draft there is no chat, only the order in the account.
+    const path = order.customOrder
+      ? customAccountPath(order.customOrder.id)
+      : "/account/orders";
+    const url = new URL(path, origin).toString();
+    const { withdrawalFunction } = await getSettings();
+    return send(
+      order.email,
+      "Order confirmation",
+      createElement(CustomOrderEmail, {
+        order,
+        url,
+        chat: Boolean(order.customOrder),
+        supportEmail: supportEmail(process.env.SUPPORT_EMAIL),
+        seller: sellerDetails(process.env),
+        taxNote: sellerTaxNote(process.env),
+        legal: again
+          ? []
+          : mailTexts(process.env, legalTexts, withdrawalFunction),
+      }),
+      again ? undefined : `custom-confirmation/${orderId}/${mailKey(order.email)}`,
     );
   });
 }

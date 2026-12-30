@@ -187,6 +187,9 @@ export function paidBlocker(
     : null;
 }
 
+export const customLinkBlocker =
+  "A custom wallpaper has no download links, its files are in the chat.";
+
 export function isAnonymizedAddress(email: string) {
   return email.toLowerCase().endsWith(`@${anonymizedDomain}`);
 }

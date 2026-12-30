@@ -66,6 +66,7 @@ const everything = () => ({
   ],
   order: [{ id: "o", email: "buyer@example.com" }],
   orderItem: [{ id: "i", orderId: "o" }],
+  customOrder: [{ id: "c", status: "DRAFT", orderId: null, updatedAt: old }],
 });
 
 async function run(fake, env = all, extra = {}) {
@@ -395,4 +396,35 @@ test("a day of campaign purchases goes as a whole, across batches", async () => 
   assert.deepEqual(result.failed, []);
   assert.equal(result.deleted.campaignPurchases, 6);
   assert.deepEqual(fake.table("campaignPurchase"), day("2026-12-21"));
+});
+
+test("only unpaid drafts untouched for 30 days are removed", async () => {
+  const draft = (id, extra = {}) => ({
+    id,
+    status: "DRAFT",
+    orderId: null,
+    updatedAt: old,
+    ...extra,
+  });
+  const fake = fakeDb({
+    customOrder: [
+      draft("stale"),
+      draft("touched", { updatedAt: new Date(now.getTime() - 29 * DAY) }),
+      draft("linked", { orderId: "o" }),
+      draft("paid", { status: "IN_PROGRESS", orderId: "o2" }),
+      draft("delivered", { status: "DELIVERED", orderId: "o3" }),
+    ],
+  });
+  const result = await run(fake, {});
+  assert.equal(result.deleted.customDrafts, 1);
+  assert.deepEqual(
+    fake.table("customOrder").map((row) => row.id),
+    ["touched", "linked", "paid", "delivered"],
+  );
+});
+
+test("an account with a custom order is never removed", async () => {
+  const { ruleWhere, cleanupConfig } = await rules();
+  const where = ruleWhere("unconfirmedAccounts", now, cleanupConfig(accounts30));
+  assert.deepEqual(where.customOrders, { none: {} });
 });

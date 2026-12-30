@@ -2,6 +2,7 @@
 import { readCleanupStatus, runDailyCleanup } from "./cleanup-daily";
 import { cleanupConfig } from "./cleanup-rules";
 import { assessCleanup, cleanupNeedsAlert } from "./cleanup-schedule";
+import { sweepFiles } from "./custom-files";
 import { prisma } from "./db";
 import { notifyOperator } from "./notify";
 
@@ -32,9 +33,10 @@ async function tick() {
   if (busy) return;
   busy = true;
   try {
-    const result = await runDailyCleanup(prisma, { env: process.env }).catch(
-      logFailure("could not run"),
-    );
+    const result = await runDailyCleanup(prisma, {
+      env: process.env,
+      sweep: (now) => sweepFiles(now),
+    }).catch(logFailure("could not run"));
     // Counts only, never rows.
     if (result) console.info("[cleanup] run", result);
     await warn().catch(logFailure("could not check the state"));

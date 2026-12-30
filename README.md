@@ -103,6 +103,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
+| `/account/custom`, `/account/custom/[id]` | Individuelle Aufträge mit dem Chat zum Betreiber, über den auch die fertigen Dateien kommen. Der Reiter erscheint erst mit einem bezahlten Auftrag. Der Betreiber antwortet unter `/admin/custom` |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
 | `/install` | Anleitung zum Einrichten der Wallpaper |
@@ -165,7 +166,7 @@ Der Katalog liegt in der Datenbank. `content/products/` ist nur noch die Quelle 
 3. Danach ruft er `/api/admin/catalog/files/confirm` auf. Der Server prüft das Objekt per `HeadObject` (Größe, Typ), löscht ein ungültiges Objekt wieder und legt erst dann die Zeile `ProductFile` an.
 4. Beim Entfernen einer Datei lässt sich das Objekt optional mit löschen. Bei Szenen mit Bestellungen ist das gesperrt, weil bestehende Download-Links die Datei brauchen.
 
-Der private Bucket braucht eine CORS-Regel für den Shop, sonst blockiert der Browser den Upload:
+Der private Bucket braucht eine CORS-Regel für den Shop, sonst blockiert der Browser den Upload. Dieselbe Regel gilt für die Dateien, die der Betreiber in den Chats individueller Aufträge schickt:
 
 ```json
 [
