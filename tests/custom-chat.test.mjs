@@ -265,7 +265,7 @@ test("every admin entry point of custom orders is guarded", { todo: true }, () =
   for (const source of pages) assert.match(source, /await requireAdmin\(\)/);
 });
 
-test("the polling route answers its owner only and is never cached", { todo: true }, () => {
+test("the polling route answers its owner only and is never cached", () => {
   const source = readFileSync(
     new URL("../app/api/account/custom/[id]/route.ts", import.meta.url),
     "utf8",
