@@ -251,7 +251,7 @@ test("reading does not swallow a message that was not shown", async () => {
   assert.equal(order().customerReadAt, null);
 });
 
-test("every admin entry point of custom orders is guarded", { todo: true }, () => {
+test("every admin entry point of custom orders is guarded", () => {
   const files = (root, name) =>
     readdirSync(new URL(root, import.meta.url), { recursive: true })
       .filter((file) => file.endsWith(name))
