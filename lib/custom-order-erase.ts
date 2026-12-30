@@ -32,7 +32,7 @@ export async function findUnfulfilled(
 }
 
 /**
- * Drafts go entirely. A paid order keeps its row, as it belongs to an `Order`,
+ * Drafts go entirely, except those in `keep`, which were paid. A paid order keeps its row, as it belongs to an `Order`,
  * without description, chat and file entries. Run it in a transaction.
  *
  * `unfulfilled` are the paid orders that were not delivered yet: the caller
@@ -45,10 +45,11 @@ export async function findUnfulfilled(
 export async function eraseCustomOrders(
   db: Db,
   where: Prisma.CustomOrderWhereInput,
+  keep: string[] = [],
 ) {
   // By condition, so a draft that is being paid right now stays.
   const drafts = await db.customOrder.deleteMany({
-    where: { AND: [where, { orderId: null }] },
+    where: { AND: [where, { orderId: null, id: { notIn: keep } }] },
   });
   const orders = await db.customOrder.findMany({
     where,

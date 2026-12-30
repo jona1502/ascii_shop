@@ -152,6 +152,8 @@ Kunden bestellen auf `/custom` ein eigenes Motiv für 9,99 € und zahlen sofort
 
 Vor Lieferung oder Erstattung kann ein Kunde sein Konto nicht selbst löschen. Will er abbrechen, die Bestellung erstatten, danach geht die Löschung. Wird er trotzdem anonymisiert, kommt die Mail „Custom order lost its account“: die Bestellung erstatten. Der Chat ist dann geschlossen.
 
+Vor dem Löschen und Anonymisieren beendet der Shop die offenen Stripe-Sitzungen unbezahlter Entwürfe. Ist Stripe nicht erreichbar, wird nichts geändert („try again later“). Kommt die Warnung mit der Nummer einer Anfrage statt einer Bestellung, wurde gerade bezahlt, als anonymisiert wurde: die Zahlung im Stripe-Dashboard suchen und erstatten.
+
 Die Pakete liegen nur in R2 und nicht im Backup, `scripts/sync-assets` kennt sie nicht. Den Szenenordner deshalb behalten, solange der Kunde die Dateien bekommen soll. Im Admin steht das Paket im Katalog als „Private“ in der versteckten Kategorie „Custom orders“, die nicht gelöscht werden kann, solange sie Pakete enthält.
 
 ## Schlüssel und Passwörter wechseln

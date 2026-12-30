@@ -1,4 +1,6 @@
+import type Stripe from "stripe";
 import type { AdminContext } from "@/lib/admin-action";
+import { closeDraftSessions } from "@/lib/custom-drafts";
 import { eraseCustomOrders } from "@/lib/custom-order-erase";
 import {
   anonymizedEmail,
@@ -8,6 +10,7 @@ import {
 } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
 import { sameEmail } from "@/lib/email-match";
+import { getStripe } from "@/lib/stripe";
 
 type Audit = AdminContext["audit"];
 
@@ -24,7 +27,9 @@ type Audit = AdminContext["audit"];
  *   cleared
  * - download records of those orders: kept as proof of delivery, the IP
  *   hashes cleared
- * - custom orders: see `eraseCustomOrders`. `attachmentKeys` comes back besides
+ * - custom orders: the Checkout Sessions of drafts are expired first, see
+ *   `closeDraftSessions`. A draft that was paid stays, without its brief, and
+ *   comes back as `paidDrafts`. Else see `eraseCustomOrders`. `attachmentKeys` comes back besides
  *   the counts, the caller deletes those objects after the commit
  * - withdrawal declarations that name those orders or the old address: kept
  *   with their time and order number, address replaced, name and items
@@ -35,8 +40,10 @@ type Audit = AdminContext["audit"];
  *
  * The user is read again inside the transaction, so the confirmation and
  * the rewrites use the address that is current right now, not the one from
- * an earlier read. Returns "notfound", "already", "mismatch" or the counts with
- * the attachment keys and the undelivered custom orders.
+ * an earlier read. Returns "notfound", "already", "mismatch", "unchecked"
+ * (Stripe could not be asked about an open payment, nothing was changed) or
+ * the counts with the attachment keys, the undelivered custom orders and the
+ * paid drafts.
  *
  * The audit entry holds ids and counts only, never the old address, because
  * the audit log is append-only.
@@ -45,6 +52,7 @@ export async function anonymizeCustomer(
   userId: string,
   confirm: unknown,
   audit: Audit,
+  stripe: () => Stripe = getStripe,
 ) {
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.findUnique({
@@ -54,6 +62,10 @@ export async function anonymizeCustomer(
     if (!user) return "notfound" as const;
     if (isAnonymizedEmail(user.email, user.id)) return "already" as const;
     if (confirm !== user.email) return "mismatch" as const;
+
+    // Before any write: without an answer of Stripe nothing changes.
+    const paidDrafts = await closeDraftSessions(tx, user.id, stripe);
+    if (!paidDrafts) return "unchecked" as const;
 
     const oldEmail = user.email;
     const replacement = anonymizedEmail(user.id);
@@ -131,6 +143,7 @@ export async function anonymizeCustomer(
     const { attachmentKeys, unfulfilled, ...custom } = await eraseCustomOrders(
       tx,
       { OR: [{ userId: user.id }, { orderId: { in: orderIds } }] },
+      paidDrafts.map((draft) => draft.customOrderId),
     );
     await tx.user.update({
       where: { id: user.id },
@@ -157,6 +170,8 @@ export async function anonymizeCustomer(
       },
       tx,
     );
-    return { ...result, attachmentKeys, unfulfilled };
-  });
+    return { ...result, attachmentKeys, unfulfilled, paidDrafts };
+  },
+  // Several requests to Stripe.
+  { timeout: 55_000 });
 }

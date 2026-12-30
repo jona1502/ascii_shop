@@ -50,7 +50,7 @@ const anonymize = async (api) =>
   );
 const refunded = { id: "o1", stripeSessionId: "cs_test_1", status: "REFUNDED" };
 
-test("deletion expires the open session of a draft", { todo: true }, async () => {
+test("deletion expires the open session of a draft", async () => {
   store();
   const api = stripe("open");
   assert.equal((await erase(api)).refused, undefined);
@@ -58,7 +58,7 @@ test("deletion expires the open session of a draft", { todo: true }, async () =>
   assert.deepEqual(drafts(), []);
 });
 
-test("deletion keeps a draft that was paid", { todo: true }, async () => {
+test("deletion keeps a draft that was paid", async () => {
   store();
   assert.match((await erase(stripe("complete"))).refused, /paid custom wallpaper/);
   assert.deepEqual(drafts(), ["c1"]);
@@ -68,7 +68,7 @@ test("deletion keeps a draft that was paid", { todo: true }, async () => {
   assert.deepEqual(drafts(), []);
 });
 
-test("nothing is deleted while Stripe cannot be asked", { todo: true }, async () => {
+test("nothing is deleted while Stripe cannot be asked", async () => {
   store();
   assert.match((await erase(stripe("down"))).refused, /try again/);
   assert.equal(await anonymize(stripe("down")), "unchecked");
@@ -76,7 +76,7 @@ test("nothing is deleted while Stripe cannot be asked", { todo: true }, async ()
   assert.equal(fake.table("user")[0].email, "ann@example.com");
 });
 
-test("anonymizing expires an open session, too", { todo: true }, async () => {
+test("anonymizing expires an open session, too", async () => {
   store();
   const api = stripe("open");
   const result = await anonymize(api);
@@ -85,7 +85,7 @@ test("anonymizing expires an open session, too", { todo: true }, async () => {
   assert.deepEqual(drafts(), []);
 });
 
-test("anonymizing keeps a paid draft without its brief", { todo: true }, async () => {
+test("anonymizing keeps a paid draft without its brief", async () => {
   store();
   const result = await anonymize(stripe("complete"));
   assert.deepEqual(result.paidDrafts, [
@@ -95,7 +95,7 @@ test("anonymizing keeps a paid draft without its brief", { todo: true }, async (
   assert.equal(fake.table("customOrder")[0].description, "");
 });
 
-test("the alert for a payment without an order names the request", { todo: true }, async () => {
+test("the alert for a payment without an order names the request", async () => {
   const { alertKey, alertMail } = await import("../lib/notify-rules.ts");
   const detail = { customOrderId: "c1" };
   assert.equal(alertKey("custom-abandoned", detail), "notify:custom-abandoned:c1");

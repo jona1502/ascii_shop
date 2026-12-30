@@ -198,7 +198,11 @@ export const customDeletionMessage =
   "account cannot be deleted. To cancel it, write to us in the chat of the " +
   "order or to support. Deletion works after delivery or a refund.";
 
-/** Of the refusal above, so that the settings show its message. */
+export const paymentUncheckedMessage =
+  "We could not check an open payment of this account, so nothing was " +
+  "deleted. Please try again later.";
+
+/** Of the refusals above, so that the settings show its message. */
 export const customDeletionCode = "CUSTOM_ORDER_OPEN";
 
 const HOUR = 60 * 60 * 1000;

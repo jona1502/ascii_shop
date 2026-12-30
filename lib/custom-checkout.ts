@@ -5,6 +5,7 @@ import {
   customConsentProblem,
   customSessionSeconds,
 } from "@/lib/custom-checkout-rules";
+import { closeSession, draftLockKey } from "@/lib/custom-drafts";
 import { countOpen, createDraft, withinCustomLimit } from "@/lib/custom-order";
 import {
   checkBrief,
@@ -64,33 +65,6 @@ const refuse = (status: number, error: string, extra: object = {}) => ({
   body: { error, ...extra },
 });
 
-/**
- * Ends a session that must not be paid any more. False if it has been paid
- * already.
- */
-async function closeSession(stripe: Stripe, id: string) {
-  const { sessions } = stripe.checkout;
-  let status;
-  try {
-    status = (await sessions.retrieve(id)).status;
-  } catch (error) {
-    // A session of another Stripe account or mode cannot be paid here.
-    if ((error as { code?: string }).code === "resource_missing") return true;
-    throw error;
-  }
-  if (status === "open") {
-    try {
-      await sessions.expire(id);
-      return true;
-    } catch (error) {
-      // Paid or expired in this very moment.
-      status = (await sessions.retrieve(id)).status;
-      if (status === "open") throw error;
-    }
-  }
-  return status !== "complete";
-}
-
 async function startSession(
   input: CustomCheckoutInput & { account: NonNullable<Account> },
   brief: Brief,
@@ -103,7 +77,7 @@ async function startSession(
   return db.$transaction(
     async (tx) => {
       // Two requests of one account must not each make a draft or a session.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`custom-checkout:${user.id}`}, 0))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${draftLockKey(user.id)}, 0))`;
       let draft = await tx.customOrder.findFirst({
         where: { userId: user.id, status: "DRAFT" },
         orderBy: { createdAt: "desc" },

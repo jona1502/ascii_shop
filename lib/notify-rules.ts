@@ -82,6 +82,8 @@ export function alertKey(
     kind === "custom-payment" ||
     kind === "custom-abandoned";
   if (perOrder && orderId) return `${key}:${orderId}`;
+  // A payment whose order has not arrived yet.
+  if (kind === "custom-abandoned") return `${key}:${customOrderId}`;
   if (kind !== "payment-methods" || !problem) return key;
   return problem === "not-offered" && isSupportedMethod(methods)
     ? `${key}:${problem}:${methods}`
@@ -195,6 +197,15 @@ export function alertMail(
         "The money is recorded. Refund the order or contact the customer.",
       ].filter(Boolean),
       url: adminUrl(shopUrl, `/admin/orders/${orderId}`),
+    };
+  if (kind === "custom-abandoned" && !orderId)
+    return {
+      subject: "[ascii_shop] Custom order lost its account",
+      lines: [
+        `The account of custom order request ${customOrderId} was anonymized while its payment was on the way.`,
+        "Refund the payment in Stripe, or the order once it shows up.",
+      ],
+      url: adminUrl(shopUrl, "/admin/orders"),
     };
   if (kind === "custom-abandoned")
     return {
