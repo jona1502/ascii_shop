@@ -54,7 +54,7 @@ test("customer and shop talk, and the shop marks the order as done", async ({
   await shop.goto("/admin/custom");
   const row = shop.getByRole("listitem").filter({ hasText: customer.email });
   await expect(row.getByText("Unread")).toBeVisible();
-  await row.getByRole("link", { name: "Open chat" }).click();
+  await row.getByRole("link", { name: "Open order" }).click();
   await expect(shop.getByRole("list", { name: "Messages" }).getByText(html))
     .toBeVisible();
   await expect

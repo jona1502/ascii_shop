@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TestLabel } from "@/components/admin-test-label";
+import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
 import { listForShop } from "@/lib/custom-chat";
-import { customStatusLabels, motifs } from "@/lib/custom-order-rules";
+import {
+  customStatusLabels,
+  motifs,
+  screens,
+} from "@/lib/custom-order-rules";
 import { parsePage } from "@/lib/customer-rules";
+import { statusLabel } from "@/lib/order-status";
 
 export const metadata: Metadata = { title: "Admin · Custom orders" };
 
@@ -48,46 +54,54 @@ export default async function AdminCustomOrdersPage({
         <ul className="border-t border-line text-sm">
           {shown.map((order) => {
             const last = order.messages[0];
+            const payment = order.order;
             return (
               <li
                 key={order.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_10rem] lg:items-start"
+                className="grid gap-x-6 gap-y-3 border-b border-line py-4 wrap-anywhere sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_max-content]"
               >
                 <div className="min-w-0">
-                  <p className="font-medium break-all">
-                    {order.user?.email ?? "Deleted account"}
-                  </p>
-                  {order.order && (
-                    <p>
-                      <Link
-                        href={`/admin/orders/${order.order.id}`}
-                        className="font-mono text-xs break-all underline"
-                      >
-                        {order.order.id}
-                      </Link>
-                      <TestLabel sessionId={order.order.stripeSessionId} />
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <p>{customStatusLabels[order.status]}</p>
+                  <p className="font-medium">{order.customer.name}</p>
+                  {order.customer.email && <p>{order.customer.email}</p>}
                   <p className="text-ink-mute">
-                    {motifs.find(({ value }) => value === order.motif)?.label}
-                    {order.order?.status === "REFUNDED" && " · Refunded"}
-                    {order.order?.status === "DISPUTED" && " · Disputed"}
+                    Ordered {dateTime.format(order.createdAt)}
                   </p>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate">
+                  <p className="line-clamp-2">
+                    {order.description || "Description removed."}
+                  </p>
+                  <p className="text-ink-mute">
+                    {motifs.find(({ value }) => value === order.motif)?.label}
+                    {" · "}
+                    {screens.find(({ value }) => value === order.screen)?.label}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {customStatusLabels[order.status]}
+                  </p>
+                  <p className="text-ink-mute">
+                    {payment ? statusLabel(payment) : "Not paid"} ·{" "}
+                    {priceText(order.priceCents)}
+                    {payment && (
+                      <TestLabel sessionId={payment.stripeSessionId} />
+                    )}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="line-clamp-2">
                     {last
                       ? `${last.author === "SHOP" ? "You" : "Customer"}: ${last.body || "Files"}`
                       : "No messages yet."}
                   </p>
-                  <p className="text-ink-mute">
-                    {dateTime.format(order.lastMessageAt ?? order.createdAt)}
-                  </p>
+                  {last && (
+                    <p className="text-ink-mute">
+                      {dateTime.format(last.createdAt)}
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center gap-3 lg:justify-end">
+                <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-1 xl:justify-end">
                   {order.unread && (
                     <span className="rounded-pill bg-action px-2 py-0.5 text-xs font-medium text-on-action">
                       Unread
@@ -97,7 +111,7 @@ export default async function AdminCustomOrdersPage({
                     href={`/admin/custom/${order.id}`}
                     className="inline-flex min-h-11 items-center font-medium underline"
                   >
-                    Open chat
+                    Open order
                   </Link>
                 </div>
               </li>

@@ -19,8 +19,9 @@ import {
   checkMessage,
   lockedOrderStatuses,
 } from "@/lib/custom-order-rules";
-import { isRemovedAddress } from "@/lib/customer-rules";
+import { isAnonymizedEmail, isRemovedAddress } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
+import { countedOrdersWhere } from "@/lib/order-status";
 import type { AuditClient, AuditEntry } from "@/lib/admin-action";
 import { consume } from "@/lib/rate-limit";
 
@@ -341,29 +342,55 @@ export async function hasCustomOrders(userId: string) {
   );
 }
 
+/**
+ * The customer as the admin shows them. A deleted or anonymized account has no
+ * address: the placeholder anonymizing wrote is not one.
+ */
+export function shopCustomer(
+  user: { id: string; name: string; email: string } | null,
+) {
+  if (!user) return { name: "Deleted account", email: null };
+  if (isAnonymizedEmail(user.email, user.id))
+    return { name: "Anonymized account", email: null };
+  return { name: user.name || "No name", email: user.email };
+}
+
 /** The paid orders: unread first, then those in progress, then the latest. */
-export async function listForShop() {
-  const orders = await prisma.customOrder.findMany({
+export async function listForShop(
+  { db }: Pick<ChatDeps, "db"> = defaultDeps(),
+) {
+  const orders = await db.customOrder.findMany({
     where: { status: { not: "DRAFT" } },
     select: {
       id: true,
       createdAt: true,
       motif: true,
+      description: true,
+      screen: true,
+      priceCents: true,
       status: true,
       lastMessageAt: true,
       shopReadAt: true,
-      user: { select: { email: true } },
-      order: { select: { id: true, status: true, stripeSessionId: true } },
+      user: { select: { id: true, name: true, email: true } },
+      order: {
+        select: {
+          id: true,
+          status: true,
+          paymentFailedAt: true,
+          stripeSessionId: true,
+        },
+      },
       messages: {
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 1,
-        select: { author: true, body: true },
+        select: { author: true, body: true, createdAt: true },
       },
     },
   });
   return orders
-    .map((order) => ({
+    .map(({ user, ...order }) => ({
       ...order,
+      customer: shopCustomer(user),
       unread: isUnread(order.lastMessageAt, order.shopReadAt),
     }))
     .sort(
@@ -373,4 +400,63 @@ export async function listForShop() {
         (b.lastMessageAt ?? b.createdAt).getTime() -
           (a.lastMessageAt ?? a.createdAt).getTime(),
     );
+}
+
+/** One order with what the admin shows about it, null for drafts. */
+export async function detailForShop(
+  id: string,
+  { db }: Pick<ChatDeps, "db"> = defaultDeps(),
+) {
+  if (!id) return null;
+  const order = await db.customOrder.findFirst({
+    where: { id, status: { not: "DRAFT" } },
+    select: {
+      id: true,
+      motif: true,
+      description: true,
+      screen: true,
+      status: true,
+      deliveredAt: true,
+      userId: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          emailVerified: true,
+          banned: true,
+          createdAt: true,
+        },
+      },
+      order: {
+        select: {
+          id: true,
+          status: true,
+          stripeSessionId: true,
+          paymentFailedAt: true,
+          total: true,
+          refundedAmount: true,
+          country: true,
+          consentAt: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+  if (!order) return null;
+  const { userId } = order;
+  const [orderCount, customOrderCount] = userId
+    ? await Promise.all([
+        db.order.count({ where: { userId, ...countedOrdersWhere() } }),
+        db.customOrder.count({
+          where: { userId, status: { not: "DRAFT" } },
+        }),
+      ])
+    : [null, null];
+  return {
+    ...order,
+    customer: shopCustomer(order.user),
+    orderCount,
+    customOrderCount,
+  };
 }

@@ -36,7 +36,7 @@ const row = (extra = {}) => ({
   ...extra,
 });
 
-test("the shop list names the customer and the wish", { todo: true }, async () => {
+test("the shop list names the customer and the wish", async () => {
   const { listForShop } = await service();
   const { db } = fakeDb({ customOrder: [row(), row({ id: "d", status: "DRAFT" })] });
   const orders = await listForShop({ db });
@@ -49,7 +49,7 @@ test("the shop list names the customer and the wish", { todo: true }, async () =
   assert.equal(order.createdAt, earlier);
 });
 
-test("a deleted or anonymized account shows no address", { todo: true }, async () => {
+test("a deleted or anonymized account shows no address", async () => {
   const { shopCustomer } = await service();
   assert.deepEqual(shopCustomer(null), { name: "Deleted account", email: null });
   assert.deepEqual(
@@ -62,7 +62,7 @@ test("a deleted or anonymized account shows no address", { todo: true }, async (
   });
 });
 
-test("the shop detail counts the orders and loads no secrets", { todo: true }, async () => {
+test("the shop detail counts the orders and loads no secrets", async () => {
   const { detailForShop } = await service();
   const own = { userId: "u1", status: "PAID", stripeSessionId: "cs_test_1" };
   const { db, calls } = fakeDb({
@@ -88,7 +88,7 @@ test("the shop detail counts the orders and loads no secrets", { todo: true }, a
   assert.equal(await detailForShop("nope", { db }), null);
 });
 
-test("the shop detail of a deleted account counts nothing", { todo: true }, async () => {
+test("the shop detail of a deleted account counts nothing", async () => {
   const { detailForShop } = await service();
   const { db } = fakeDb({ customOrder: [row({ userId: null, user: null })] });
   const detail = await detailForShop("c1", { db });

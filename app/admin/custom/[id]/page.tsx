@@ -6,9 +6,13 @@ import { AdminPanel } from "@/components/admin-panel";
 import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
-import { chatForShop } from "@/lib/custom-chat";
-import { motifs, screens } from "@/lib/custom-order-rules";
-import { prisma } from "@/lib/db";
+import { chatForShop, detailForShop } from "@/lib/custom-chat";
+import {
+  customStatusLabels,
+  motifs,
+  screens,
+} from "@/lib/custom-order-rules";
+import { countryLabel } from "@/lib/order-admin-rules";
 import { statusLabel } from "@/lib/order-status";
 import { AdminChat } from "./admin-chat";
 
@@ -20,13 +24,21 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
   timeZone: "Europe/Berlin",
 });
 
-function Facts({ rows }: { rows: [string, ReactNode][] }) {
+const date = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "Europe/Berlin",
+});
+
+type Row = [string, ReactNode];
+
+/** Rows that are false, empty or null are left out. */
+function Facts({ rows }: { rows: (Row | false | null | "" | 0 | undefined)[] }) {
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
-      {rows.map(([label, value]) => (
+    <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1 text-sm">
+      {rows.filter((row): row is Row => Boolean(row)).map(([label, value]) => (
         <div key={label} className="contents">
           <dt className="text-ink-mute">{label}</dt>
-          <dd className="min-w-0 break-all">{value}</dd>
+          <dd className="min-w-0 wrap-anywhere">{value}</dd>
         </div>
       ))}
     </dl>
@@ -40,24 +52,9 @@ export default async function AdminCustomOrderPage({
 }) {
   await requireAdmin();
   const { id } = await params;
-  const view = await chatForShop(id);
-  if (!view) notFound();
-  const order = await prisma.customOrder.findUnique({
-    where: { id },
-    include: {
-      user: { select: { id: true, email: true } },
-      order: {
-        select: {
-          id: true,
-          status: true,
-          stripeSessionId: true,
-          paymentFailedAt: true,
-        },
-      },
-    },
-  });
-  if (!order) notFound();
-  const payment = order.order;
+  const [view, order] = await Promise.all([chatForShop(id), detailForShop(id)]);
+  if (!view || !order) notFound();
+  const { customer, user, order: payment } = order;
 
   return (
     <main className="space-y-8">
@@ -75,10 +72,49 @@ export default async function AdminCustomOrderPage({
       </header>
 
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,48rem)_minmax(0,24rem)]">
+        {/* First in the source, so a phone shows it above the chat. */}
         <div className="min-w-0 space-y-4 xl:col-start-2 xl:row-start-1">
-          <AdminPanel id="brief-title" title="Brief">
-            <p className="break-words whitespace-pre-wrap">
-              {order.description || "Removed."}
+          <AdminPanel id="customer-title" title="Customer">
+            <Facts
+              rows={[
+                ["Name", customer.name],
+                user &&
+                  customer.email && [
+                    "Email",
+                    <Link
+                      key="email"
+                      href={`/admin/customers/${user.id}`}
+                      className="underline"
+                    >
+                      {customer.email}
+                    </Link>,
+                  ],
+                user && ["Email verified", user.emailVerified ? "Yes" : "No"],
+                user && ["Customer since", date.format(user.createdAt)],
+                user?.banned && ["Banned", "Yes"],
+                ["Country", countryLabel(payment?.country ?? null)],
+                order.orderCount !== null && ["Orders", order.orderCount],
+                order.customOrderCount !== null && [
+                  "Custom orders",
+                  order.customOrderCount,
+                ],
+              ]}
+            />
+            {/* An anonymized account still has its page. */}
+            {user && !customer.email && (
+              <p className="text-sm">
+                <Link
+                  href={`/admin/customers/${user.id}`}
+                  className="underline"
+                >
+                  Customer page
+                </Link>
+              </p>
+            )}
+          </AdminPanel>
+          <AdminPanel id="wish-title" title="What they want">
+            <p className="wrap-anywhere whitespace-pre-wrap">
+              {order.description || "Description removed."}
             </p>
             <Facts
               rows={[
@@ -90,43 +126,41 @@ export default async function AdminCustomOrderPage({
                   "Screen",
                   screens.find(({ value }) => value === order.screen)?.label,
                 ],
-                ["Price", priceText(order.priceCents)],
               ]}
             />
           </AdminPanel>
-          <AdminPanel id="order-title" title="Customer and order">
-            <Facts
-              rows={[
-                [
-                  "Customer",
-                  order.user ? (
+          <AdminPanel id="payment-title" title="Order and payment">
+            {payment ? (
+              <Facts
+                rows={[
+                  [
+                    "Order",
                     <Link
-                      href={`/admin/customers/${order.user.id}`}
-                      className="underline"
-                    >
-                      {order.user.email}
-                    </Link>
-                  ) : (
-                    "Deleted account"
-                  ),
-                ],
-                [
-                  "Order",
-                  payment ? (
-                    <Link
+                      key="order"
                       href={`/admin/orders/${payment.id}`}
                       className="underline"
                     >
                       {payment.id}
-                    </Link>
-                  ) : (
-                    "—"
-                  ),
-                ],
-                ["Payment", payment ? statusLabel(payment) : "—"],
-                ["Created", dateTime.format(order.createdAt)],
-              ]}
-            />
+                    </Link>,
+                  ],
+                  ["Total", priceText(payment.total)],
+                  ["Payment", statusLabel(payment)],
+                  payment.refundedAmount > 0 && [
+                    "Refunded",
+                    priceText(payment.refundedAmount),
+                  ],
+                  ["Ordered", dateTime.format(payment.createdAt)],
+                  ["Consent given", dateTime.format(payment.consentAt)],
+                  ["Work", customStatusLabels[order.status]],
+                  order.deliveredAt && [
+                    "Done",
+                    dateTime.format(order.deliveredAt),
+                  ],
+                ]}
+              />
+            ) : (
+              <p className="text-sm">No order.</p>
+            )}
           </AdminPanel>
         </div>
         <div className="min-w-0 xl:col-start-1 xl:row-start-1">
