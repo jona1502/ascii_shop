@@ -157,6 +157,8 @@ export async function addMessage(input: NewMessage, db = prisma) {
       status: reopened ? ("IN_PROGRESS" as const) : order.status,
       reopened,
       notify: unread === 0,
+      /** When the other side last read the chat. */
+      otherReadAt: seen,
       /** Null once the account is gone. */
       userId: order.userId,
     };

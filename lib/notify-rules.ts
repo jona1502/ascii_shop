@@ -64,6 +64,8 @@ export type AlertDetail = {
   cleanup?: string;
   withdrawalId?: string;
   customOrderId?: string;
+  /** When the operator last read that chat, 0 for never. */
+  shopReadAt?: number;
   custom?: CustomPaymentProblem;
 };
 
@@ -73,10 +75,12 @@ export type AlertDetail = {
  */
 export function alertKey(
   kind: AlertKind,
-  { problem, methods, orderId, customOrderId }: AlertDetail,
+  { problem, methods, orderId, customOrderId, shopReadAt }: AlertDetail,
 ) {
   const key = `notify:${kind}`;
-  if (kind === "custom-message") return `${key}:${customOrderId}`;
+  // One per read of the chat, so the window cannot swallow the next batch.
+  if (kind === "custom-message")
+    return `${key}:${customOrderId}:${shopReadAt ?? 0}`;
   const perOrder =
     kind === "withdrawal" ||
     kind === "custom-payment" ||

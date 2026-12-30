@@ -43,7 +43,7 @@ export type ChatDeps = {
   mail: (mail: CustomMail) => Promise<unknown>;
   notify: (
     kind: "custom-message",
-    detail: { customOrderId: string },
+    detail: { customOrderId: string; shopReadAt: number },
   ) => void;
   /** Runs a task after the response. */
   later: (task: () => Promise<void>) => void;
@@ -232,7 +232,11 @@ export async function sendMessage(
   );
   if (!result.ok) return result;
   if (result.notify) {
-    if (customer) deps.notify("custom-message", { customOrderId });
+    if (customer)
+      deps.notify("custom-message", {
+        customOrderId,
+        shopReadAt: result.otherReadAt?.getTime() ?? 0,
+      });
     else tellLater(customOrderId, deps);
   }
   return { ok: true };

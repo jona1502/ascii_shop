@@ -125,7 +125,9 @@ test("a customer message is limited, owned and tells the operator once", async (
   assert.equal((await sendMessage({ ...fromCustomer, body: "one" }, deps)).ok, true);
   assert.equal((await sendMessage({ ...fromCustomer, body: "two" }, deps)).ok, true);
   await done();
-  assert.deepEqual(sent.alerts, [{ kind: "custom-message", customOrderId: "c1" }]);
+  assert.deepEqual(sent.alerts, [
+    { kind: "custom-message", customOrderId: "c1", shopReadAt: 0 },
+  ]);
   assert.equal(sent.mails.length, 0);
 });
 
@@ -279,7 +281,7 @@ test("a custom message alerts the operator with a link only", async () => {
   const { alertMail, alertKey } = await import("../lib/notify-rules.ts");
   const mail = alertMail("custom-message", { customOrderId: "c1" }, "https://shop.example");
   assert.equal(mail.url, "https://shop.example/admin/custom/c1");
-  assert.equal(alertKey("custom-message", { customOrderId: "c1" }), "notify:custom-message:c1");
+  assert.equal(alertKey("custom-message", { customOrderId: "c1" }), "notify:custom-message:c1:0");
 });
 
 test("the mail to the customer links the chat and holds no text of it", async () => {
@@ -291,7 +293,7 @@ test("the mail to the customer links the chat and holds no text of it", async ()
   assert.ok(html.includes(`href="${url}"`));
 });
 
-test("each batch of unread messages has its own alert slot", { todo: true }, async () => {
+test("each batch of unread messages has its own alert slot", async () => {
   const { sendMessage } = await service();
   const { alertKey } = await import("../lib/notify-rules.ts");
   const { deps, sent, order, messages } = setup();
