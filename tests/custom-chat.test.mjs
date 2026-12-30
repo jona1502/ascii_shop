@@ -22,7 +22,6 @@ const row = (extra = {}) => ({
   customerReadAt: null,
   shopReadAt: null,
   lastMessageAt: null,
-  approvedAt: null,
   ...extra,
 });
 
@@ -75,16 +74,6 @@ test("the poll backs off on errors up to a limit", async () => {
   assert.equal(pollDelay(1), 30_000);
   assert.equal(pollDelay(2), 60_000);
   assert.equal(pollDelay(20), 300_000);
-});
-
-test("the status buttons of the shop per status", async () => {
-  const { shopActions } = await rules();
-  assert.deepEqual(shopActions("IN_PROGRESS", null), ["preview"]);
-  assert.deepEqual(shopActions("PREVIEW", null), ["reopen"]);
-  assert.deepEqual(shopActions("APPROVED", null), ["reopen"]);
-  assert.deepEqual(shopActions("DELIVERED", null), []);
-  assert.deepEqual(shopActions("DRAFT", null), []);
-  assert.deepEqual(shopActions("IN_PROGRESS", "REFUNDED"), []);
 });
 
 test("the chat view is for the owner, without drafts for the shop", async () => {
@@ -161,20 +150,6 @@ test("one mail to the customer until they have read", async () => {
   assert.equal(sent.mails.length, 2);
 });
 
-test("a preview and a message together send one mail", async () => {
-  const { sendMessage, changeStatus } = await service();
-  for (const previewFirst of [true, false]) {
-    const { deps, sent, done, audit } = setup();
-    const preview = () => changeStatus("c1", "preview", audit, deps);
-    const message = () => sendMessage({ ...fromShop, body: "look" }, deps);
-    for (const step of previewFirst ? [preview, message] : [message, preview]) {
-      await step();
-      await done();
-    }
-    assert.equal(sent.mails.length, 1, `preview first: ${previewFirst}`);
-  }
-});
-
 test("no mail to a deleted, anonymized or banned account", async () => {
   const { sendMessage } = await service();
   for (const extra of [
@@ -191,53 +166,22 @@ test("no mail to a deleted, anonymized or banned account", async () => {
 });
 
 test("a failed mail keeps the message and frees the mail", async () => {
-  const { sendMessage, changeStatus } = await service();
-  const { deps, sent, state, done, messages, audit } = setup();
+  const { sendMessage } = await service();
+  const { deps, sent, state, done, messages } = setup();
   state.mailFails = true;
   assert.equal((await sendMessage({ ...fromShop, body: "hi" }, deps)).ok, true);
   await done();
   assert.equal(messages().length, 1);
   state.mailFails = false;
-  await changeStatus("c1", "preview", audit, deps);
+  await sendMessage({ ...fromShop, body: "again" }, deps);
   await done();
   assert.equal(sent.mails.length, 1);
 });
 
-test("a status change is audited with ids and status only", async () => {
-  const { changeStatus } = await service();
-  const { deps, sent, audit, order, done } = setup();
-  assert.equal(await changeStatus("c1", "reopen", audit, deps), false);
-  assert.equal(await changeStatus("c1", "preview", audit, deps), true);
-  assert.equal(order().status, "PREVIEW");
-  assert.equal(await changeStatus("c1", "preview", audit, deps), false);
-  assert.equal(await changeStatus("c1", "reopen", audit, deps), true);
-  assert.equal(order().status, "IN_PROGRESS");
-  await done();
-  assert.equal(sent.mails.length, 1);
-  assert.deepEqual(sent.audits[0], {
-    action: "custom_order.preview_ready",
-    targetType: "customOrder",
-    targetId: "c1",
-    before: { status: "IN_PROGRESS" },
-    after: { status: "PREVIEW" },
-  });
-  assert.equal(sent.audits.length, 2);
-});
-
-test("a locked order gets no preview", async () => {
+test("a locked order is not marked as done", async () => {
   const { changeStatus } = await service();
   const { deps, audit } = setup({ order: { ...paid, status: "REFUNDED" } });
-  assert.equal(await changeStatus("c1", "preview", audit, deps), false);
-});
-
-test("only the owner approves, and only a preview", async () => {
-  const { approvePreview } = await service();
-  const { deps, order } = setup({ status: "PREVIEW" });
-  assert.equal(await approvePreview("c1", "u2", deps), false);
-  assert.equal(await approvePreview("c1", undefined, deps), false);
-  assert.equal(await approvePreview("c1", "u1", deps), true);
-  assert.equal(order().status, "APPROVED");
-  assert.equal(await approvePreview("c1", "u1", deps), false);
+  assert.equal(await changeStatus("c1", "done", audit, deps), false);
 });
 
 test("reading does not swallow a message that was not shown", async () => {

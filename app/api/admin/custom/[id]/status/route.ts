@@ -1,10 +1,10 @@
 import { adminRoute } from "@/lib/admin-action";
 import { changeStatus } from "@/lib/custom-chat";
 
-/** A status button. Body: { action: "preview" | "reopen" }. */
+/** A status button. Body: { action: "done" | "reopen" }. */
 export const POST = adminRoute(async ({ params, body, audit }) => {
   const { action } = body;
-  if (action !== "preview" && action !== "reopen")
+  if (action !== "done" && action !== "reopen")
     return Response.json({ error: "Unknown action." }, { status: 400 });
   return (await changeStatus(String(params.id), action, audit))
     ? { ok: true }

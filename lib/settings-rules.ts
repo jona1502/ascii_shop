@@ -29,7 +29,7 @@ export type Settings = {
   promoCode: string;
   /** Take new custom wallpaper orders on /custom. Running chats stay open. */
   customOrders: boolean;
-  /** No new order while this many paid ones are not delivered. */
+  /** No new order while this many paid ones are not done. */
   customOrderLimit: number;
 };
 

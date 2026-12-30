@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TestLabel } from "@/components/admin-test-label";
 import { requireAdmin } from "@/lib/admin";
-import { listForShop, shopFilters, type ShopFilter } from "@/lib/custom-chat";
-import { adminStatusLabels, motifs } from "@/lib/custom-order-rules";
+import { listForShop } from "@/lib/custom-chat";
+import { customStatusLabels, motifs } from "@/lib/custom-order-rules";
 import { parsePage } from "@/lib/customer-rules";
 
 export const metadata: Metadata = { title: "Admin · Custom orders" };
@@ -16,28 +16,17 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
   timeZone: "Europe/Berlin",
 });
 
-function href(filter: ShopFilter, page: number) {
-  const params = new URLSearchParams();
-  if (filter !== "open") params.set("filter", filter);
-  if (page > 1) params.set("page", String(page));
-  const text = params.toString();
-  return text ? `/admin/custom?${text}` : "/admin/custom";
-}
+const href = (page: number) =>
+  page > 1 ? `/admin/custom?page=${page}` : "/admin/custom";
 
 export default async function AdminCustomOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    filter?: string | string[];
-    page?: string | string[];
-  }>;
+  searchParams: Promise<{ page?: string | string[] }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
-  const filter = Object.hasOwn(shopFilters, String(params.filter))
-    ? (params.filter as ShopFilter)
-    : "open";
-  const orders = await listForShop(filter);
+  const orders = await listForShop();
   const pages = Math.max(1, Math.ceil(orders.length / pageSize));
   const page = Math.min(parsePage(params.page), pages);
   const shown = orders.slice((page - 1) * pageSize, page * pageSize);
@@ -52,19 +41,6 @@ export default async function AdminCustomOrdersPage({
           first.
         </p>
       </header>
-
-      <nav aria-label="Status" className="flex flex-wrap gap-2">
-        {Object.entries(shopFilters).map(([value, { label }]) => (
-          <Link
-            key={value}
-            href={href(value as ShopFilter, 1)}
-            aria-current={value === filter ? "page" : undefined}
-            className={value === filter ? "btn" : "btn-secondary"}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
 
       {shown.length === 0 ? (
         <p className="text-ink-mute">No custom orders.</p>
@@ -94,7 +70,7 @@ export default async function AdminCustomOrdersPage({
                   )}
                 </div>
                 <div>
-                  <p>{adminStatusLabels[order.status]}</p>
+                  <p>{customStatusLabels[order.status]}</p>
                   <p className="text-ink-mute">
                     {motifs.find(({ value }) => value === order.motif)?.label}
                     {order.order?.status === "REFUNDED" && " · Refunded"}
@@ -133,7 +109,7 @@ export default async function AdminCustomOrdersPage({
       {pages > 1 && (
         <nav aria-label="Pages" className="flex items-center gap-4 text-sm">
           {page > 1 && (
-            <Link href={href(filter, page - 1)} className="btn-secondary">
+            <Link href={href(page - 1)} className="btn-secondary">
               Previous
             </Link>
           )}
@@ -141,7 +117,7 @@ export default async function AdminCustomOrdersPage({
             Page {page} of {pages}
           </span>
           {page < pages && (
-            <Link href={href(filter, page + 1)} className="btn-secondary">
+            <Link href={href(page + 1)} className="btn-secondary">
               Next
             </Link>
           )}

@@ -29,7 +29,7 @@ const erase = async () =>
   (await import("../lib/account-deletion.ts")).eraseForDeletion("u1");
 
 test("deletion is refused while a paid custom order waits", async () => {
-  for (const status of ["IN_PROGRESS", "PREVIEW", "APPROVED"])
+  for (const status of ["IN_PROGRESS"])
     for (const payment of ["PAID", "PARTIALLY_REFUNDED"]) {
       store(status, payment);
       const { refused } = await erase();
@@ -42,8 +42,8 @@ test("deletion is refused while a paid custom order waits", async () => {
 test("deletion works after delivery or refund", async () => {
   for (const [status, payment] of [
     ["DELIVERED", "PAID"],
-    ["PREVIEW", "REFUNDED"],
-    ["PREVIEW", "DISPUTED"],
+    ["IN_PROGRESS", "REFUNDED"],
+    ["IN_PROGRESS", "DISPUTED"],
   ]) {
     store(status, payment);
     assert.equal((await erase()).refused, undefined, `${status} ${payment}`);

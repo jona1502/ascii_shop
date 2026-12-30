@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { getSession } from "@/lib/auth";
-import { approvePreview, sendMessage } from "@/lib/custom-chat";
+import { sendMessage } from "@/lib/custom-chat";
 import { isSameOrigin } from "@/lib/origin";
 
 export type SendState = {
@@ -11,8 +11,6 @@ export type SendState = {
   error?: string;
   sent: number;
 };
-
-export type ApproveState = { error?: string; approved: boolean };
 
 /** The account that may write, or null. */
 async function writer() {
@@ -55,19 +53,4 @@ export async function send(
     });
     return { ...state, body, error: "Your message was not sent. Try again." };
   }
-}
-
-export async function approve(
-  _state: ApproveState,
-  data: FormData,
-): Promise<ApproveState> {
-  const userId = await writer();
-  if (!userId) return { approved: false, error: signedOut };
-  const approved = await approvePreview(String(data.get("id")), userId);
-  return approved
-    ? { approved }
-    : {
-        approved,
-        error: "This preview can no longer be approved. Reload the page.",
-      };
 }

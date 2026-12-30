@@ -18,7 +18,6 @@ import {
 import {
   checkMessage,
   lockedOrderStatuses,
-  openStatuses,
 } from "@/lib/custom-order-rules";
 import { isRemovedAddress } from "@/lib/customer-rules";
 import { prisma } from "@/lib/db";
@@ -139,8 +138,7 @@ export async function chatForShop(
 }
 
 /**
- * The mail that something waits in the chat: a new message or a preview. At
- * most one until the customer has read the chat again, and none for a removed
+ * The mail that a new message waits in the chat. At most one until the customer has read the chat again, and none for a removed
  * or banned account.
  */
 async function tellCustomer(customOrderId: string, deps: ChatDeps) {
@@ -166,7 +164,7 @@ async function tellCustomer(customOrderId: string, deps: ChatDeps) {
       to: user.email,
     });
   } catch (error) {
-    // A later message or preview may mail again.
+    // A later message may mail again.
     await deps.release(key);
     throw error;
   }
@@ -231,34 +229,15 @@ export async function sendMessage(
     deps.db,
   );
   if (!result.ok) return result;
-  if (result.notify) {
-    if (customer)
-      deps.notify("custom-message", {
-        customOrderId,
-        shopReadAt: result.otherReadAt?.getTime() ?? 0,
-      });
-    else tellLater(customOrderId, deps);
-  }
-  return { ok: true };
-}
-
-/** False unless it is the owner's order, unlocked and in `PREVIEW`. */
-export async function approvePreview(
-  customOrderId: string,
-  userId: string | undefined,
-  { db }: Pick<ChatDeps, "db"> = defaultDeps(),
-) {
-  if (!userId) return false;
-  return moveStatus(
-    {
+  // Asked for every reply, so that a failed mail is made up for. The claim of
+  // `tellCustomer` keeps it at one.
+  if (!customer) tellLater(customOrderId, deps);
+  else if (result.notify)
+    deps.notify("custom-message", {
       customOrderId,
-      from: "PREVIEW",
-      to: "APPROVED",
-      actor: "customer",
-      userId,
-    },
-    db,
-  );
+      shopReadAt: result.otherReadAt?.getTime() ?? 0,
+    });
+  return { ok: true };
 }
 
 /**
@@ -284,8 +263,6 @@ export async function changeStatus(
     if (!order || order.description === "" || chatLock(order.order))
       return false;
     const from = order.status;
-    // "reopen" is not for a preview that is still being worked on.
-    if (from === to) return false;
     const done = await moveStatus(
       { customOrderId, from, to, actor: "shop" },
       tx,
@@ -303,7 +280,6 @@ export async function changeStatus(
       );
     return done;
   });
-  if (moved && action === "preview") tellLater(customOrderId, deps);
   return moved;
 }
 
@@ -365,19 +341,10 @@ export async function hasCustomOrders(userId: string) {
   );
 }
 
-export const shopFilters = {
-  open: { label: "Open", statuses: openStatuses },
-  waiting: { label: "Waiting for customer", statuses: ["PREVIEW"] },
-  deliver: { label: "To deliver", statuses: ["APPROVED"] },
-  delivered: { label: "Delivered", statuses: ["DELIVERED"] },
-} as const;
-
-export type ShopFilter = keyof typeof shopFilters;
-
-/** The custom orders of one filter, unread ones first, then the latest. */
-export async function listForShop(filter: ShopFilter) {
+/** The paid orders: unread first, then those in progress, then the latest. */
+export async function listForShop() {
   const orders = await prisma.customOrder.findMany({
-    where: { status: { in: [...shopFilters[filter].statuses] } },
+    where: { status: { not: "DRAFT" } },
     select: {
       id: true,
       createdAt: true,
@@ -402,6 +369,7 @@ export async function listForShop(filter: ShopFilter) {
     .sort(
       (a, b) =>
         Number(b.unread) - Number(a.unread) ||
+        Number(a.status === "DELIVERED") - Number(b.status === "DELIVERED") ||
         (b.lastMessageAt ?? b.createdAt).getTime() -
           (a.lastMessageAt ?? a.createdAt).getTime(),
     );

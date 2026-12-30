@@ -46,27 +46,22 @@ export function pollDelay(failures: number) {
   return Math.min(pollMs * 2 ** failures, maxPollMs);
 }
 
-export type ShopAction = "preview" | "reopen";
+export type ShopAction = "done" | "reopen";
 
 export const shopMoves = {
-  preview: {
-    to: "PREVIEW",
-    label: "Mark preview ready",
-    audit: "custom_order.preview_ready",
+  done: {
+    to: "DELIVERED",
+    label: "Mark as done",
+    audit: "custom_order.done",
   },
-  reopen: {
-    to: "IN_PROGRESS",
-    label: "Back to work",
-    audit: "custom_order.back_to_work",
-  },
+  reopen: { to: "IN_PROGRESS", label: "Reopen", audit: "custom_order.reopen" },
 } as const;
 
-/** The status buttons of the admin for an order. */
-export function shopActions(
+/** The one status button of the admin for an order, or null. */
+export function shopAction(
   status: CustomOrderStatus,
   locked: ChatLock,
-): ShopAction[] {
-  if (locked) return [];
-  if (status === "IN_PROGRESS") return ["preview"];
-  return status === "PREVIEW" || status === "APPROVED" ? ["reopen"] : [];
+): ShopAction | null {
+  if (locked || status === "DRAFT") return null;
+  return status === "DELIVERED" ? "reopen" : "done";
 }

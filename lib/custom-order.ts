@@ -9,7 +9,6 @@ import {
   customLimits,
   customPriceCents,
   lockedOrderStatuses,
-  openStatuses,
   type Brief,
 } from "@/lib/custom-order-rules";
 import { prisma } from "@/lib/db";
@@ -86,8 +85,8 @@ export type NewAttachment = {
 /**
  * Adds one message. Refused for drafts, and for the customer once the order is
  * refunded or disputed. The caller has to check who may write. On success,
- * `notify` is true if the other side had read everything before, `reopened` if
- * the message took a preview or approval back.
+ * `notify` is true if the other side had read everything before. The status
+ * stays as it is.
  */
 export async function addMessage(input: NewMessage, db = prisma) {
   const { customOrderId, author, userId, files = [] } = input;
@@ -141,24 +140,12 @@ export async function addMessage(input: NewMessage, db = prisma) {
         })),
       });
     }
-    let reopened = false;
-    if (author === "CUSTOMER") {
-      const back = await tx.customOrder.updateMany({
-        where: { id: customOrderId, status: { in: ["PREVIEW", "APPROVED"] } },
-        data: { status: "IN_PROGRESS", approvedAt: null },
-      });
-      reopened = back.count > 0;
-    }
     return {
       ok: true as const,
       message,
-      status: reopened ? ("IN_PROGRESS" as const) : order.status,
-      reopened,
       notify: unread === 0,
       /** When the other side last read the chat. */
       otherReadAt: seen,
-      /** Null once the account is gone. */
-      userId: order.userId,
     };
   });
 }
@@ -169,7 +156,6 @@ type Move = {
   to: CustomOrderStatus;
 } & (
   | { actor: "shop" }
-  | { actor: "customer"; userId: string }
   /** The payment: links the order that was just created. */
   | { actor: "webhook"; orderId: string }
 );
@@ -184,24 +170,13 @@ export async function moveStatus(
 ) {
   const { customOrderId, from, to } = move;
   if (!canMove(from, to, move.actor)) return false;
-  if (move.actor === "customer" && !move.userId) return false;
   if (move.actor === "webhook" && !move.orderId) return false;
-  const now = new Date();
   const { count } = await db.customOrder.updateMany({
-    where: {
-      id: customOrderId,
-      status: from,
-      ...(move.actor === "customer" && {
-        userId: move.userId,
-        order: { is: { status: { notIn: [...lockedOrderStatuses] } } },
-      }),
-    },
+    where: { id: customOrderId, status: from },
     data: {
       status: to,
       ...(move.actor === "webhook" && { orderId: move.orderId }),
-      // Delivery keeps the time of an approval.
-      ...(to !== "DELIVERED" && { approvedAt: to === "APPROVED" ? now : null }),
-      ...(to === "DELIVERED" && { deliveredAt: now }),
+      deliveredAt: to === "DELIVERED" ? new Date() : null,
     },
   });
   return count > 0;
@@ -225,7 +200,7 @@ export async function markRead(
 export function countOpen(db = prisma) {
   return db.customOrder.count({
     where: {
-      status: { in: [...openStatuses] },
+      status: "IN_PROGRESS",
       user: { is: { banned: false } },
       order: {
         is: { status: { not: "REFUNDED" }, ...revenueWhere(process.env) },

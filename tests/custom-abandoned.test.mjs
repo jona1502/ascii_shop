@@ -18,17 +18,17 @@ test("erasing names the paid orders that still wait", async () => {
   const fake = fakeDb({
     customOrder: [
       row("open", "IN_PROGRESS"),
-      row("approved", "APPROVED", "PARTIALLY_REFUNDED"),
+      row("partly", "IN_PROGRESS", "PARTIALLY_REFUNDED"),
       row("done", "DELIVERED"),
-      row("refunded", "PREVIEW", "REFUNDED"),
-      row("disputed", "PREVIEW", "DISPUTED"),
+      row("refunded", "IN_PROGRESS", "REFUNDED"),
+      row("disputed", "IN_PROGRESS", "DISPUTED"),
       { ...row("draft", "DRAFT"), orderId: null, order: null },
     ],
   });
   const { unfulfilled } = await eraseCustomOrders(fake.db, { userId: "u1" });
   assert.deepEqual(unfulfilled, [
-    { customOrderId: "approved", orderId: "o-approved" },
     { customOrderId: "open", orderId: "o-open" },
+    { customOrderId: "partly", orderId: "o-partly" },
   ]);
 });
 

@@ -278,7 +278,6 @@ export type CustomerExportInput = {
     status: string;
     orderId: string | null;
     stripeSessionId: string | null;
-    approvedAt: Date | null;
     deliveredAt: Date | null;
     messages: {
       author: string;
@@ -384,7 +383,6 @@ export function shapeCustomerExport(input: CustomerExportInput, now: Date) {
       status: order.status,
       orderId: order.orderId,
       stripeSessionId: order.stripeSessionId,
-      approvedAt: order.approvedAt ? iso(order.approvedAt) : null,
       deliveredAt: order.deliveredAt ? iso(order.deliveredAt) : null,
       messages: order.messages.map((message) => ({
         author: message.author,

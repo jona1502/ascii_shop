@@ -11,7 +11,7 @@ import { prisma } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
 
 /**
- * Refused while paid work waits for its delivery: nobody could receive it
+ * Refused while paid work is not done: nobody could receive it
  * afterwards. Also refused while Stripe cannot be asked about an open payment.
  * Nothing is deleted then. Else the custom orders are erased, and
  * the caller deletes the objects of `attachmentKeys` after the commit.

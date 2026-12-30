@@ -387,8 +387,6 @@ model Withdrawal {
 enum CustomOrderStatus {
   DRAFT
   IN_PROGRESS
-  PREVIEW
-  APPROVED
   DELIVERED
 }
 
@@ -421,7 +419,6 @@ model CustomOrder {
   customerReadAt  DateTime?
   shopReadAt      DateTime?
   lastMessageAt   DateTime?
-  approvedAt      DateTime?
   deliveredAt     DateTime?
   messages        CustomMessage[]
 

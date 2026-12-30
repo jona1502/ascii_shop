@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { listForCustomer } from "@/lib/custom-chat";
 import {
   customAccountPath,
-  customerStatusLabels,
+  customStatusLabels,
   motifs,
 } from "@/lib/custom-order-rules";
 import { noindex } from "@/lib/seo";
@@ -45,7 +45,7 @@ export default async function CustomOrdersPage() {
                       ? "Refunded"
                       : order.locked
                         ? "Disputed"
-                        : customerStatusLabels[order.status]}
+                        : customStatusLabels[order.status]}
                   </span>
                   {order.unread && (
                     <span className="rounded-pill bg-action px-2 py-0.5 text-xs font-medium text-on-action">

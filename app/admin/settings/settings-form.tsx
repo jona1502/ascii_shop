@@ -218,7 +218,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
               }
             />
             <span className="block text-sm font-normal text-ink-mute">
-              No new order while this many paid ones are not delivered.
+              No new order while this many paid ones are not done.
             </span>
           </label>
         </AdminPanel>

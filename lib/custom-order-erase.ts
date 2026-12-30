@@ -1,14 +1,14 @@
 // Removes the personal content of custom orders, for account deletion and
 // anonymizing. No `@/` imports, so the tests load this file directly.
 import type { Prisma } from "@prisma/client";
-import { lockedOrderStatuses, openStatuses } from "./custom-order-rules.ts";
+import { lockedOrderStatuses } from "./custom-order-rules.ts";
 
 type Db = Pick<
   Prisma.TransactionClient,
   "customOrder" | "customMessage" | "customAttachment" | "pendingFile"
 >;
 
-/** The paid orders of `where` that wait for their delivery and can get it. */
+/** The paid orders of `where` that are not done and not given back. */
 export async function findUnfulfilled(
   db: Pick<Db, "customOrder">,
   where: Prisma.CustomOrderWhereInput,
@@ -24,7 +24,7 @@ export async function findUnfulfilled(
   });
   return orders.flatMap(({ id, orderId, status, order }) =>
     orderId &&
-    (openStatuses as readonly string[]).includes(status) &&
+    status === "IN_PROGRESS" &&
     !(lockedOrderStatuses as readonly string[]).includes(order?.status ?? "")
       ? [{ customOrderId: id, orderId }]
       : [],
@@ -35,7 +35,7 @@ export async function findUnfulfilled(
  * Drafts go entirely, except those in `keep`, which were paid. A paid order keeps its row, as it belongs to an `Order`,
  * without description, chat and file entries. Run it in a transaction.
  *
- * `unfulfilled` are the paid orders that were not delivered yet: the caller
+ * `unfulfilled` are the paid orders that were not done yet: the caller
  * tells the operator, who can refund them.
  *
  * The returned keys name the objects in the private bucket. Delete them after

@@ -12,12 +12,11 @@ import { chatNames, CustomMessages } from "@/components/custom-messages";
 import { StatusMessage } from "@/components/status-message";
 import { useChat } from "@/components/use-chat";
 import {
-  shopActions,
+  shopAction,
   shopMoves,
   type ChatView,
-  type ShopAction,
 } from "@/lib/custom-chat-rules";
-import { adminStatusLabels, maxLengths } from "@/lib/custom-order-rules";
+import { customStatusLabels, maxLengths } from "@/lib/custom-order-rules";
 
 export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
   const url = `/api/admin/custom/${id}`;
@@ -69,12 +68,7 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
     refresh();
   }
 
-  const move = (action: ShopAction) =>
-    run(
-      "status",
-      { action },
-      action === "preview" ? "Preview marked ready." : "Back in progress.",
-    );
+  const action = shopAction(view.status, view.locked);
 
   return (
     <section aria-labelledby="chat-title" className="min-w-0 space-y-4">
@@ -83,24 +77,29 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
           Chat
         </h2>
         <p className="rounded-pill border border-line-strong px-3 py-1 text-sm font-medium">
-          {adminStatusLabels[view.status]}
+          {customStatusLabels[view.status]}
         </p>
-        {shopActions(view.status, view.locked).map((action) => (
+        {action && (
           <button
-            key={action}
             type="button"
             className="btn-secondary"
             disabled={busy}
-            onClick={() => move(action)}
+            onClick={() =>
+              run(
+                "status",
+                { action },
+                action === "done" ? "Marked as done." : "Reopened.",
+              )
+            }
           >
             {shopMoves[action].label}
           </button>
-        ))}
+        )}
       </div>
       {view.locked && (
         <p className="text-sm text-ink-mute">
           {view.locked === "ERASED"
-            ? "The account was deleted or anonymized: this chat is closed. Refund the order if it was not delivered."
+            ? "The account was deleted or anonymized: this chat is closed. Refund the order if it was not done."
             : `The order is ${view.locked.toLowerCase()}: the customer can no longer write.`}
         </p>
       )}
@@ -120,7 +119,7 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
           />
           <FileChoice files={files} busy={busy} />
           <button className="btn" disabled={busy}>
-            Send reply
+            Send
           </button>
           <UploadProgress value={progress} />
         </form>

@@ -83,9 +83,9 @@ test("a repeat opens the job of a stored paid order", async () => {
     await deliver();
     assert.equal(draft().status, "IN_PROGRESS", status);
     assert.equal(draft().orderId, "o1");
-    draft().status = "PREVIEW";
+    draft().status = "DELIVERED";
     await deliver();
-    assert.equal(draft().status, "PREVIEW");
+    assert.equal(draft().status, "DELIVERED");
   }
 });
 

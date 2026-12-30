@@ -452,10 +452,9 @@ test("GDPR export includes custom orders with brief and chat", async () => {
           description: "My dog",
           screen: "",
           priceCents: 999,
-          status: "PREVIEW",
+          status: "IN_PROGRESS",
           orderId: "o1",
           stripeSessionId: "cs_test_1",
-          approvedAt: null,
           deliveredAt: null,
           messages: [
             {
@@ -481,10 +480,9 @@ test("GDPR export includes custom orders with brief and chat", async () => {
       description: "My dog",
       screen: "",
       priceCents: 999,
-      status: "PREVIEW",
+      status: "IN_PROGRESS",
       orderId: "o1",
       stripeSessionId: "cs_test_1",
-      approvedAt: null,
       deliveredAt: null,
       messages: [
         {

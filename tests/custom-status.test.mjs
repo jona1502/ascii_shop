@@ -37,13 +37,13 @@ function setup(extra) {
   };
 }
 
-test("three statuses, one label each, and Done", { todo: true }, async () => {
+test("three statuses, one label each, and Done", async () => {
   const { customStatusLabels } = await import("../lib/custom-order-rules.ts");
   assert.deepEqual(Object.keys(customStatusLabels), statuses);
   assert.equal(customStatusLabels.DELIVERED, "Done");
 });
 
-test("the payment opens, the shop finishes and reopens", { todo: true }, async () => {
+test("the payment opens, the shop finishes and reopens", async () => {
   const { canMove } = await import("../lib/custom-order-rules.ts");
   const moves = (actor) =>
     statuses.flatMap((from) =>
@@ -57,7 +57,7 @@ test("the payment opens, the shop finishes and reopens", { todo: true }, async (
   assert.deepEqual(moves("customer"), []);
 });
 
-test("mark as done and reopen are audited and mail nobody", { todo: true }, async () => {
+test("mark as done and reopen are audited and mail nobody", async () => {
   const { changeStatus } = await import("../lib/custom-chat.ts");
   const { deps, order, audit, audits, mails } = setup();
   assert.equal(await changeStatus("c1", "reopen", audit, deps), false);
@@ -75,7 +75,7 @@ test("mark as done and reopen are audited and mail nobody", { todo: true }, asyn
   assert.deepEqual(mails, []);
 });
 
-test("one button, none for a locked order", { todo: true }, async () => {
+test("one button, none for a locked order", async () => {
   const { shopAction } = await import("../lib/custom-chat-rules.ts");
   assert.equal(shopAction("IN_PROGRESS", null), "done");
   assert.equal(shopAction("DELIVERED", null), "reopen");

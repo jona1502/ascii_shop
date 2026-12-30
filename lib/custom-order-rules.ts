@@ -116,28 +116,11 @@ export function checkMessage(value: unknown, hasFiles = false) {
   return { body, error };
 }
 
-export const customerStatusLabels: Record<CustomOrderStatus, string> = {
+export const customStatusLabels: Record<CustomOrderStatus, string> = {
   DRAFT: "Not paid",
-  IN_PROGRESS: "In the works",
-  PREVIEW: "Preview ready",
-  APPROVED: "Approved",
-  DELIVERED: "Delivered",
-};
-
-export const adminStatusLabels: Record<CustomOrderStatus, string> = {
-  DRAFT: "Draft",
   IN_PROGRESS: "In progress",
-  PREVIEW: "Waiting for customer",
-  APPROVED: "Approved, to deliver",
-  DELIVERED: "Delivered",
+  DELIVERED: "Done",
 };
-
-/** Paid and not delivered. */
-export const openStatuses = [
-  "IN_PROGRESS",
-  "PREVIEW",
-  "APPROVED",
-] as const satisfies readonly CustomOrderStatus[];
 
 /** The statuses of the order under which the customer can no longer write. */
 export const lockedOrderStatuses = [
@@ -153,22 +136,16 @@ export function isCustomSale(items: readonly { scene: string }[]) {
   return items.some(({ scene }) => customOrderIdOf(scene) !== null);
 }
 
-export type CustomActor = "customer" | "shop" | "webhook";
+export type CustomActor = "shop" | "webhook";
 
 const moves: Record<
   CustomOrderStatus,
-  Partial<Record<CustomOrderStatus, readonly CustomActor[]>>
+  Partial<Record<CustomOrderStatus, CustomActor>>
 > = {
-  DRAFT: { IN_PROGRESS: ["webhook"] },
-  IN_PROGRESS: { PREVIEW: ["shop"], DELIVERED: ["shop"] },
-  // The customer goes back by writing, approves with the button.
-  PREVIEW: {
-    IN_PROGRESS: ["shop", "customer"],
-    APPROVED: ["customer"],
-    DELIVERED: ["shop"],
-  },
-  APPROVED: { IN_PROGRESS: ["shop", "customer"], DELIVERED: ["shop"] },
-  DELIVERED: {},
+  DRAFT: { IN_PROGRESS: "webhook" },
+  // Shown as done. The chat stays open, and the shop can take it back.
+  IN_PROGRESS: { DELIVERED: "shop" },
+  DELIVERED: { IN_PROGRESS: "shop" },
 };
 
 export function canMove(
@@ -176,7 +153,7 @@ export function canMove(
   to: CustomOrderStatus,
   actor: CustomActor,
 ) {
-  return moves[from][to]?.includes(actor) ?? false;
+  return moves[from][to] === actor;
 }
 
 export type { CustomAuthor, CustomOrderStatus };
@@ -190,9 +167,9 @@ export const customConsentText =
 
 /** Why an account with paid work outstanding is not deleted by its owner. */
 export const customDeletionMessage =
-  "You have a paid custom wallpaper that has not been delivered yet, so your " +
+  "You have a paid custom wallpaper that is not done yet, so your " +
   "account cannot be deleted. To cancel it, write to us in the chat of the " +
-  "order or to support. Deletion works after delivery or a refund.";
+  "order or to support. Deletion works once it is done or refunded.";
 
 export const paymentUncheckedMessage =
   "We could not check an open payment of this account, so nothing was " +

@@ -18,7 +18,6 @@ const row = (extra = {}) => ({
   customerReadAt: null,
   shopReadAt: null,
   lastMessageAt: null,
-  approvedAt: null,
   ...extra,
 });
 const tables = (extra, messages = []) => ({
@@ -58,9 +57,6 @@ test("a message marks the order read for its author", async () => {
   );
   assert.equal(result.ok, true);
   assert.equal(result.notify, true);
-  assert.equal(result.status, "IN_PROGRESS");
-  assert.equal(result.reopened, false);
-  assert.equal(result.userId, "u1");
   assert.equal(fake.table("customMessage")[0].body, "hi");
   const [order] = fake.table("customOrder");
   assert.ok(order.lastMessageAt);
@@ -79,25 +75,6 @@ test("the recipient is told once until they have read", async () => {
   assert.equal((await send(earlier)).notify, false);
   assert.equal((await send(null)).notify, false);
   assert.equal((await send(new Date("2026-12-03"))).notify, true);
-});
-
-test("a customer message reopens a preview, a shop message does not", async () => {
-  const { addMessage } = await load();
-  for (const status of ["PREVIEW", "APPROVED"]) {
-    const fake = fakeDb(tables({ status, approvedAt: earlier }));
-    const shop = await addMessage(
-      { customOrderId: "c1", author: "SHOP", body: "look" },
-      fake.db,
-    );
-    assert.equal(shop.status, status);
-    const result = await addMessage(
-      { customOrderId: "c1", author: "CUSTOMER", body: "change it" },
-      fake.db,
-    );
-    assert.equal(result.status, "IN_PROGRESS");
-    assert.equal(result.reopened, true);
-    assert.equal(fake.table("customOrder")[0].approvedAt, null);
-  }
 });
 
 test("drafts, foreign and refunded orders take no message", async () => {
@@ -128,21 +105,15 @@ test("drafts, foreign and refunded orders take no message", async () => {
   assert.equal(await send({ status: "DELIVERED" }), true);
 });
 
-test("a move needs the old status, the right actor and the owner", async () => {
+test("a move needs the old status and the right actor", async () => {
   const { moveStatus } = await load();
-  const fake = fakeDb(tables({ status: "PREVIEW" }));
-  const approve = { customOrderId: "c1", from: "PREVIEW", to: "APPROVED" };
-  const move = (input) => moveStatus(input, fake.db);
-  assert.equal(await move({ ...approve, actor: "shop" }), false);
-  assert.equal(await move({ ...approve, actor: "customer" }), false);
-  assert.equal(await move({ ...approve, actor: "customer", userId: "u2" }), false);
-  assert.equal(await move({ ...approve, actor: "customer", userId: "u1" }), true);
-  assert.ok(fake.table("customOrder")[0].approvedAt);
-  // The status has moved on since.
-  assert.equal(await move({ ...approve, actor: "customer", userId: "u1" }), false);
-  const deliver = { customOrderId: "c1", from: "APPROVED", to: "DELIVERED" };
-  assert.equal(await move({ ...deliver, actor: "shop" }), true);
+  const fake = fakeDb(tables());
+  const done = { customOrderId: "c1", from: "IN_PROGRESS", to: "DELIVERED" };
+  assert.equal(await moveStatus({ ...done, actor: "webhook" }, fake.db), false);
+  assert.equal(await moveStatus({ ...done, actor: "shop" }, fake.db), true);
   assert.ok(fake.table("customOrder")[0].deliveredAt);
+  // The status has moved on since.
+  assert.equal(await moveStatus({ ...done, actor: "shop" }, fake.db), false);
 });
 
 test("only a payment with its order opens a draft", async () => {
@@ -175,8 +146,7 @@ test("open orders are paid, undelivered and not refunded", async () => {
   const fake = fakeDb({
     customOrder: [
       row(),
-      row({ id: "c2", status: "PREVIEW" }),
-      row({ id: "c3", status: "APPROVED" }),
+      row({ id: "c2" }),
       row({ id: "draft", status: "DRAFT", order: null }),
       row({ id: "done", status: "DELIVERED" }),
       row({ id: "refunded", order: { ...paid, status: "REFUNDED" } }),
@@ -185,5 +155,5 @@ test("open orders are paid, undelivered and not refunded", async () => {
       row({ id: "banned", user: { banned: true } }),
     ],
   });
-  assert.equal(await countOpen(fake.db), 3);
+  assert.equal(await countOpen(fake.db), 2);
 });

@@ -1,5 +1,5 @@
 -- CreateEnum
-CREATE TYPE "CustomOrderStatus" AS ENUM ('DRAFT', 'IN_PROGRESS', 'PREVIEW', 'APPROVED', 'DELIVERED');
+CREATE TYPE "CustomOrderStatus" AS ENUM ('DRAFT', 'IN_PROGRESS', 'DELIVERED');
 
 -- CreateEnum
 CREATE TYPE "CustomAuthor" AS ENUM ('CUSTOMER', 'SHOP');
@@ -20,7 +20,6 @@ CREATE TABLE "CustomOrder" (
     "customerReadAt" TIMESTAMP(3),
     "shopReadAt" TIMESTAMP(3),
     "lastMessageAt" TIMESTAMP(3),
-    "approvedAt" TIMESTAMP(3),
     "deliveredAt" TIMESTAMP(3),
 
     CONSTRAINT "CustomOrder_pkey" PRIMARY KEY ("id")

@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 
 const load = () => import("../lib/custom-order-rules.ts");
 
-const statuses = ["DRAFT", "IN_PROGRESS", "PREVIEW", "APPROVED", "DELIVERED"];
 const id = "cm5x0a1b2000008l4abcdefgh";
 
 test("paths, price and item name are fixed", async () => {
@@ -81,40 +80,6 @@ test("a message is cleaned and at most 2000 characters", async () => {
   assert.ok(checkMessage(undefined).error);
   assert.equal(checkMessage("x".repeat(2000)).error, null);
   assert.ok(checkMessage("x".repeat(2001)).error);
-});
-
-test("every status has a label for customer and admin", async () => {
-  const { customerStatusLabels, adminStatusLabels } = await load();
-  for (const labels of [customerStatusLabels, adminStatusLabels])
-    assert.deepEqual(Object.keys(labels), statuses);
-});
-
-test("each actor makes exactly the moves of the status table", async () => {
-  const { canMove } = await load();
-  const allowed = {
-    webhook: ["DRAFT>IN_PROGRESS"],
-    customer: [
-      "PREVIEW>IN_PROGRESS",
-      "PREVIEW>APPROVED",
-      "APPROVED>IN_PROGRESS",
-    ],
-    shop: [
-      "IN_PROGRESS>PREVIEW",
-      "IN_PROGRESS>DELIVERED",
-      "PREVIEW>IN_PROGRESS",
-      "PREVIEW>DELIVERED",
-      "APPROVED>IN_PROGRESS",
-      "APPROVED>DELIVERED",
-    ],
-  };
-  for (const [actor, moves] of Object.entries(allowed)) {
-    const found = statuses.flatMap((from) =>
-      statuses
-        .filter((to) => canMove(from, to, actor))
-        .map((to) => `${from}>${to}`),
-    );
-    assert.deepEqual(found.sort(), [...moves].sort(), actor);
-  }
 });
 
 test("the consent fits into Stripe metadata and names both points", async () => {
