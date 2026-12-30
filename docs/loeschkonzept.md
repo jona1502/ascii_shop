@@ -31,6 +31,9 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 | `EmailLog` | Empfängeradresse, Art der Mail, Bestellung, Fehlertext | Nachweis des Versands, Hilfe bei Problemen | Aus (`CLEANUP_MAIL_LOG_DAYS`) | Welche Frist? Länger für Mails zu Bestellungen (nicht gebaut)? |
 | `StripeEvent` | keine: ID, Art und Zeit eines Ereignisses | Verhindert doppelte Verarbeitung von Zahlungen | Aus (`CLEANUP_STRIPE_EVENT_DAYS`, mindestens 30) | Muss das Protokoll für die Buchhaltung länger bleiben? |
 | `Withdrawal` | Name, E-Mail-Adresse, Bestellnummer, genannte Artikel, Zeitpunkte | Widerrufserklärung und Nachweis des Eingangs | Bleibt. Der Lauf löscht sie nie | Welche Frist, und ab wann läuft sie (Löschen ist nicht gebaut)? |
+| `CustomOrder` | Konto, Motivart, Beschreibung als Freitext, Bildschirm, Preis, Status, Bestellung, Stripe-Sitzung, Zeitpunkte | Individuelles Wallpaper herstellen und liefern | Unbezahlte Entwürfe 30 Tage nach der letzten Änderung, sie sind technisch wertlos. Bezahlte Aufträge bleiben bei ihrer Bestellung | Welche Frist für bezahlte Aufträge, und ab wann läuft sie (Löschen ist nicht gebaut)? |
+| `CustomMessage` | Text des Chats, Absender (Kunde oder Shop), Zeitpunkt | Abstimmung des Motivs | Geht mit dem Auftrag, außerdem beim Löschen des Kontos und beim Anonymisieren | Frist nach der Lieferung festlegen (nicht gebaut) |
+| `CustomAttachment` | Dateiname, Typ, Größe und Schlüssel eines Bildes oder Videos aus dem Chat | Vorlagen und Vorschauen | Geht mit der Nachricht. Die Datei im Bucket löscht erst der Ausbau für Anhänge | Frist nach der Lieferung festlegen (nicht gebaut) |
 | `PageView` | Seite, Stunde, Kampagnenname des Links, Tages-Hash aus IP-Adresse und Browser-Kennung | Besucherstatistik | 25 Monate, so auch in der Datenschutzerklärung genannt | Frist bestätigen |
 | `CampaignPurchase` | keine: Zahl der Käufe je Tag und Kampagnenname, ohne Bezug zur Bestellung | Erfolg der Kampagnen | 25 Monate, wie `PageView`. Gezählt wird nur, wenn der Schalter an ist | Frist bestätigen. Bei sehr wenigen Käufen am Tag ist ein Rückschluss auf die Bestellung möglich |
 | `AnalyticsSalt` | keine: Zufallswert je Tag | Schlüssel für den Tages-Hash | Am nächsten Tag gelöscht | keine |
@@ -39,7 +42,7 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 
 ### Was „ohne jede Spur“ bei Konten heißt
 
-Ein nie bestätigtes Konto wird nur gelöscht, wenn alles zutrifft: älter als die Frist, keine Bestellung zum Konto oder zur E-Mail-Adresse, kein Warenkorb mit Inhalt, keine laufende Sitzung, nicht gesperrt (also auch nicht anonymisiert), kein Admin, kein Eintrag im Audit-Log zu diesem Konto und keine Mail an das Konto innerhalb der Frist. Mit dem Konto gehen seine Einträge im Mail-Log ohne Bestellbezug und seine offenen Links.
+Ein nie bestätigtes Konto wird nur gelöscht, wenn alles zutrifft: älter als die Frist, keine Bestellung zum Konto oder zur E-Mail-Adresse, kein individueller Auftrag, kein Warenkorb mit Inhalt, keine laufende Sitzung, nicht gesperrt (also auch nicht anonymisiert), kein Admin, kein Eintrag im Audit-Log zu diesem Konto und keine Mail an das Konto innerhalb der Frist. Mit dem Konto gehen seine Einträge im Mail-Log ohne Bestellbezug und seine offenen Links.
 
 Die Regel bleibt aus, solange eine Frist für das Mail-Log oder das Audit-Log gesetzt und kürzer als die Frist für Konten ist. Auch bei passenden Fristen schützt ein Eintrag im Audit-Log nur, solange er vorhanden ist: Läuft er nach der Frist des Audit-Logs ab, kann ein späterer Lauf das Konto löschen.
 

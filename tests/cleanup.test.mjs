@@ -83,7 +83,7 @@ async function run(fake, env = all, extra = {}) {
 
 const modelName = (delegate) => delegate[0].toUpperCase() + delegate.slice(1);
 
-test("the run never touches orders or a model that may not be deleted", { todo: true }, async () => {
+test("the run never touches orders or a model that may not be deleted", async () => {
   const { modelRetention } = await rules();
   const fake = fakeDb(everything());
   const result = await run(fake);
@@ -398,7 +398,7 @@ test("a day of campaign purchases goes as a whole, across batches", async () => 
   assert.deepEqual(fake.table("campaignPurchase"), day("2026-12-21"));
 });
 
-test("only unpaid drafts untouched for 30 days are removed", { todo: true }, async () => {
+test("only unpaid drafts untouched for 30 days are removed", async () => {
   const draft = (id, extra = {}) => ({
     id,
     status: "DRAFT",
@@ -423,7 +423,7 @@ test("only unpaid drafts untouched for 30 days are removed", { todo: true }, asy
   );
 });
 
-test("an account with a custom order is never removed", { todo: true }, async () => {
+test("an account with a custom order is never removed", async () => {
   const { ruleWhere, cleanupConfig } = await rules();
   const where = ruleWhere("unconfirmedAccounts", now, cleanupConfig(accounts30));
   assert.deepEqual(where.customOrders, { none: {} });

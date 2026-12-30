@@ -21,6 +21,9 @@ export const linkRetentionDays = eventRetentionDays;
  */
 export const minStripeEventDays = 30;
 
+/** A custom order that was never paid is technically worthless after this. */
+export const customDraftDays = 30;
+
 const maxDays = 36_500;
 
 /**
@@ -164,6 +167,18 @@ export const cleanupRules = {
     limit: () => "before today",
     where: (now) => ({ day: { lt: berlinDay(now) } }),
   },
+  // Before the accounts: a removed draft no longer holds its account. The age
+  // counts from the last change, so a checkout just started is safe.
+  customDrafts: {
+    model: "CustomOrder",
+    label: "Unpaid custom order drafts",
+    limit: () => `untouched for ${customDraftDays} days`,
+    where: (now) => ({
+      status: "DRAFT",
+      orderId: null,
+      updatedAt: { lt: daysBefore(now, customDraftDays) },
+    }),
+  },
   // Before the mail log, whose recent entries protect an account.
   unconfirmedAccounts: {
     model: "User",
@@ -180,6 +195,7 @@ export const cleanupRules = {
         ...(admin && { email: { not: admin } }),
         createdAt: { lt: daysBefore(now, days) },
         orders: { none: {} },
+        customOrders: { none: {} },
         sessions: { none: { expiresAt: { gte: now } } },
         OR: [
           { cart: { is: null } },
@@ -293,6 +309,18 @@ export const modelRetention: Record<
   Withdrawal: {
     handling: "kept",
     reason: "Legal declaration of a customer, its period is a legal decision.",
+  },
+  CustomOrder: {
+    handling: "default",
+    reason: "Only unpaid drafts, paid ones are kept with their order.",
+  },
+  CustomMessage: {
+    handling: "cascade",
+    reason: "Chat of a custom order, goes with it.",
+  },
+  CustomAttachment: {
+    handling: "cascade",
+    reason: "File entry of a chat message, goes with it.",
   },
   Category: { handling: "kept", reason: "Catalog, no personal data." },
   Product: { handling: "kept", reason: "Catalog, no personal data." },
