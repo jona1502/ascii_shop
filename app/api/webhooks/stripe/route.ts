@@ -146,12 +146,19 @@ async function recordCheckout(
     });
   }
 
-  /** Opens the job together with the order, so neither exists alone. */
+  /**
+   * Opens the job together with the order, so neither exists alone. A repeat
+   * for a stored paid order opens what was left closed, for example by an
+   * image from before the custom orders. Only the delivery that brings the
+   * money reports a problem, so the operator hears of it once.
+   */
   async function openCustom(
     tx: Prisma.TransactionClient,
     saved: { id: string; status: OrderStatus },
   ) {
-    if (!custom || !paidNow) return;
+    if (!custom) return;
+    // Not paid, or given back.
+    if (saved.status !== "PAID" && saved.status !== "PARTIALLY_REFUNDED") return;
     const result = await openCustomOrder(tx, {
       orderId: saved.id,
       status: saved.status,
@@ -159,6 +166,7 @@ async function recordCheckout(
       price: custom.price,
       total: purchase.total,
     });
+    if (!paidNow) return;
     if (result === "gone" || result === "linked" || result === "amount")
       customProblem = result;
   }
@@ -179,7 +187,10 @@ async function recordCheckout(
           where,
           data: { paymentFailedAt: new Date() },
         });
-      if (step !== "confirm") return existing;
+      if (step !== "confirm") {
+        await openCustom(tx, existing);
+        return existing;
+      }
       if (existing.paymentFailedAt) await emptyCart(tx);
       const confirmed = await tx.order.update({
         where,

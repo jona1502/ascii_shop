@@ -77,7 +77,7 @@ function store(status, draft = {}) {
   return () => tables.customOrder[0];
 }
 
-test("a repeat opens the job of a stored paid order", { todo: true }, async () => {
+test("a repeat opens the job of a stored paid order", async () => {
   for (const status of ["PAID", "PARTIALLY_REFUNDED"]) {
     const draft = store(status);
     await deliver();
