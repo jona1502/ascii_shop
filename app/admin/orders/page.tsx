@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { awaitsDelivery, customItemName } from "@/lib/custom-order-rules";
 import { TestLabel } from "@/components/admin-test-label";
 import { priceText } from "@/components/price-text";
 import { requireAdmin } from "@/lib/admin";
@@ -187,13 +188,32 @@ export default async function AdminOrdersPage({
                   </td>
                   <td className="min-w-56 py-3 pr-4 break-all">{order.email}</td>
                   <td className="min-w-32 py-3 pr-4">
-                    {order.items
-                      .map((item) => item.name ?? `${item.scene}/${item.package}`)
-                      .join(", ")}
+                    {order.customOrder ? (
+                      <Link
+                        href={`/admin/custom/${order.customOrder.id}`}
+                        className="underline"
+                      >
+                        {customItemName}
+                      </Link>
+                    ) : (
+                      order.items
+                        .map(
+                          (item) =>
+                            item.name ?? `${item.scene}/${item.package}`,
+                        )
+                        .join(", ")
+                    )}
                   </td>
                   <td className="py-3 pr-4">{countryLabel(order.country)}</td>
                   <td className="py-3 pr-4 whitespace-nowrap">
-                    {order.mailedAt ? "Sent" : "Not sent"}
+                    {order.mailedAt
+                      ? "Sent"
+                      : awaitsDelivery(
+                            order.customOrder,
+                            order.items.map((item) => item.scene),
+                          )
+                        ? "With delivery"
+                        : "Not sent"}
                   </td>
                   <td className="py-3 pr-4">{statusLabel(order)}</td>
                   <td className="py-3 text-right whitespace-nowrap tabular-nums">
