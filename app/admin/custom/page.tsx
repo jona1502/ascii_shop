@@ -75,7 +75,7 @@ export default async function AdminCustomOrdersPage({
             return (
               <li
                 key={order.id}
-                className="grid gap-x-6 gap-y-1 border-b border-line py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_max-content] lg:items-start"
+                className="grid gap-x-6 gap-y-1 border-b border-line py-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_10rem] lg:items-start"
               >
                 <div className="min-w-0">
                   <p className="font-medium break-all">
