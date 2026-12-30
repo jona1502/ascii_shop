@@ -74,6 +74,15 @@ export type NewMessage = {
   body: string;
   /** Of the customer, to restrict the write to their own order. */
   userId?: string;
+  /** Stored objects, each noted as `PendingFile`. */
+  files?: NewAttachment[];
+};
+
+export type NewAttachment = {
+  key: string;
+  name: string;
+  contentType: string;
+  size: number;
 };
 
 /**
@@ -83,8 +92,8 @@ export type NewMessage = {
  * the message took a preview or approval back.
  */
 export async function addMessage(input: NewMessage, db = prisma) {
-  const { customOrderId, author, userId } = input;
-  const { body, error } = checkMessage(input.body);
+  const { customOrderId, author, userId, files = [] } = input;
+  const { body, error } = checkMessage(input.body, files.length > 0);
   if (error) return { ok: false as const, error };
   const refused = {
     ok: false as const,
@@ -117,6 +126,21 @@ export async function addMessage(input: NewMessage, db = prisma) {
     const message = await tx.customMessage.create({
       data: { customOrderId, author, body, createdAt: now },
     });
+    if (files.length) {
+      const taken = await tx.pendingFile.deleteMany({
+        where: { key: { in: files.map((file) => file.key) } },
+      });
+      // Swept or attached meanwhile: roll the message back.
+      if (taken.count !== files.length) throw new Error("A file is gone.");
+      // One millisecond apart, so they keep their order.
+      await tx.customAttachment.createMany({
+        data: files.map((file, index) => ({
+          ...file,
+          messageId: message.id,
+          createdAt: new Date(now.getTime() + index),
+        })),
+      });
+    }
     let reopened = false;
     if (author === "CUSTOMER") {
       const back = await tx.customOrder.updateMany({

@@ -11,7 +11,7 @@ import {
   runDue,
   type CleanupStatus,
 } from "./cleanup-schedule.ts";
-import { runCleanup } from "./cleanup.ts";
+import { errorCode, runCleanup } from "./cleanup.ts";
 
 export async function readCleanupStatus(db: Pick<PrismaClient, "setting">) {
   const row = await db.setting.findUnique({ where: { key } });
@@ -61,7 +61,10 @@ export async function runDailyCleanup(
     clock = () => new Date(),
     batchSize,
     pauseMs,
+    sweep,
   }: {
+    /** Deletes stored files without attachment, see lib/custom-files.ts. */
+    sweep?: (now: Date) => Promise<{ deleted: number; failed: number }>;
     env: Record<string, string | undefined>;
     clock?: () => Date;
     batchSize?: number;
@@ -105,6 +108,17 @@ export async function runDailyCleanup(
               : null,
           ),
       });
+  if (sweep && !result.stopped && !result.failed.some((f) => f.rule === "clock")) {
+    const rule = "pendingFiles";
+    const report: DailyResult = result;
+    try {
+      const { deleted, failed } = await sweep(now);
+      report.deleted[rule] = deleted;
+      if (failed) report.failed.push({ rule, error: "STORAGE" });
+    } catch (error) {
+      report.failed.push({ rule, error: errorCode(error) });
+    }
+  }
   if (!result.stopped)
     await changeStatus(db, (status) =>
       status?.run?.id === id ? finishRun(status, clock(), result) : null,

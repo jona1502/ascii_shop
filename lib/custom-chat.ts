@@ -12,6 +12,7 @@ import {
   addMessage,
   markRead,
   moveStatus,
+  type NewAttachment,
   withinCustomLimit,
 } from "@/lib/custom-order";
 import {
@@ -188,6 +189,8 @@ export type SendInput = {
   body: unknown;
   /** Required for the customer: restricts the write to their own order. */
   userId?: string;
+  /** Already stored, see `sendFiles` of lib/custom-files.ts. */
+  files?: NewAttachment[];
 };
 
 export type SendResult = { ok: true } | { ok: false; error: string };
@@ -196,10 +199,10 @@ const refused = { ok: false, error: "This order takes no messages." } as const;
 
 /** The one way a message gets into a chat, with its limit and notifications. */
 export async function sendMessage(
-  { customOrderId, author, userId, body }: SendInput,
+  { customOrderId, author, userId, body, files }: SendInput,
   deps: ChatDeps = defaultDeps(),
 ): Promise<SendResult> {
-  const checked = checkMessage(body);
+  const checked = checkMessage(body, Boolean(files?.length));
   if (checked.error) return { ok: false, error: checked.error };
   const customer = author === "CUSTOMER";
   if (customer) {
@@ -223,6 +226,7 @@ export async function sendMessage(
       author,
       body: checked.body,
       userId: customer ? userId : undefined,
+      files,
     },
     deps.db,
   );

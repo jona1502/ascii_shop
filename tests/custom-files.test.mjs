@@ -96,7 +96,7 @@ function setup(extra, tables = {}) {
 const customer = { customOrderId: "c1", author: "CUSTOMER", userId: "u1" };
 const shop = { customOrderId: "c1", author: "SHOP" };
 
-test("the type is read from the content", { todo: true }, async () => {
+test("the type is read from the content", async () => {
   const { sniffType } = await rules();
   assert.equal(sniffType(new Uint8Array(await photo())), "image/jpeg");
   const png = await sharp(await photo()).png().toBuffer();
@@ -108,7 +108,7 @@ test("the type is read from the content", { todo: true }, async () => {
     assert.equal(sniffType(new TextEncoder().encode(other)), null);
 });
 
-test("count, type and size are limited per author", { todo: true }, async () => {
+test("count, type and size are limited per author", async () => {
   const { selectionError } = await rules();
   const jpg = { type: "image/jpeg", size: 1 };
   assert.equal(selectionError([jpg, jpg, jpg, jpg], "CUSTOMER"), null);
@@ -121,7 +121,7 @@ test("count, type and size are limited per author", { todo: true }, async () => 
   assert.ok(selectionError([{ ...jpg, size: 0 }], "SHOP"));
 });
 
-test("a body is read only up to its limit", { todo: true }, async () => {
+test("a body is read only up to its limit", async () => {
   const { readLimited } = await rules();
   let pulled = 0;
   const endless = () =>
@@ -141,7 +141,7 @@ test("a body is read only up to its limit", { todo: true }, async () => {
   assert.equal((await readLimited(small, 5000)).length, 3);
 });
 
-test("a picture is re-encoded, turned and without metadata", { todo: true }, async () => {
+test("a picture is re-encoded, turned and without metadata", async () => {
   const { reencode } = await image();
   const input = await photo();
   const before = await sharp(input).metadata();
@@ -157,7 +157,7 @@ test("a picture is re-encoded, turned and without metadata", { todo: true }, asy
   assert.equal(output.includes("Secretcam"), false);
 });
 
-test("a decompression bomb or a broken file is refused", { todo: true }, async () => {
+test("a decompression bomb or a broken file is refused", async () => {
   const { reencode } = await image();
   const bomb = await sharp({
     create: { width: 8000, height: 8000, channels: 3, background: "#000" },
@@ -170,7 +170,7 @@ test("a decompression bomb or a broken file is refused", { todo: true }, async (
   await assert.rejects(reencode(new Uint8Array(broken), "image/jpeg"));
 });
 
-test("pictures and text arrive as one message with one alert", { todo: true }, async () => {
+test("pictures and text arrive as one message with one alert", async () => {
   const { sendFiles } = await service();
   const { deps, bucket, files, messages, pending, alerts } = setup();
   const picture = await photo();
@@ -195,7 +195,7 @@ test("pictures and text arrive as one message with one alert", { todo: true }, a
   assert.equal(messages()[1].body, "");
 });
 
-test("only the owner of an unlocked order uploads, within the limits", { todo: true }, async () => {
+test("only the owner of an unlocked order uploads, within the limits", async () => {
   const { sendFiles } = await service();
   const pictures = [file(await photo())];
   const refused = async (input, extra, change) => {
@@ -221,7 +221,7 @@ test("only the owner of an unlocked order uploads, within the limits", { todo: t
   await refused({ pictures: [] });
 });
 
-test("a failed send leaves no object and no message", { todo: true }, async () => {
+test("a failed send leaves no object and no message", async () => {
   const { sendFiles } = await service();
   const picture = file(await photo());
   for (const fail of [
@@ -240,7 +240,7 @@ test("a failed send leaves no object and no message", { todo: true }, async () =
   }
 });
 
-test("a video is attached only after the stored object was checked", { todo: true }, async () => {
+test("a video is attached only after the stored object was checked", async () => {
   const { presignVideo, sendFiles } = await service();
   const { deps, bucket, files } = setup();
   assert.equal((await presignVideo("c1", 50 * MB + 1, deps)).ok, false);
@@ -264,7 +264,7 @@ test("a video is attached only after the stored object was checked", { todo: tru
   assert.equal(bucket.has(key), false);
 });
 
-test("uploads never sent and failed deletions are swept after a day", { todo: true }, async () => {
+test("uploads never sent and failed deletions are swept after a day", async () => {
   const { sweepFiles } = await service();
   const now = new Date("2026-12-30T12:00:00Z");
   const { deps, bucket, state, pending } = setup({}, {
@@ -285,7 +285,7 @@ test("uploads never sent and failed deletions are swept after a day", { todo: tr
   assert.deepEqual(pending().map((row) => row.key), ["new"]);
 });
 
-test("deleting an account leaves its objects marked until they are gone", { todo: true }, async () => {
+test("deleting an account leaves its objects marked until they are gone", async () => {
   const { eraseCustomOrders } = await import("../lib/custom-order-erase.ts");
   const { discardFiles } = await service();
   const key = "custom-orders/c1/a.jpg";
@@ -309,7 +309,7 @@ test("deleting an account leaves its objects marked until they are gone", { todo
     assert.match(source, /discardFiles\(attachmentKeys\)/);
 });
 
-test("only the owner and admins open an attachment", { todo: true }, async () => {
+test("only the owner and admins open an attachment", async () => {
   const { findAttachment } = await service();
   const { deps } = setup({}, {
     customAttachment: [

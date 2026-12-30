@@ -45,7 +45,11 @@ function fail(message: string, status: number) {
  * the handler. Errors become a generic 500 JSON without details.
  * A handler may return a Response or a plain object (sent as JSON).
  */
-export function adminRoute(handler: Handler) {
+export function adminRoute(
+  handler: Handler,
+  /** `multipart`: such a body stays unread, the handler limits and parses it. */
+  { multipart = false } = {},
+) {
   return async (
     request: Request,
     routeContext: { params: Promise<AdminContext["params"]> },
@@ -58,7 +62,11 @@ export function adminRoute(handler: Handler) {
       if (!session) return fail("Sign in required.", 401);
       if (!isAdmin(session.user)) return fail("Forbidden.", 403);
 
-      const body = safe ? {} : parseJsonObject(await request.text());
+      const unread =
+        safe ||
+        (multipart &&
+          request.headers.get("content-type")?.startsWith("multipart/"));
+      const body = unread ? {} : parseJsonObject(await request.text());
       if (!body) return fail("Invalid JSON body.", 400);
 
       const admin = { id: session.user.id, email: session.user.email };
