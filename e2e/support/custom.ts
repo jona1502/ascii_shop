@@ -34,10 +34,11 @@ export async function createCustomOrder(user: { id: string; email: string }) {
       userId: user.id,
       total: 999,
       status: "PAID",
+      country: "DE",
       consentAt: new Date(),
     },
   });
-  return db.customOrder.create({
+  const custom = await db.customOrder.create({
     data: {
       userId: user.id,
       orderId: order.id,
@@ -48,4 +49,14 @@ export async function createCustomOrder(user: { id: string; email: string }) {
       status: "IN_PROGRESS",
     },
   });
+  await db.orderItem.create({
+    data: {
+      orderId: order.id,
+      scene: `custom_${custom.id}`,
+      package: "komplett",
+      name: "Custom wallpaper",
+      price: 999,
+    },
+  });
+  return custom;
 }
