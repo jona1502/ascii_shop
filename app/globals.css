@@ -77,14 +77,14 @@
   }
 }
 @layer components {
+  /*
+   * The content column: 80% of the window, never less than 1024px where the
+   * window has room for that with 16px on each side. So phones and tablets
+   * keep the full width, and 80% holds from 1280px up.
+   */
   .wrap {
-    width: min(90vw, 2400px);
+    width: min(100% - 32px, clamp(1024px, 80vw, 2400px));
     margin-inline: auto;
-  }
-  @media (width < 640px) {
-    .wrap {
-      width: calc(100% - 32px);
-    }
   }
   .btn,
   .btn-secondary {

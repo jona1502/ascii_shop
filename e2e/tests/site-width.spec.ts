@@ -46,7 +46,7 @@ async function expectWidths(page: Page, paths: string[]) {
   await expectColumn(page, paths, 390, 358 / 390);
 }
 
-test.fixme("the shop takes 80% of a desktop window", async ({ page }) => {
+test("the shop takes 80% of a desktop window", async ({ page }) => {
   const scene = await createScene();
   await setShopSettings({ customOrders: true });
   await expectWidths(page, [
@@ -59,17 +59,17 @@ test.fixme("the shop takes 80% of a desktop window", async ({ page }) => {
   ]);
 });
 
-test.fixme("the account takes 80% of a desktop window", async ({ page }) => {
+test("the account takes 80% of a desktop window", async ({ page }) => {
   await signIn(page, await createCustomer());
   await expectWidths(page, ["/account/orders", "/account/settings"]);
 });
 
-test.fixme("the admin takes 80% of a desktop window", async ({ page }) => {
+test("the admin takes 80% of a desktop window", async ({ page }) => {
   await signInAsAdmin(page, await createAdmin());
   await expectWidths(page, ["/admin", "/admin/orders", "/admin/custom"]);
 });
 
-test.fixme("the content never gets narrower as the window grows", async ({ page }) => {
+test("the content never gets narrower as the window grows", async ({ page }) => {
   let last = 0;
   for (const width of [640, 768, 1024, 1056, 1280, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
