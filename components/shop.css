@@ -716,6 +716,14 @@ a .shop-preview {
   .auth-shell [data-testid="auth-art"] .shop-preview {
     height: 108%;
   }
+
+  /*
+   * The picture runs to the edge, the form starts no further left than the
+   * content column of header and footer (.wrap).
+   */
+  .auth-form-column {
+    padding-inline: max(64px, (100% - clamp(1024px, 80vw, 2400px)) / 2) 32px;
+  }
 }
 
 /* A later step of a form brings its own title. */

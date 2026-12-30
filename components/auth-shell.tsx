@@ -41,7 +41,7 @@ export async function AuthShell({
       >
         <AuthArt scene={art} />
       </div>
-      <div className="flex flex-1 flex-col px-4 pt-5 pb-8 sm:px-8 lg:px-16 lg:py-10">
+      <div className="auth-form-column flex flex-1 flex-col px-4 pt-5 pb-8 sm:px-8 lg:py-10">
         <div className="mx-auto w-full max-w-[400px] space-y-6 lg:m-auto">
           <div className="auth-title space-y-2">
             <p className="font-mono text-sm text-ink-mute">

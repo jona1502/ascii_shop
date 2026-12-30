@@ -25,14 +25,14 @@ export function CustomExamples() {
         <source
           media="(min-width: 700px)"
           srcSet={srcSet(wide.sources)}
-          sizes="(min-width: 1024px) calc(90vw - 18rem), 90vw"
+          sizes="(min-width: 1280px) calc(80vw - 18rem), (min-width: 1024px) 736px, calc(100vw - 32px)"
           width={wide.width}
           height={wide.height}
         />
         <img
           src={tall.sources[0].url}
           srcSet={srcSet(tall.sources)}
-          sizes="(min-width: 640px) 90vw, calc(100vw - 32px)"
+          sizes="calc(100vw - 32px)"
           width={tall.width}
           height={tall.height}
           alt="Examples of ASCII art, among them a row of canal houses at dusk, hot air balloons, a fire-breathing dragon before a full moon, koi among water lilies, a library with a fireplace, rice terraces and a snowy cabin."

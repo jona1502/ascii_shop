@@ -8,7 +8,7 @@ import type { PreviewMedia } from "@/lib/preview-files";
 import { variantGroupLabel } from "@/lib/variants";
 
 const sizes =
-  "(width < 640px) calc(100vw - 32px), (width < 1440px) 45vw, 30vw";
+  "(width < 656px) calc(100vw - 32px), (width < 980px) 45vw, (width < 1280px) 325px, (width < 1600px) 26vw, 19vw";
 
 export function LibraryCard({
   card,

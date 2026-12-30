@@ -42,7 +42,7 @@ radius:
 shadow: none
 
 layout:
-  width: 90vw
+  width: min(100% - 32px, clamp(1024px, 80vw, 2400px))
   max-width: 2400px
   gutter: 24px
 ---
@@ -80,7 +80,7 @@ Keine weitere Farbe in der Oberfläche.
 
 ## Layout
 
-- Inhalt nutzt 90 % der Bildschirmbreite (`width: 90vw`), zentriert. Obergrenze 2400px, damit es auf sehr breiten Monitoren nicht zerfließt. Unter 640px volle Breite mit 16px Seitenabstand.
+- Die Inhaltsspalte (`.wrap`) ist zentriert und `min(100% - 32px, clamp(1024px, 80vw, 2400px))` breit: ab 1280px Fensterbreite 80 %, zwischen 1056px und 1280px fest 1024px, darunter volle Breite mit 16px Seitenabstand. So wird der Inhalt beim Vergrößern des Fensters nie schmaler. Obergrenze 2400px, damit es auf sehr breiten Monitoren nicht zerfließt. Kopf, Footer, Shop, Konto, Admin und Banner nutzen dieselbe Spalte; Linien, Flächen und das Bild der Anmeldeseiten gehen bis zum Rand.
 - Fließtext (Beschreibungen, Rechtstexte) bleibt trotzdem maximal 70 Zeichen breit, damit er lesbar bleibt.
 - Abstände in 4px-Schritten. Zwischen Seitenbereichen 96px.
 - Produktraster (Startseite, „Popular“): 5 Spalten ab 1920px, 4 ab 1440px, 3 ab 1024px, 2 ab 640px, darunter 1. „New“ und „Categories“ sind immer 2 Spalten.
@@ -89,7 +89,7 @@ Keine weitere Farbe in der Oberfläche.
 
 ### Navbar
 
-Über die volle Inhaltsbreite (90 %), weiß, Höhe 64px, Unterkante 1px `line`, bleibt beim Scrollen oben.
+Über die volle Inhaltsbreite, weiß, Höhe 64px, Unterkante 1px `line`, bleibt beim Scrollen oben.
 
 - Links: Logo `ascii_shop` in JetBrains Mono, 16px, fett.
 - Mitte: die sichtbaren Kategorien aus der Datenbank in 14px `ink-mute`. Aktive Kategorie in `ink` mit 2px Unterstrich.
@@ -169,11 +169,11 @@ Oben Titel und Einleitung, darunter über die Inhaltsbreite ein Bild mit Beispie
 - Die offene Seite fragt alle 15 Sekunden nach, nur solange der Tab sichtbar ist. Neue Nachrichten werden Screenreadern angesagt.
 - Kundenseite: Link zurück zu „Orders“, Überschrift, Chat und daneben (mobil darüber) die Beschreibung des Auftrags mit Preis und Zahlung. Nur ein erledigter, erstatteter oder strittiger Auftrag zeigt eine Zeile dazu.
 - „Orders“ im Konto: Ein individueller Auftrag ist ein Eintrag wie jeder andere, mit Motiv, Bildschirm, Stand, Beschreibung und „Open the chat“. Er ist offen, solange er in Arbeit ist oder eine neue Nachricht hat, und trägt dann „New message“.
-- Admin: derselbe Chat, daneben (mobil darüber) die Felder „Customer“, „What they want“ und „Order and payment“, als einziger Statusknopf „Mark as done“ oder „Reopen“.
+- Admin: derselbe Chat, daneben (ist der Platz neben der Seitenleiste schmaler als 768px, darüber) die Felder „Customer“, „What they want“ und „Order and payment“, als einziger Statusknopf „Mark as done“ oder „Reopen“.
 
 ### Anmeldeseiten
 
-Formular links, rechts ab 1024px eine eigene Szene in Farbe über die volle Höhe (54 %). Darunter steht das Bild oben und das Formular direkt darunter, ohne Lücke: bis zu 45svh hoch (höchstens 88vw), aber nur so hoch, dass der Absende-Knopf bei 390 × 844 ohne Scrollen sichtbar bleibt, deshalb bei „Sign up“ und im Code-Schritt kürzer. Im Hochformat bleibt es mindestens 28svh hoch, auch wenn der Knopf dann auf kleinen Telefonen oder unter den Leisten des Browsers erst nach kurzem Scrollen kommt. Im Querformat schrumpft es bis auf 72px. „Sign in“ und die Passwortseiten zeigen Northern Lights (`aurora`), „Sign up“ zeigt Sakura (`sakura`); der Code-Schritt behält das Bild seiner Seite. Überall läuft die quadratische Vorschau, beschnitten, nie verzerrt; die Kartenversion (768 × 432) wäre auf Telefonen mit dreifacher Pixeldichte unscharf. Unter 1024px liegt der Ausschnitt mittig (52 %): Polarlicht über den Bergen, Baumkrone mit Torii, das Wasserzeichen liegt außerhalb. Ab 1024px ist das Bild 8 % höher als sein Feld, so fällt das Wasserzeichen am unteren Rand der Vorschau heraus. Unten links der Name der Szene als Link zur Produktseite, das Bild selbst ist Dekoration. Ist die Szene nicht live, die Datenbank nicht erreichbar oder die Dateien laden nicht, steht dort die ASCII-Stadt.
+Formular links, rechts ab 1024px eine eigene Szene in Farbe über die volle Höhe (54 %). Das Formular beginnt nicht weiter links als die Inhaltsspalte. Darunter steht das Bild oben und das Formular direkt darunter, ohne Lücke: bis zu 45svh hoch (höchstens 88vw), aber nur so hoch, dass der Absende-Knopf bei 390 × 844 ohne Scrollen sichtbar bleibt, deshalb bei „Sign up“ und im Code-Schritt kürzer. Im Hochformat bleibt es mindestens 28svh hoch, auch wenn der Knopf dann auf kleinen Telefonen oder unter den Leisten des Browsers erst nach kurzem Scrollen kommt. Im Querformat schrumpft es bis auf 72px. „Sign in“ und die Passwortseiten zeigen Northern Lights (`aurora`), „Sign up“ zeigt Sakura (`sakura`); der Code-Schritt behält das Bild seiner Seite. Überall läuft die quadratische Vorschau, beschnitten, nie verzerrt; die Kartenversion (768 × 432) wäre auf Telefonen mit dreifacher Pixeldichte unscharf. Unter 1024px liegt der Ausschnitt mittig (52 %): Polarlicht über den Bergen, Baumkrone mit Torii, das Wasserzeichen liegt außerhalb. Ab 1024px ist das Bild 8 % höher als sein Feld, so fällt das Wasserzeichen am unteren Rand der Vorschau heraus. Unten links der Name der Szene als Link zur Produktseite, das Bild selbst ist Dekoration. Ist die Szene nicht live, die Datenbank nicht erreichbar oder die Dateien laden nicht, steht dort die ASCII-Stadt.
 
 ### Meldungen
 

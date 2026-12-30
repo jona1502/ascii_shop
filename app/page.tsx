@@ -27,11 +27,13 @@ const steps = [
   ["Download instantly", "After payment, you get the download links by email."],
 ] as const;
 
-// A tile of the two 2x2 grids: half of its section, which is half of the page
-// from 1024px up while both are there. The page is at most 2400px wide.
+// A tile of the two 2x2 grids: half of its section, which is half of the
+// content column (.wrap) from 1024px up while both are there.
 const tileSizes = (paired: boolean) =>
   "(width < 640px) calc(50vw - 24px), (width < 1024px) 45vw, " +
-  (paired ? "(width < 2667px) calc(22.5vw - 22px), 578px" : "45vw");
+  (paired
+    ? "(width < 1280px) 228px, (width < 3000px) calc(20vw - 28px), 572px"
+    : "(width < 1280px) 500px, 40vw");
 
 function ProductSection({
   id,

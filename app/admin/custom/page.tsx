@@ -38,7 +38,7 @@ export default async function AdminCustomOrdersPage({
   const shown = orders.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <main className="space-y-8">
+    <main className="@container space-y-8">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">&gt; admin</p>
         <h1>Custom orders</h1>
@@ -58,7 +58,7 @@ export default async function AdminCustomOrdersPage({
             return (
               <li
                 key={order.id}
-                className="relative grid gap-x-6 gap-y-3 border-b border-line py-4 wrap-anywhere hover:bg-surface sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_max-content]"
+                className="relative grid gap-x-6 gap-y-3 border-b border-line py-4 wrap-anywhere hover:bg-surface @md:grid-cols-2 @4xl:grid-cols-[repeat(4,minmax(0,1fr))_max-content]"
               >
                 <div className="min-w-0">
                   <p className="font-medium">{order.customer.name}</p>
@@ -101,7 +101,7 @@ export default async function AdminCustomOrdersPage({
                     </p>
                   )}
                 </div>
-                <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-1 xl:justify-end">
+                <div className="flex items-center gap-3 @md:col-span-2 @4xl:col-span-1 @4xl:justify-end">
                   {order.unread && (
                     <span className="rounded-pill bg-action px-2 py-0.5 text-xs font-medium text-on-action">
                       Unread

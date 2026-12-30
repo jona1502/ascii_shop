@@ -246,10 +246,10 @@ export default async function AdminPage({
               <tbody>
                 {orders.map((order) => (
                   <tr key={order.id} className="border-b border-line">
-                    <td className="py-3 pr-4 whitespace-nowrap">
+                    <td className="min-w-28 py-3 pr-4">
                       {date.format(order.createdAt)}
                     </td>
-                    <td className="py-3 pr-4 font-mono text-xs">
+                    <td className="min-w-28 py-3 pr-4 font-mono text-xs wrap-anywhere">
                       <Link
                         href={`/admin/orders/${order.id}`}
                         className="underline"
@@ -258,8 +258,8 @@ export default async function AdminPage({
                       </Link>
                       <TestLabel sessionId={order.stripeSessionId} />
                     </td>
-                    <td className="py-3 pr-4">{order.email}</td>
-                    <td className="py-3 pr-4 font-mono text-xs">
+                    <td className="min-w-40 py-3 pr-4 break-all">{order.email}</td>
+                    <td className="min-w-32 py-3 pr-4 font-mono text-xs wrap-anywhere">
                       {order.items
                         .map((item) => `${item.scene}/${item.package}`)
                         .join(", ")}

@@ -87,7 +87,7 @@ export default async function AdminCustomersPage({
             <tbody>
               {customers.map((customer) => (
                 <tr key={customer.id} className="border-b border-line">
-                  <td className="py-3 pr-4 break-all">
+                  <td className="min-w-40 py-3 pr-4 break-all">
                     <Link
                       href={`/admin/customers/${customer.id}`}
                       className="font-medium underline"

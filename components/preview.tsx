@@ -30,7 +30,7 @@ function release(video: HTMLVideoElement | null) {
 
 /** A preview across the page or its column, as on the product page. */
 const largeSizes =
-  "(width < 640px) calc(100vw - 32px), (width < 1024px) 90vw, 52vw";
+  "(width < 1024px) calc(100vw - 32px), (width < 1280px) 579px, 46vw";
 
 export function Preview({
   name,

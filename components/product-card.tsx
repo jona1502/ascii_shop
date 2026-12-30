@@ -8,10 +8,10 @@ import { priceText } from "./price-text";
 
 // The full home grid ("Popular"): one column on phones, up to five on wide screens.
 const gridSizes =
-  "(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, (width < 1440px) 30vw, (width < 1920px) 22vw, 18vw";
+  "(width < 640px) calc(100vw - 32px), (width < 1024px) 45vw, (width < 1280px) 325px, (width < 1440px) 25vw, (width < 1920px) 19vw, 15vw";
 // The large grid of the category and product pages: at most three.
 const largeSizes =
-  "(width < 640px) calc(100vw - 32px), (width < 1440px) 45vw, 30vw";
+  "(width < 640px) calc(100vw - 32px), (width < 1056px) 45vw, (width < 1280px) 500px, (width < 1440px) 40vw, 26vw";
 
 export async function ProductCard({
   product,
