@@ -6,11 +6,10 @@ export type FilesForm =
       ok: true;
       body: string;
       pictures: { size: number; bytes: () => Promise<Uint8Array> }[];
-      videos: string[];
     }
   | { ok: false; status: 400 | 413; error: string };
 
-/** Fields: `body`, `file` (pictures) and `video` (names of `presignVideo`). */
+/** Fields: `body` and `file` (pictures). */
 export async function readFilesForm(request: Request): Promise<FilesForm> {
   const bytes = await readLimited(request, messageBodyMaxBytes);
   if (!bytes)
@@ -36,6 +35,5 @@ export async function readFilesForm(request: Request): Promise<FilesForm> {
         size: file.size,
         bytes: async () => new Uint8Array(await file.arrayBuffer()),
       })),
-    videos: form.getAll("video").filter((entry) => typeof entry === "string"),
   };
 }

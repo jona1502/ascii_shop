@@ -93,8 +93,10 @@ test("limits of orders, messages and attachments", async () => {
   const rules = await load();
   assert.equal(rules.customLimitKey("order", "u1"), "custom:order:u1");
   assert.ok(rules.customLimits.order.limit < rules.customLimits.message.limit);
-  const { perMessage, CUSTOMER, SHOP } = rules.attachmentLimits;
-  assert.equal(perMessage, 4);
+  const { CUSTOMER, SHOP } = rules.attachmentLimits;
+  assert.equal(CUSTOMER.perMessage, 4);
+  assert.equal(SHOP.perMessage, 12);
+  assert.equal(SHOP.maxBytes, 500 * 1024 * 1024);
   assert.equal(CUSTOMER.maxBytes, 10 * 1024 * 1024);
   assert.deepEqual(CUSTOMER.types, ["image/jpeg", "image/png", "image/webp"]);
   assert.ok(SHOP.types.includes("video/mp4"));

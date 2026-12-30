@@ -184,7 +184,7 @@ const HOUR = 60 * 60 * 1000;
 export const customLimits = {
   order: { limit: 5, windowMs: HOUR },
   message: { limit: 30, windowMs: HOUR },
-  /** One per picture or video. */
+  /** One per picture. */
   upload: { limit: 30, windowMs: HOUR },
 } as const;
 
@@ -196,9 +196,14 @@ const imageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
 const MB = 1024 * 1024;
 
 export const attachmentLimits = {
-  perMessage: 4,
-  CUSTOMER: { types: imageTypes, maxBytes: 10 * MB },
-  SHOP: { types: [...imageTypes, "video/mp4"], maxBytes: 50 * MB },
+  /** Pictures, sent through the server and rebuilt there. */
+  CUSTOMER: { types: imageTypes, maxBytes: 10 * MB, perMessage: 4 },
+  /** Straight to the storage and kept as they are, as large as the catalog. */
+  SHOP: {
+    types: [...imageTypes, "video/mp4", "application/zip"],
+    maxBytes: 500 * MB,
+    perMessage: 12,
+  },
 } as const;
 
 /** Where the files of one order lie in the private bucket. */

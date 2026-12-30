@@ -3,38 +3,41 @@
 import { useState } from "react";
 import type { CustomAuthor } from "@prisma/client";
 import type { ChatAttachment, ChatMessage } from "@/lib/custom-chat-rules";
+import { sizeText } from "@/lib/custom-file-rules";
 
 type Names = Record<CustomAuthor, string>;
 
 const frame = "w-full rounded-sm border border-line bg-canvas object-contain";
 
 /**
- * The files of a message, in boxes of fixed shape so that nothing jumps while
- * they load. Named by position, never after the sender's file.
+ * The files of a message: pictures and videos in boxes of fixed shape, so that
+ * nothing jumps while they load, and each with its name, size and download.
  */
 function Attachments({ files, from }: { files: ChatAttachment[]; from: string }) {
   if (!files.length) return null;
   return (
     <ul
       aria-label="Attachments"
-      className={`mt-2 grid gap-2 ${files.length > 1 ? "grid-cols-2" : ""}`}
+      className={`mt-2 grid gap-3 ${files.length > 1 ? "sm:grid-cols-2" : ""}`}
     >
       {files.map((file, index) => {
         const url = `/api/custom/files/${file.id}`;
         const video = file.contentType === "video/mp4";
+        const picture = file.contentType.startsWith("image/");
         const label = `${video ? "Video" : "Picture"} ${index + 1} of ${files.length} from ${from}`;
         return (
-          <li key={file.id} className="min-w-0">
-            {video ? (
+          <li key={file.id} className="min-w-0 self-end">
+            {video && (
               <video
                 src={url}
                 controls
                 playsInline
                 preload="metadata"
                 aria-label={label}
-                className={`aspect-4/3 ${frame}`}
+                className={`aspect-video ${frame}`}
               />
-            ) : (
+            )}
+            {picture && (
               <a href={url} target="_blank" rel="noopener" className="block">
                 {/* Private and checked per request: next/image cannot fetch it. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -42,10 +45,28 @@ function Attachments({ files, from }: { files: ChatAttachment[]; from: string })
                   src={url}
                   alt={label}
                   loading="lazy"
-                  className={`aspect-4/3 ${frame}`}
+                  className={`aspect-video ${frame}`}
                 />
               </a>
             )}
+            <p className="flex items-center gap-3 text-sm">
+              <span className="min-w-0 flex-1 py-1">
+                <span className="block truncate font-mono" title={file.name}>
+                  {file.name}
+                </span>
+                <span className="block text-ink-mute">
+                  {sizeText(file.size)}
+                </span>
+              </span>
+              <a
+                href={`${url}?download`}
+                download={file.name}
+                aria-label={`Download ${file.name}`}
+                className="inline-flex min-h-11 items-center underline"
+              >
+                Download
+              </a>
+            </p>
           </li>
         );
       })}

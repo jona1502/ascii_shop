@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/auth";
 import { findAttachment } from "@/lib/custom-files";
-import { isFileType } from "@/lib/custom-file-rules";
+import { contentDisposition, isFileType } from "@/lib/custom-file-rules";
 import { getObject } from "@/lib/r2-admin";
 
 const headers = {
@@ -9,9 +9,10 @@ const headers = {
 };
 
 /**
- * One file of a chat, for the owner of the order and admins. It is streamed: a
- * redirect to the storage would show the key. Ranges are passed on, so that a
- * video can be sought.
+ * One file of a chat, for the owner of the order and admins: shown in the chat,
+ * or saved under its name with `?download`. It is streamed as it comes from the
+ * storage, never held in memory, and unchanged. Ranges are passed on, so that a
+ * video can be sought and a large download resumed.
  */
 export async function GET(
   request: Request,
@@ -37,8 +38,14 @@ export async function GET(
       ...headers,
       "Accept-Ranges": "bytes",
       "Content-Type": file.contentType,
-      // The name is our own, see `sendFiles`.
-      "Content-Disposition": `inline; filename="${file.name}"`,
+      // The name was made safe when the file was attached.
+      "Content-Disposition": contentDisposition(
+        new URL(request.url).searchParams.has("download") ||
+          file.contentType === "application/zip"
+          ? "attachment"
+          : "inline",
+        file.name,
+      ),
       "Cross-Origin-Resource-Policy": "same-origin",
       ...(object.length !== undefined && {
         "Content-Length": String(object.length),

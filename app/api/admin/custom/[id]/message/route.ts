@@ -1,34 +1,25 @@
 import { adminRoute } from "@/lib/admin-action";
 import { sendMessage } from "@/lib/custom-chat";
-import { sendFiles } from "@/lib/custom-files";
-import { readFilesForm } from "@/lib/custom-upload-request";
+import { sendFiles, type Upload } from "@/lib/custom-files";
 
-const answer = (error: string, status = 400) =>
-  Response.json({ error }, { status });
+const isUpload = (entry: unknown): entry is Upload => {
+  const { upload, name } = (entry ?? {}) as Partial<Upload>;
+  return typeof upload === "string" && typeof name === "string";
+};
 
 /**
- * A reply of the shop. Body: { body: string }, or multipart with files, see
- * `readFilesForm`.
+ * A reply of the shop. Body: { body: string, files?: { upload, name }[] },
+ * the files already in the storage, see the route "upload".
  */
-export const POST = adminRoute(
-  async ({ request, params, body }) => {
-    const target = {
-      customOrderId: String(params.id),
-      author: "SHOP" as const,
-    };
-    let result;
-    if (request.headers.get("content-type")?.startsWith("multipart/")) {
-      const form = await readFilesForm(request);
-      if (!form.ok) return answer(form.error, form.status);
-      const { pictures, videos } = form;
-      result = await sendFiles({
-        ...target,
-        body: form.body,
-        pictures,
-        videos,
-      });
-    } else result = await sendMessage({ ...target, body: body.body });
-    return result.ok ? { ok: true } : answer(result.error);
-  },
-  { multipart: true },
-);
+export const POST = adminRoute(async ({ params, body }) => {
+  const target = { customOrderId: String(params.id), author: "SHOP" as const };
+  const { files } = body;
+  if (files !== undefined && !(Array.isArray(files) && files.every(isUpload)))
+    return Response.json({ error: "Invalid files." }, { status: 400 });
+  const result = files?.length
+    ? await sendFiles({ ...target, body: body.body, uploads: files })
+    : await sendMessage({ ...target, body: body.body });
+  return result.ok
+    ? { ok: true }
+    : Response.json({ error: result.error }, { status: 400 });
+});

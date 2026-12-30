@@ -10,7 +10,6 @@ const image = () => import("../lib/custom-image.ts");
 const service = () => import("../lib/custom-files.ts");
 const chat = () => import("../lib/custom-chat.ts");
 
-const MB = 1024 * 1024;
 const mp4 = () =>
   Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom"), Buffer.alloc(12)]);
 
@@ -94,7 +93,6 @@ function setup(extra, tables = {}) {
 }
 
 const customer = { customOrderId: "c1", author: "CUSTOMER", userId: "u1" };
-const shop = { customOrderId: "c1", author: "SHOP" };
 
 test("the type is read from the content", async () => {
   const { sniffType } = await rules();
@@ -106,19 +104,6 @@ test("the type is read from the content", async () => {
   assert.equal(sniffType(new Uint8Array(mp4())), "video/mp4");
   for (const other of ["<svg xmlns='x'/>", "GIF89a......", "<!doctype html>", ""])
     assert.equal(sniffType(new TextEncoder().encode(other)), null);
-});
-
-test("count, type and size are limited per author", async () => {
-  const { selectionError } = await rules();
-  const jpg = { type: "image/jpeg", size: 1 };
-  assert.equal(selectionError([jpg, jpg, jpg, jpg], "CUSTOMER"), null);
-  assert.match(selectionError([jpg, jpg, jpg, jpg, jpg], "CUSTOMER"), /4/);
-  const video = { type: "video/mp4", size: 50 * MB };
-  assert.ok(selectionError([video], "CUSTOMER"));
-  assert.equal(selectionError([video], "SHOP"), null);
-  assert.ok(selectionError([{ ...video, size: 50 * MB + 1 }], "SHOP"));
-  assert.ok(selectionError([{ ...jpg, size: 10 * MB + 1 }], "SHOP"));
-  assert.ok(selectionError([{ ...jpg, size: 0 }], "SHOP"));
 });
 
 test("a body is read only up to its limit", async () => {
@@ -217,7 +202,6 @@ test("only the owner of an unlocked order uploads, within the limits", async () 
   await refused({ pictures: Array(5).fill(pictures[0]) });
   await refused({ pictures: [file(Buffer.from("<svg/>"))] });
   await refused({ pictures: [file(mp4())] });
-  await refused({ videos: ["00000000-0000-0000-0000-000000000000.mp4"] });
   await refused({ pictures: [] });
 });
 
@@ -238,30 +222,6 @@ test("a failed send leaves no object and no message", async () => {
     assert.equal(bucket.size, 0);
     assert.equal(files().length + messages().length + pending().length, 0);
   }
-});
-
-test("a video is attached only after the stored object was checked", async () => {
-  const { presignVideo, sendFiles } = await service();
-  const { deps, bucket, files } = setup();
-  assert.equal((await presignVideo("c1", 50 * MB + 1, deps)).ok, false);
-  assert.equal((await presignVideo("nope", 10, deps)).ok, false);
-  const upload = await presignVideo("c1", mp4().length, deps);
-  assert.equal(upload.ok, true);
-  const key = `custom-orders/c1/${upload.name}`;
-  const send = () => sendFiles({ ...shop, body: "", videos: [upload.name] }, deps);
-  // Never uploaded.
-  assert.equal((await send()).ok, false);
-  // Something else than a video.
-  const again = await presignVideo("c1", 6, deps);
-  bucket.set(`custom-orders/c1/${again.name}`, { data: Buffer.from("<html>"), type: "video/mp4" });
-  assert.equal((await sendFiles({ ...shop, body: "", videos: [again.name] }, deps)).ok, false);
-  assert.equal(bucket.size, 0);
-  const good = await presignVideo("c1", mp4().length, deps);
-  bucket.set(`custom-orders/c1/${good.name}`, { data: mp4(), type: "video/mp4" });
-  assert.equal((await sendFiles({ ...shop, body: "", videos: [good.name] }, deps)).ok, true);
-  assert.equal(files()[0].contentType, "video/mp4");
-  assert.equal(files()[0].name, "video-1.mp4");
-  assert.equal(bucket.has(key), false);
 });
 
 test("uploads never sent and failed deletions are swept after a day", async () => {

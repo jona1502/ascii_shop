@@ -43,7 +43,6 @@ export async function POST(
       userId,
       body: form.body,
       pictures: form.pictures,
-      videos: form.videos,
     });
     return result.ok
       ? answer({ ok: true })

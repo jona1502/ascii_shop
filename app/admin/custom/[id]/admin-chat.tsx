@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { adminApi } from "@/components/admin-api";
 import {
   FileChoice,
-  sendWithFiles,
+  sendShopFiles,
   UploadProgress,
   useChatFiles,
 } from "@/components/chat-files";
@@ -50,12 +50,11 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
     setBusy(true);
     setError("");
     setNotice("");
-    const failure = await sendWithFiles(
-      `${url}/message`,
+    const failure = await sendShopFiles(
+      url,
       body,
       files.chosen.map((entry) => entry.file),
       setProgress,
-      `${url}/video`,
     );
     setBusy(false);
     setProgress(null);

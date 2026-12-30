@@ -73,7 +73,7 @@ function setup() {
   };
 }
 
-test("types and sizes of each side", { todo: true }, async () => {
+test("types and sizes of each side", async () => {
   const { selectionError, typeOfName } = await rules();
   for (const [name, type] of [
     ["a.PNG", "image/png"],
@@ -95,7 +95,7 @@ test("types and sizes of each side", { todo: true }, async () => {
   assert.ok(selectionError([{ ...zip, size: 1 }], "CUSTOMER"));
 });
 
-test("a file name is made safe and keeps its ending", { todo: true }, async () => {
+test("a file name is made safe and keeps its ending", async () => {
   const { safeFileName, contentDisposition } = await rules();
   const png = (name) => safeFileName(name, "image/png");
   assert.equal(png("Hamburg 4K (night).png"), "Hamburg 4K (night).png");
@@ -111,7 +111,7 @@ test("a file name is made safe and keeps its ending", { todo: true }, async () =
   assert.equal(contentDisposition("inline", "a.png"), 'inline; filename="a.png"');
 });
 
-test("files of the shop are attached unchanged, under their names", { todo: true }, async () => {
+test("files of the shop are attached unchanged, under their names", async () => {
   const shop = setup();
   const files = [
     ["Harbour 4K.png", "image/png"],
@@ -130,7 +130,7 @@ test("files of the shop are attached unchanged, under their names", { todo: true
     assert.deepEqual(shop.bucket.get(shop.files()[index].key).data, content(type));
 });
 
-test("a file that is not what it claims is not attached", { todo: true }, async () => {
+test("a file that is not what it claims is not attached", async () => {
   const { presignFile } = await service();
   for (const [name, data, type] of [
     ["a.png", Buffer.from("<html>")],

@@ -4,7 +4,12 @@
 // again, this only tells the sender early.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { adminApi } from "@/components/admin-api";
-import { selectionError, type Author } from "@/lib/custom-file-rules";
+import {
+  selectionError,
+  sizeText,
+  typeOfName,
+  type Author,
+} from "@/lib/custom-file-rules";
 import { attachmentLimits } from "@/lib/custom-order-rules";
 
 type Chosen = { id: string; file: File; url: string };
@@ -24,8 +29,13 @@ export function useChatFiles(author: Author) {
   );
 
   function add(files: File[]) {
+    const all = [...chosen.map((entry) => entry.file), ...files];
     const problem = selectionError(
-      [...chosen.map((entry) => entry.file), ...files],
+      all.map((file) => ({
+        // Browsers disagree about the type of a ZIP: the shop goes by name.
+        type: author === "SHOP" ? (typeOfName(file.name) ?? "") : file.type,
+        size: file.size,
+      })),
       author,
     );
     setError(problem ?? "");
@@ -76,18 +86,19 @@ export function FileChoice({
   );
   const input = useRef<HTMLInputElement>(null);
   if (!ready) return null;
-  const videos = files.author === "SHOP";
+  const shop = files.author === "SHOP";
+  const { types, perMessage } = attachmentLimits[files.author];
   return (
     <div className="space-y-2">
       <label htmlFor="files" className="form-label">
-        {videos ? "Add pictures or videos" : "Add pictures"}
+        Attach files
       </label>
       <input
         ref={input}
         id="files"
         type="file"
         multiple
-        accept={attachmentLimits[files.author].types.join(",")}
+        accept={shop ? [...types, ".zip"].join(",") : types.join(",")}
         aria-describedby="files-hint"
         disabled={busy}
         className="block w-full min-w-0 text-sm file:mr-3 file:h-11 file:cursor-pointer file:rounded-sm file:border file:border-line-strong file:bg-canvas file:px-4 file:font-medium"
@@ -98,9 +109,9 @@ export function FileChoice({
         }}
       />
       <p id="files-hint" className="text-sm text-ink-mute">
-        {videos
-          ? "Up to 4 files: JPEG, PNG or WebP up to 10 MB, MP4 up to 50 MB."
-          : "Up to 4 pictures: JPEG, PNG or WebP, up to 10 MB each. Location data is removed."}
+        {shop
+          ? `Up to ${perMessage} files: PNG, JPEG, WebP, MP4 or ZIP, up to 500 MB each. Sent unchanged.`
+          : `Up to ${perMessage} pictures: JPEG, PNG or WebP, up to 10 MB each. Location data is removed.`}
       </p>
       {files.chosen.length > 0 && (
         <ul
@@ -109,23 +120,33 @@ export function FileChoice({
         >
           {files.chosen.map(({ id, file, url }, index) => (
             <li key={id} className="min-w-0 space-y-1">
-              {file.type === "video/mp4" ? (
+              {file.type.startsWith("image/") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={url}
+                  alt={`Selected picture ${index + 1}`}
+                  className="aspect-video w-full rounded-sm border border-line bg-surface object-contain"
+                />
+              ) : file.type === "video/mp4" ? (
                 <video
                   src={url}
                   muted
                   playsInline
                   preload="metadata"
                   aria-label={`Selected video ${index + 1}`}
-                  className="aspect-4/3 w-full rounded-sm border border-line bg-surface object-contain"
+                  className="aspect-video w-full rounded-sm border border-line bg-surface object-contain"
                 />
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={url}
-                  alt={`Selected picture ${index + 1}`}
-                  className="aspect-4/3 w-full rounded-sm border border-line bg-surface object-contain"
-                />
+                <div className="grid aspect-video place-items-center rounded-sm border border-line bg-surface font-mono text-sm text-ink-mute">
+                  ZIP
+                </div>
               )}
+              {shop && (
+                <p className="truncate font-mono text-xs" title={file.name}>
+                  {file.name}
+                </p>
+              )}
+              <p className="text-xs text-ink-mute">{sizeText(file.size)}</p>
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center text-sm underline"
@@ -201,45 +222,58 @@ function upload(
   });
 }
 
-/**
- * Sends one message with its files. Videos go straight to the storage first,
- * at the addresses of `videoUrl`.
- */
-export async function sendWithFiles(
+/** A message of the customer: the pictures go through the shop. */
+export function sendPictures(
   url: string,
   body: string,
   files: File[],
   onProgress: (fraction: number) => void,
-  videoUrl?: string,
+) {
+  const form = new FormData();
+  form.set("body", body);
+  for (const file of files) form.append("file", file);
+  const total = files.reduce((sum, file) => sum + file.size, 0) || 1;
+  onProgress(0);
+  return upload("POST", url, form, null, (loaded) =>
+    onProgress(Math.min(loaded / total, 1)),
+  );
+}
+
+/**
+ * A reply of the shop with files: each goes straight to the storage, at an
+ * address of `base`, then the message names them.
+ */
+export async function sendShopFiles(
+  base: string,
+  body: string,
+  files: File[],
+  onProgress: (fraction: number) => void,
 ) {
   const total = files.reduce((sum, file) => sum + file.size, 0) || 1;
   let done = 0;
-  const progress = (loaded: number) =>
-    onProgress(Math.min((done + loaded) / total, 1));
-  const form = new FormData();
-  form.set("body", body);
+  const sent: { upload: string; name: string }[] = [];
   onProgress(0);
   for (const file of files) {
-    if (file.type !== "video/mp4" || !videoUrl) {
-      form.append("file", file);
-      continue;
-    }
-    const target = await adminApi<{ name: string; url: string }>(
-      "POST",
-      videoUrl,
-      { size: file.size },
-    );
+    const target = await adminApi<{
+      upload: string;
+      type: string;
+      url: string;
+    }>("POST", `${base}/upload`, { name: file.name, size: file.size });
     if (!target.ok) return target.error;
     const error = await upload(
       "PUT",
       target.data.url,
       file,
-      "video/mp4",
-      progress,
+      target.data.type,
+      (loaded) => onProgress(Math.min((done + loaded) / total, 1)),
     );
-    if (error) return error;
+    if (error) return `${file.name}: ${error}`;
     done += file.size;
-    form.append("video", target.data.name);
+    sent.push({ upload: target.data.upload, name: file.name });
   }
-  return upload("POST", url, form, null, progress);
+  const result = await adminApi("POST", `${base}/message`, {
+    body,
+    files: sent,
+  });
+  return result.ok ? null : result.error;
 }

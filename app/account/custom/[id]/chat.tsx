@@ -9,7 +9,7 @@ import {
 } from "react";
 import {
   FileChoice,
-  sendWithFiles,
+  sendPictures,
   UploadProgress,
   useChatFiles,
 } from "@/components/chat-files";
@@ -60,7 +60,7 @@ export function CustomChat({
       "body",
     ) as HTMLTextAreaElement;
     setUpload({});
-    const failure = await sendWithFiles(
+    const failure = await sendPictures(
       `${url}/message`,
       field.value,
       files.chosen.map((entry) => entry.file),

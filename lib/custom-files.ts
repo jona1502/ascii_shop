@@ -5,12 +5,12 @@
 import { randomUUID } from "node:crypto";
 import {
   imageMaxBytes,
-  isFileType,
   fileExtensions,
+  safeFileName,
   selectionError,
   sniffLength,
   sniffType,
-  videoMaxBytes,
+  typeOfName,
   type Author,
 } from "@/lib/custom-file-rules";
 import { sendMessage, type SendInput, type SendResult } from "@/lib/custom-chat";
@@ -131,15 +131,18 @@ const storageFailed = {
 
 export type Picture = { size: number; bytes: () => Promise<Uint8Array> };
 
+export type Upload = { upload: string; name: string };
+
 export type FilesInput = {
   customOrderId: string;
   author: Author;
   /** Required for the customer. */
   userId?: string;
   body: unknown;
+  /** Of the customer. */
   pictures?: Picture[];
-  /** Names from `presignVideo`, only of the shop. */
-  videos?: string[];
+  /** Of the shop: names from `presignFile`, with the name of its own file. */
+  uploads?: Upload[];
 };
 
 /** Null unless the author may write to the order at all. */
@@ -167,25 +170,28 @@ async function writable(
 
 type Prepared = NewAttachment & { data?: Uint8Array };
 
-/** The stored video of an earlier `presignVideo`, if it is what it should be. */
-async function checkVideo(
+const uploadName = /^[0-9a-f-]{36}\.(jpg|png|webp|mp4|zip)$/;
+
+/** The stored file of an earlier `presignFile`, if it is what it should be. */
+async function checkUpload(
   customOrderId: string,
-  name: string,
+  { upload, name }: Upload,
   deps: FileDeps,
 ): Promise<NewAttachment | null> {
-  if (!/^[0-9a-f-]{36}\.mp4$/.test(name)) return null;
-  const key = attachmentPrefix(customOrderId) + name;
+  if (!uploadName.test(upload)) return null;
+  const type = typeOfName(upload)!;
+  const key = attachmentPrefix(customOrderId) + upload;
   const noted = await deps.db.pendingFile.findFirst({
     where: { key, createdAt: { gt: new Date(Date.now() - attachableMs) } },
   });
   if (!noted) return null;
   const head = await deps.head(key);
-  if (head.state !== "present" || !head.size || head.size > videoMaxBytes)
-    return null;
-  if (head.contentType !== "video/mp4") return null;
+  if (head.state !== "present" || !head.size) return null;
+  if (head.size > attachmentLimits.SHOP.maxBytes) return null;
+  if (head.contentType !== type) return null;
   const start = await deps.start(key, sniffLength);
-  if (!start || sniffType(start) !== "video/mp4") return null;
-  return { key, name: "", contentType: "video/mp4", size: head.size };
+  if (!start || sniffType(start) !== type) return null;
+  return { key, name: safeFileName(name, type), contentType: type, size: head.size };
 }
 
 /**
@@ -196,18 +202,19 @@ export async function sendFiles(
   input: FilesInput,
   deps: FileDeps = defaultDeps(),
 ): Promise<SendResult> {
-  const { customOrderId, author, userId, pictures = [] } = input;
-  const videos = input.videos ?? [];
-  const count = pictures.length + videos.length;
+  const { customOrderId, author, userId } = input;
+  const shop = author === "SHOP";
+  const pictures = shop ? [] : (input.pictures ?? []);
+  const uploads = shop ? (input.uploads ?? []) : [];
+  const count = pictures.length + uploads.length;
   if (!count) return { ok: false, error: "Choose a file." };
-  if (count > attachmentLimits.perMessage)
+  const { perMessage } = attachmentLimits[author];
+  if (count > perMessage)
     return {
       ok: false,
-      error: `Please send at most ${attachmentLimits.perMessage} files in one message.`,
+      error: `Please send at most ${perMessage} files in one message.`,
     };
   if (!(await writable(input, deps.db))) return refused;
-  if (author === "CUSTOMER" && videos.length)
-    return { ok: false, error: "Only pictures can be sent." };
   const { error } = checkMessage(input.body, true);
   if (error) return { ok: false, error };
 
@@ -226,7 +233,7 @@ export async function sendFiles(
           ok: false,
           error: `${label} is too large (limit ${imageMaxBytes / 1024 / 1024} MB).`,
         };
-      if (userId && author === "CUSTOMER")
+      if (userId)
         if (!(await deps.withinUploadLimit(userId)))
           return {
             ok: false,
@@ -238,7 +245,7 @@ export async function sendFiles(
         [{ type: type ?? "", size: picture.size }],
         "CUSTOMER",
       );
-      if (problem || !type || type === "video/mp4")
+      if (problem || !type || type === "video/mp4" || type === "application/zip")
         return {
           ok: false,
           error: `${label}: only JPEG, PNG and WebP pictures can be sent.`,
@@ -254,32 +261,33 @@ export async function sendFiles(
       }
       prepared.push({
         key: `${attachmentPrefix(customOrderId)}${randomUUID()}.${fileExtensions[type]}`,
-        name: "",
+        // Never the name of the customer's file, which may be personal.
+        name: `picture-${index + 1}.${fileExtensions[type]}`,
         contentType: type,
         size: data.length,
         data,
       });
     }
-    for (const name of videos) {
-      const video = await checkVideo(customOrderId, name, deps);
-      if (!video) {
-        // Also the other uploads: the sender chooses the files again.
-        noted.push(
-          ...videos
-            .filter((other) => /^[0-9a-f-]{36}\.mp4$/.test(other))
-            .map((other) => attachmentPrefix(customOrderId) + other),
-        );
+    // The same upload twice would be one file under two names.
+    if (new Set(uploads.map(({ upload }) => upload)).size < uploads.length)
+      return { ok: false, error: "A file was chosen twice." };
+    // All noted first, so that one bad file also discards the others: the
+    // sender chooses them again.
+    for (const { upload } of uploads)
+      if (uploadName.test(upload))
+        noted.push(attachmentPrefix(customOrderId) + upload);
+    for (const upload of uploads) {
+      const file = await checkUpload(customOrderId, upload, deps);
+      if (!file)
         return fail({
           ok: false,
-          error: "A video did not arrive as an MP4 file. Please choose it again.",
+          error: "A file did not arrive as it was announced. Please choose it again.",
         });
-      }
-      noted.push(video.key);
-      prepared.push(video);
+      prepared.push(file);
     }
 
     const files: NewAttachment[] = [];
-    for (const [index, { data, ...file }] of prepared.entries()) {
+    for (const { data, ...file } of prepared) {
       if (data) {
         // Noted first: an interrupted upload is still found.
         await deps.db.pendingFile.create({ data: { key: file.key } });
@@ -287,12 +295,7 @@ export async function sendFiles(
         if (!(await deps.put(file.key, data, file.contentType)))
           return fail(storageFailed);
       }
-      const kind = file.contentType === "video/mp4" ? "video" : "picture";
-      // Never the name of the sender's file, which may be personal.
-      files.push({
-        ...file,
-        name: `${kind}-${index + 1}.${isFileType(file.contentType) ? fileExtensions[file.contentType] : "bin"}`,
-      });
+      files.push(file);
     }
     const result = await deps.send({
       customOrderId,
@@ -311,29 +314,29 @@ export async function sendFiles(
   }
 }
 
-/** A presigned address for one video of the shop. */
-export async function presignVideo(
+/** A presigned address for one file of the shop, of the type of its name. */
+export async function presignFile(
   customOrderId: string,
+  name: unknown,
   size: unknown,
   deps: FileDeps = defaultDeps(),
 ) {
-  const problem = selectionError(
-    [{ type: "video/mp4", size: Number.isInteger(size) ? Number(size) : 0 }],
-    "SHOP",
-  );
-  if (problem) return { ok: false as const, error: problem };
+  const type = typeof name === "string" ? typeOfName(name) : null;
+  const bytes = Number.isInteger(size) ? Number(size) : 0;
+  const problem = selectionError([{ type: type ?? "", size: bytes }], "SHOP");
+  if (problem || !type) return { ok: false as const, error: problem! };
   const order = await writable(
     { customOrderId, author: "SHOP", body: "" },
     deps.db,
   );
   if (!order) return { ok: false as const, error: refused.error };
-  const name = `${randomUUID()}.mp4`;
-  const key = attachmentPrefix(customOrderId) + name;
-  // Set here, as `checkVideo` asks for it.
+  const upload = `${randomUUID()}.${fileExtensions[type]}`;
+  const key = attachmentPrefix(customOrderId) + upload;
+  // Set here, as `checkUpload` asks for it.
   await deps.db.pendingFile.create({ data: { key, createdAt: new Date() } });
-  const url = await deps.presign(key, "video/mp4", Number(size));
+  const url = await deps.presign(key, type, bytes);
   if (!url) return { ok: false as const, error: "Storage is not configured." };
-  return { ok: true as const, name, url };
+  return { ok: true as const, upload, type, url };
 }
 
 export type Viewer = {
