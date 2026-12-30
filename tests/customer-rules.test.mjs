@@ -438,7 +438,7 @@ test("a customer without orders has empty figures", async () => {
   });
 });
 
-test("GDPR export includes custom orders with brief and chat", { todo: true }, async () => {
+test("GDPR export includes custom orders with brief and chat", async () => {
   const { shapeCustomerExport } = await load();
   const at = new Date("2026-12-30T10:00:00Z");
   const out = shapeCustomerExport(

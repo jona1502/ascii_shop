@@ -43,7 +43,7 @@ function assertErased(fake) {
   assert.deepEqual(ids(fake, "customAttachment"), ["a2"]);
 }
 
-test("erasing keeps the paid row and none of its texts", { todo: true }, async () => {
+test("erasing keeps the paid row and none of its texts", async () => {
   const { eraseCustomOrders } = await load();
   const fake = fakeDb(tables());
   assert.deepEqual(await eraseCustomOrders(fake.db, { userId: "u1" }), {
@@ -55,7 +55,7 @@ test("erasing keeps the paid row and none of its texts", { todo: true }, async (
   assertErased(fake);
 });
 
-test("anonymizing erases the custom orders and audits counts only", { todo: true }, async () => {
+test("anonymizing erases the custom orders and audits counts only", async () => {
   const fake = fakeDb(tables());
   globalThis.prisma = fake.db;
   const { anonymizeCustomer } = await import("../lib/customer-anonymize.ts");

@@ -378,7 +378,7 @@ Die Bremse liegt in der Tabelle `RateLimit`. Lehnt Resend eine Warnung ab, wird 
 - Schlägt eine Tabelle fehl, laufen die anderen weiter. Der Lauf gilt als fehlgeschlagen und wird nach einer Stunde wiederholt.
 - Gelöscht wird in Blöcken zu 1000 Zeilen mit kurzen Pausen. Im Log stehen nur Anzahlen.
 
-Immer gelöscht werden: abgelaufene Sitzungen, Prüf-Tokens und Zähler für Limits, Download-Links 180 Tage nach Ablauf, Download-Protokoll nach 180 Tagen, Seitenaufrufe nach 25 Monaten und alte Tages-Schlüssel der Statistik. Bestellungen nie.
+Immer gelöscht werden: abgelaufene Sitzungen, Prüf-Tokens und Zähler für Limits, Download-Links 180 Tage nach Ablauf, Download-Protokoll nach 180 Tagen, Seitenaufrufe nach 25 Monaten, unbezahlte Entwürfe individueller Aufträge 30 Tage nach der letzten Änderung und alte Tages-Schlüssel der Statistik. Bestellungen nie.
 
 ### Fristen einschalten
 
