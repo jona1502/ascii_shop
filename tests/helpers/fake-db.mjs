@@ -17,6 +17,7 @@ const operators = {
       ? list.map(lower).includes(lower(value))
       : list.includes(value),
   mode: () => true,
+  notIn: (value, list) => !list.includes(value),
 };
 
 export function matches(row, where = {}) {
@@ -25,6 +26,9 @@ export function matches(row, where = {}) {
     if (key === "OR") return condition.some((part) => matches(row, part));
     if (key === "NOT") return !matches(row, condition);
     if (relations.includes(key)) return true;
+    // A to-one relation, which the test puts into the row.
+    if (condition?.is)
+      return Boolean(row[key]) && matches(row[key], condition.is);
     if (condition === null || typeof condition !== "object" || condition instanceof Date)
       return (row[key] ?? null) === condition;
     return Object.entries(condition).every(([operator, bound]) => {
@@ -56,6 +60,20 @@ export function fakeDb(tables = {}) {
         .map((row) => ({ ...row }));
     },
     findUnique: ({ where }) => rows(model).find((row) => matches(row, where)) ?? null,
+    findFirst: ({ where } = {}) => {
+      const row = rows(model).find((entry) => matches(entry, where));
+      return row ? { ...row } : null;
+    },
+    create: ({ data }) => {
+      const row = { id: `${model}-${rows(model).length + 1}`, ...data };
+      rows(model).push(row);
+      return { ...row };
+    },
+    updateMany: ({ where, data }) => {
+      const found = rows(model).filter((row) => matches(row, where));
+      for (const row of found) Object.assign(row, data);
+      return { count: found.length };
+    },
     count: ({ where } = {}) => rows(model).filter((row) => matches(row, where)).length,
     deleteMany: ({ where } = {}) => {
       const before = rows(model).length;
