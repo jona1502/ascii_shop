@@ -25,7 +25,7 @@ type Audit = AdminContext["audit"];
  * - download records of those orders: kept as proof of delivery, the IP
  *   hashes cleared
  * - custom orders: see `eraseCustomOrders`. `attachmentKeys` comes back besides
- *   the counts, the objects in the bucket are not deleted here
+ *   the counts, the caller deletes those objects after the commit
  * - withdrawal declarations that name those orders or the old address: kept
  *   with their time and order number, address replaced, name and items
  *   cleared
@@ -128,9 +128,10 @@ export async function anonymizeCustomer(
       },
       data: { email: replacement, name: "", items: "" },
     });
-    const { attachmentKeys, unfulfilled, ...custom } = await eraseCustomOrders(tx, {
-      OR: [{ userId: user.id }, { orderId: { in: orderIds } }],
-    });
+    const { attachmentKeys, unfulfilled, ...custom } = await eraseCustomOrders(
+      tx,
+      { OR: [{ userId: user.id }, { orderId: { in: orderIds } }] },
+    );
     await tx.user.update({
       where: { id: user.id },
       data: anonymizedUserData(user.id),

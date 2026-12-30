@@ -158,6 +158,13 @@ export default async function PrivacyPage() {
           operator of the shop. Do not send data about other people.
         </p>
         <p>
+          We do not keep your picture files as you send them. Our server builds
+          each picture anew, which removes location data, camera details and
+          other metadata, and the original file name. What is visible in the
+          picture stays. The files lie in a private storage at Cloudflare R2,
+          and only you and we can open them.
+        </p>
+        <p>
           Stripe gets the price and your email address for the payment, but
           neither your description nor your messages. Emails about new messages
           only link to the chat and do not contain the text.
@@ -166,7 +173,7 @@ export default async function PrivacyPage() {
           A request that was not paid is deleted 30 days after its last change.
           Paid requests and their chat are kept with the order. If you delete
           your account, unpaid requests are deleted, and paid ones lose their
-          description and chat. What remains is the kind of motif, the screen,
+          description and chat, including the pictures and videos in it. What remains is the kind of motif, the screen,
           the price and the state.
         </p>
       </Section>

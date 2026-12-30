@@ -357,11 +357,18 @@ listen(ports.r2, async (request, response) => {
     response.writeHead(204).end();
   } else if (request.method === "HEAD" || request.method === "GET") {
     if (!stored) return response.writeHead(404).end();
-    response.writeHead(200, {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? "");
+    const start = range ? Number(range[1]) : 0;
+    const end = Math.min(Number(range?.[2] || Infinity), stored.data.length - 1);
+    const data = stored.data.subarray(start, end + 1);
+    response.writeHead(range ? 206 : 200, {
       "content-type": stored.type,
-      "content-length": stored.data.length,
+      "content-length": data.length,
+      ...(range && {
+        "content-range": `bytes ${start}-${end}/${stored.data.length}`,
+      }),
     });
-    response.end(request.method === "GET" ? stored.data : undefined);
+    response.end(request.method === "GET" ? data : undefined);
   } else unexpected(response, "r2", request);
 });
 

@@ -1,6 +1,6 @@
 # Plan: Individuelle Wallpaper bestellen
 
-Stand: 2026-12-30. Gebaut sind die Pull Requests 1, 2, 3 und 5, die Anhänge (4) sind in Arbeit. Die Hinweise zu Recht und Steuern ersetzen keine Beratung.
+Stand: 2026-12-30. Gebaut sind alle fünf Pull Requests. Die Hinweise zu Recht und Steuern ersetzen keine Beratung.
 
 Ziel: Kunden bestellen ein eigenes Motiv, zum Beispiel ihre Stadt, ihr Haustier oder ihr Auto, und zahlen sofort. In ihrem Konto gibt es dazu einen Chat mit dem Betreiber. Beide bleiben im Gespräch, bis der Kunde zufrieden ist, dann gibt es die Dateien.
 
@@ -45,7 +45,7 @@ Jeder Wechsel ist ein `updateMany` mit Bedingung auf den alten Status. Erstattun
 - **Doppelt zahlen verhindern:** eine offene Stripe-Sitzung je Auftrag, vorherige zuerst beenden. Ein zweites Zahlungsereignis zum selben Auftrag warnt den Betreiber.
 - **Zugriff:** Nur der Besitzer und Admins sehen Auftrag, Chat und Anhänge. Fremde Aufträge ergeben 404.
 - **Mails bei Nachrichten** nennen nur den Link, nie den Text. Höchstens eine Mail, solange der Empfänger nicht gelesen hat.
-- **Anhänge:** privater Bucket unter `custom-orders/<auftrag>/`. Kunden: JPEG, PNG, WebP bis 10 MB, höchstens 4 je Nachricht, Typ am Inhalt geprüft, neu kodiert, damit Ortsdaten verschwinden. Betreiber zusätzlich MP4. Ausgeliefert wird über eine Route mit Prüfung des Zugriffs.
+- **Anhänge:** privater Bucket unter `custom-orders/<auftrag>/`. Kunden: JPEG, PNG, WebP bis 10 MB, höchstens 4 je Nachricht, Typ am Inhalt geprüft, neu kodiert, damit Ortsdaten verschwinden. Betreiber zusätzlich MP4. Ausgeliefert wird über eine Route mit Prüfung des Zugriffs. Was zu keiner Nachricht gehört, steht in `PendingFile` und geht mit dem täglichen Aufräumlauf.
 - **Text im Chat** bleibt Text: kein HTML, Links werden nicht anklickbar gemacht.
 - **Schalter** „Custom orders“ in den Einstellungen, ab Werk aus. Aus heißt: keine neuen Aufträge, laufende Chats funktionieren weiter. Dazu eine Obergrenze für offene Aufträge.
 - **Nicht angenommen** werden Vereinswappen, Logos, Figuren aus Filmen und Spielen, erkennbare Personen und fremde Kunstwerke. Dann lehnt der Betreiber ab und erstattet.

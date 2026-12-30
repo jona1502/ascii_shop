@@ -2,6 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { adminApi } from "@/components/admin-api";
+import {
+  FileChoice,
+  sendWithFiles,
+  UploadProgress,
+  useChatFiles,
+} from "@/components/chat-files";
 import { chatNames, CustomMessages } from "@/components/custom-messages";
 import { StatusMessage } from "@/components/status-message";
 import { useChat } from "@/components/use-chat";
@@ -20,6 +26,8 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const files = useChatFiles("SHOP");
+  const [progress, setProgress] = useState<number | null>(null);
 
   async function run(path: string, payload: object, success: string) {
     setBusy(true);
@@ -36,7 +44,29 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
 
   async function reply(event: FormEvent) {
     event.preventDefault();
-    if (await run("message", { body }, "Reply sent.")) setBody("");
+    if (!files.chosen.length) {
+      if (await run("message", { body }, "Reply sent.")) setBody("");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const failure = await sendWithFiles(
+      `${url}/message`,
+      body,
+      files.chosen.map((entry) => entry.file),
+      setProgress,
+      `${url}/video`,
+    );
+    setBusy(false);
+    setProgress(null);
+    if (failure) setError(failure);
+    else {
+      setBody("");
+      files.clear();
+      setNotice("Reply sent.");
+    }
+    refresh();
   }
 
   const move = (action: ShopAction) =>
@@ -84,11 +114,13 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
           value={body}
           onChange={(event) => setBody(event.target.value)}
           maxLength={maxLengths.message}
-          required
+          required={!files.chosen.length}
         />
+        <FileChoice files={files} busy={busy} />
         <button className="btn" disabled={busy}>
           Send reply
         </button>
+        <UploadProgress value={progress} />
       </form>
       {error && (
         <p role="alert" className="text-sm text-danger">

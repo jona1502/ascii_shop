@@ -105,9 +105,10 @@ export function checkBrief(values: BriefValues): BriefErrors {
   return errors;
 }
 
-export function checkMessage(value: unknown) {
+/** A message with files needs no text. */
+export function checkMessage(value: unknown, hasFiles = false) {
   const body = cleanText(value, maxLengths.message);
-  const error = !body
+  const error = !body && !hasFiles
     ? "Enter a message."
     : body.length > maxLengths.message
       ? tooLong(maxLengths.message)
@@ -197,6 +198,8 @@ const HOUR = 60 * 60 * 1000;
 export const customLimits = {
   order: { limit: 5, windowMs: HOUR },
   message: { limit: 30, windowMs: HOUR },
+  /** One per picture or video. */
+  upload: { limit: 30, windowMs: HOUR },
 } as const;
 
 export function customLimitKey(kind: keyof typeof customLimits, userId: string) {

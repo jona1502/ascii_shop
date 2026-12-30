@@ -260,10 +260,15 @@ export function ruleWhere(
  * Every model of prisma/schema.prisma, so that a new table cannot be forgotten.
  * "default": deleted by the daily run. "optional": only with a period set.
  * "cascade": goes with its parent row. "kept": never touched by the run.
+ * "files": goes once its stored file is deleted, a step of the daily run
+ * outside these rules (`sweepFiles`).
  */
 export const modelRetention: Record<
   string,
-  { handling: "default" | "optional" | "cascade" | "kept"; reason: string }
+  {
+    handling: "default" | "optional" | "cascade" | "kept" | "files";
+    reason: string;
+  }
 > = {
   User: {
     handling: "optional",
@@ -321,6 +326,10 @@ export const modelRetention: Record<
   CustomAttachment: {
     handling: "cascade",
     reason: "File entry of a chat message, goes with it.",
+  },
+  PendingFile: {
+    handling: "files",
+    reason: "Names a stored file without attachment, goes once it is deleted.",
   },
   Category: { handling: "kept", reason: "Catalog, no personal data." },
   Product: { handling: "kept", reason: "Catalog, no personal data." },

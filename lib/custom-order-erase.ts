@@ -5,7 +5,7 @@ import { lockedOrderStatuses, openStatuses } from "./custom-order-rules.ts";
 
 type Db = Pick<
   Prisma.TransactionClient,
-  "customOrder" | "customMessage" | "customAttachment"
+  "customOrder" | "customMessage" | "customAttachment" | "pendingFile"
 >;
 
 /**
@@ -15,9 +15,9 @@ type Db = Pick<
  * `unfulfilled` are the paid orders that were not delivered yet: the caller
  * tells the operator, who can refund them.
  *
- * The returned keys name the objects in the private bucket. They are gone from
- * the database, so whoever stores attachments has to delete the objects after
- * the commit. All of an order also lie below `attachmentPrefix(id)`.
+ * The returned keys name the objects in the private bucket. Delete them after
+ * the commit with `discardFiles`. They are noted as `PendingFile` in the same
+ * transaction, so the daily cleanup deletes what that call does not.
  */
 export async function eraseCustomOrders(
   db: Db,
@@ -57,6 +57,11 @@ export async function eraseCustomOrders(
   const files = await db.customAttachment.findMany({
     where: byMessage,
     select: { key: true },
+  });
+  await db.pendingFile.createMany({
+    // Due at once.
+    data: files.map(({ key }) => ({ key, createdAt: new Date(0) })),
+    skipDuplicates: true,
   });
   await db.customAttachment.deleteMany({ where: byMessage });
   const removed = await db.customMessage.deleteMany({

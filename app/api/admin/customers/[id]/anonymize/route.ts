@@ -1,5 +1,6 @@
 import { adminRoute } from "@/lib/admin-action";
 import { anonymizeCustomer } from "@/lib/customer-anonymize";
+import { discardFiles } from "@/lib/custom-files";
 import { customerError, resolveCustomer } from "@/lib/customer-target";
 import { notifyOperator } from "@/lib/notify";
 
@@ -17,9 +18,9 @@ export const POST = adminRoute(async ({ request, admin, body, audit }) => {
     return customerError("This account is already anonymized.", 409);
   if (result === "mismatch")
     return customerError("Confirmation does not match the email.", 400);
-  // Internal: the objects are deleted on the server, once files are stored.
+  // Internal: the objects are deleted here, after the commit.
   const { attachmentKeys, unfulfilled, ...counts } = result;
-  void attachmentKeys;
+  void discardFiles(attachmentKeys);
   for (const detail of unfulfilled)
     notifyOperator("custom-abandoned", detail);
   return { ok: true, ...counts };
