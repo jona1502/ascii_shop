@@ -94,11 +94,11 @@ export function chatLock(order: { status: string } | null): ChatLock {
 }
 
 export function chatView(
-  order: Pick<Loaded, "status" | "order" | "messages">,
+  order: Pick<Loaded, "status" | "order" | "messages" | "description">,
 ): ChatView {
   return {
     status: order.status,
-    locked: chatLock(order.order),
+    locked: order.description === "" ? "ERASED" : chatLock(order.order),
     messages: order.messages.map((message) => ({
       id: message.id,
       author: message.author,
@@ -271,9 +271,14 @@ export async function changeStatus(
   const moved = await deps.db.$transaction(async (tx) => {
     const order = await tx.customOrder.findUnique({
       where: { id: customOrderId },
-      select: { status: true, order: { select: { status: true } } },
+      select: {
+        status: true,
+        description: true,
+        order: { select: { status: true } },
+      },
     });
-    if (!order || chatLock(order.order)) return false;
+    if (!order || order.description === "" || chatLock(order.order))
+      return false;
     const from = order.status;
     // "reopen" is not for a preview that is still being worked on.
     if (from === to) return false;

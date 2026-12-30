@@ -28,7 +28,7 @@ function store(status = "IN_PROGRESS", payment = "PAID", extra = {}) {
 const erase = async () =>
   (await import("../lib/account-deletion.ts")).eraseForDeletion("u1");
 
-test("deletion is refused while a paid custom order waits", { todo: true }, async () => {
+test("deletion is refused while a paid custom order waits", async () => {
   for (const status of ["IN_PROGRESS", "PREVIEW", "APPROVED"])
     for (const payment of ["PAID", "PARTIALLY_REFUNDED"]) {
       store(status, payment);
@@ -39,7 +39,7 @@ test("deletion is refused while a paid custom order waits", { todo: true }, asyn
     }
 });
 
-test("deletion works after delivery or refund", { todo: true }, async () => {
+test("deletion works after delivery or refund", async () => {
   for (const [status, payment] of [
     ["DELIVERED", "PAID"],
     ["PREVIEW", "REFUNDED"],
@@ -52,7 +52,7 @@ test("deletion works after delivery or refund", { todo: true }, async () => {
   }
 });
 
-test("an erased chat takes no message and shows as closed", { todo: true }, async () => {
+test("an erased chat takes no message and shows as closed", async () => {
   const { addMessage } = await import("../lib/custom-order.ts");
   const { chatView } = await import("../lib/custom-chat.ts");
   store("IN_PROGRESS", "PAID", { description: "" });
@@ -64,7 +64,7 @@ test("an erased chat takes no message and shows as closed", { todo: true }, asyn
   assert.equal(chatView(erased).locked, "ERASED");
 });
 
-test("the alert speaks of anonymizing only", { todo: true }, async () => {
+test("the alert speaks of anonymizing only", async () => {
   const { alertMail } = await import("../lib/notify-rules.ts");
   const mail = alertMail("custom-abandoned", { orderId: "o1" }, undefined);
   assert.match(mail.lines[0], /was anonymized/);

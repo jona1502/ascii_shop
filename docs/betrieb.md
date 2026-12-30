@@ -150,7 +150,7 @@ Kunden bestellen auf `/custom` ein eigenes Motiv für 9,99 € und zahlen sofort
 6. **Dateien ersetzen:** Schritt 4 wiederholen. Die Downloads liefern sofort die neuen Dateien. Dem Kunden im Chat Bescheid geben.
 7. **Ablehnen und erstatten:** Nicht angenommen werden Vereinswappen, Logos, Figuren aus Filmen und Spielen, erkennbare Personen und fremde Kunstwerke. Im Chat begründen, dann die Bestellung des Auftrags öffnen und dort erstatten. Eine erstattete oder strittige Bestellung lässt sich nicht ausliefern. Nach der Lieferung sperren Erstattung, Widerruf mit Erstattung und Streitfall die Downloads wie bei jeder Bestellung.
 
-Löscht ein Kunde sein Konto oder wird anonymisiert, bevor geliefert wurde, kommt die Mail „Custom order lost its account“: die Bestellung erstatten.
+Vor Lieferung oder Erstattung kann ein Kunde sein Konto nicht selbst löschen. Will er abbrechen, die Bestellung erstatten, danach geht die Löschung. Wird er trotzdem anonymisiert, kommt die Mail „Custom order lost its account“: die Bestellung erstatten. Der Chat ist dann geschlossen.
 
 Die Pakete liegen nur in R2 und nicht im Backup, `scripts/sync-assets` kennt sie nicht. Den Szenenordner deshalb behalten, solange der Kunde die Dateien bekommen soll. Im Admin steht das Paket im Katalog als „Private“ in der versteckten Kategorie „Custom orders“, die nicht gelöscht werden kann, solange sie Pakete enthält.
 

@@ -106,6 +106,8 @@ export async function addMessage(input: NewMessage, db = prisma) {
       where: {
         id: customOrderId,
         status: { not: "DRAFT" },
+        // Erased with its account: nobody is left to read it.
+        description: { not: "" },
         ...(userId !== undefined && { userId }),
         ...(author === "CUSTOMER" && {
           order: { is: { status: { notIn: [...lockedOrderStatuses] } } },

@@ -152,9 +152,15 @@ async function writable(
   if (!customOrderId || (customer && !userId)) return null;
   const order = await db.customOrder.findFirst({
     where: { id: customOrderId, ...(customer && { userId }) },
-    select: { status: true, order: { select: { status: true } } },
+    select: {
+      status: true,
+      description: true,
+      order: { select: { status: true } },
+    },
   });
-  if (!order || order.status === "DRAFT") return null;
+  // Without a description it was erased with its account.
+  if (!order || order.status === "DRAFT" || order.description === "")
+    return null;
   const locked = lockedOrderStatuses.some((s) => s === order.order?.status);
   return customer && locked ? null : order;
 }

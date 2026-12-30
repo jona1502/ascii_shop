@@ -21,8 +21,11 @@ export type ChatMessage = {
   attachments: ChatAttachment[];
 };
 
-/** Refund or dispute of the order: the chat stays readable. */
-export type ChatLock = "REFUNDED" | "DISPUTED" | null;
+/**
+ * Refund or dispute of the order: the chat stays readable. "ERASED": it went
+ * with the account, and only the shop can still see the order.
+ */
+export type ChatLock = "REFUNDED" | "DISPUTED" | "ERASED" | null;
 
 export type ChatView = {
   status: CustomOrderStatus;

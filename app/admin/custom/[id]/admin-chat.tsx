@@ -99,29 +99,32 @@ export function AdminChat({ id, initial }: { id: string; initial: ChatView }) {
       </div>
       {view.locked && (
         <p className="text-sm text-ink-mute">
-          The order is {view.locked.toLowerCase()}: the customer can no longer
-          write.
+          {view.locked === "ERASED"
+            ? "The account was deleted or anonymized: this chat is closed. Refund the order if it was not delivered."
+            : `The order is ${view.locked.toLowerCase()}: the customer can no longer write.`}
         </p>
       )}
       <CustomMessages messages={view.messages} me="SHOP" names={chatNames} />
-      <form onSubmit={reply} className="space-y-2">
-        <label htmlFor="reply" className="form-label">
-          Your reply
-        </label>
-        <textarea
-          id="reply"
-          className="field h-32 py-2"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          maxLength={maxLengths.message}
-          required={!files.chosen.length}
-        />
-        <FileChoice files={files} busy={busy} />
-        <button className="btn" disabled={busy}>
-          Send reply
-        </button>
-        <UploadProgress value={progress} />
-      </form>
+      {view.locked !== "ERASED" && (
+        <form onSubmit={reply} className="space-y-2">
+          <label htmlFor="reply" className="form-label">
+            Your reply
+          </label>
+          <textarea
+            id="reply"
+            className="field h-32 py-2"
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            maxLength={maxLengths.message}
+            required={!files.chosen.length}
+          />
+          <FileChoice files={files} busy={busy} />
+          <button className="btn" disabled={busy}>
+            Send reply
+          </button>
+          <UploadProgress value={progress} />
+        </form>
+      )}
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}

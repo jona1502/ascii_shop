@@ -45,6 +45,8 @@ Wie der Aufräumlauf betrieben wird, steht im [Betriebshandbuch](betrieb.md#aufr
 
 Löscht eine Person ihr Konto oder anonymisiert der Admin es, werden unbezahlte Entwürfe gelöscht. Bezahlte Aufträge bleiben bei ihrer Bestellung, ohne Beschreibung, Chat und Einträge zu Anhängen. Motivart, Bildschirm, Preis und Status bleiben.
 
+Solange ein bezahlter Auftrag weder geliefert noch erstattet oder strittig ist, kann die Person ihr Konto nicht selbst löschen: Die Kontoeinstellungen sagen das und verweisen auf den Chat und den Support. Nach Lieferung oder Erstattung geht es. Der Admin kann trotzdem anonymisieren, dann kommt die Warnung „Custom order lost its account“. In einen gelöschten Chat schreibt auch der Shop nichts mehr.
+
 ### Dateien im Chat
 
 Bilder und Videos liegen im privaten Bucket unter `custom-orders/<Auftrag>/`. Bilder werden vor dem Speichern neu kodiert, ohne Ortsdaten und andere Metadaten, der Dateiname des Absenders wird nicht gespeichert. Videos lädt nur der Betreiber hoch, sie werden unverändert gespeichert.

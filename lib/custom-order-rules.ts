@@ -192,6 +192,15 @@ export const customConsentText =
   "period ends. I understand that I lose my right of withdrawal once the " +
   "finished files are delivered to me with my consent.";
 
+/** Why an account with paid work outstanding is not deleted by its owner. */
+export const customDeletionMessage =
+  "You have a paid custom wallpaper that has not been delivered yet, so your " +
+  "account cannot be deleted. To cancel it, write to us in the chat of the " +
+  "order or to support. Deletion works after delivery or a refund.";
+
+/** Of the refusal above, so that the settings show its message. */
+export const customDeletionCode = "CUSTOM_ORDER_OPEN";
+
 const HOUR = 60 * 60 * 1000;
 
 /** Counted per account with `consume` of lib/rate-limit.ts. */

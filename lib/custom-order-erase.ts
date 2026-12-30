@@ -8,6 +8,29 @@ type Db = Pick<
   "customOrder" | "customMessage" | "customAttachment" | "pendingFile"
 >;
 
+/** The paid orders of `where` that wait for their delivery and can get it. */
+export async function findUnfulfilled(
+  db: Pick<Db, "customOrder">,
+  where: Prisma.CustomOrderWhereInput,
+) {
+  const orders = await db.customOrder.findMany({
+    where,
+    select: {
+      id: true,
+      orderId: true,
+      status: true,
+      order: { select: { status: true } },
+    },
+  });
+  return orders.flatMap(({ id, orderId, status, order }) =>
+    orderId &&
+    (openStatuses as readonly string[]).includes(status) &&
+    !(lockedOrderStatuses as readonly string[]).includes(order?.status ?? "")
+      ? [{ customOrderId: id, orderId }]
+      : [],
+  );
+}
+
 /**
  * Drafts go entirely. A paid order keeps its row, as it belongs to an `Order`,
  * without description, chat and file entries. Run it in a transaction.
@@ -29,20 +52,9 @@ export async function eraseCustomOrders(
   });
   const orders = await db.customOrder.findMany({
     where,
-    select: {
-      id: true,
-      orderId: true,
-      status: true,
-      order: { select: { status: true } },
-    },
+    select: { id: true },
   });
-  const unfulfilled = orders.flatMap(({ id, orderId, status, order }) =>
-    orderId &&
-    (openStatuses as readonly string[]).includes(status) &&
-    !(lockedOrderStatuses as readonly string[]).includes(order?.status ?? "")
-      ? [{ customOrderId: id, orderId }]
-      : [],
-  );
+  const unfulfilled = await findUnfulfilled(db, where);
   const ids = orders.map((order) => order.id);
   // Before the messages are read: it locks the rows against new ones.
   await db.customOrder.updateMany({
