@@ -103,6 +103,7 @@ Die Website ist vollständig auf Englisch: Texte, Routen, Mails und Rechtsseiten
 | `/cart` | Positionen mit Paket und Preis, entfernen, Summe inklusive Umsatzsteuer, weiter zum Checkout |
 | `/sign-in`, `/sign-up`, `/forgot-password` | Login über Better Auth |
 | `/account` | Bestellungen mit Download-Links, neue Links anfordern |
+| `/account/custom`, `/account/custom/[id]` | Individuelle Aufträge mit dem Chat zum Betreiber. Der Reiter erscheint erst mit einem bezahlten Auftrag. Der Betreiber antwortet unter `/admin/custom` |
 | `/account/settings` | Name, E-Mail, Passwort ändern, Konto löschen |
 | `/checkout/success` | Bestätigung mit Download-Links |
 | `/install` | Anleitung zum Einrichten der Wallpaper |

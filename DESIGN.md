@@ -155,6 +155,14 @@ Kennt das Konto die Szene schon (nur angemeldet mit bestätigter Adresse), steht
 - **Orders:** eine Zeile pro Bestellung (Datum, Szenen, Betrag, Status, Kurznummer), aufklappbar mit ganzer Bestellnummer, Positionen und „Request new links“.
 - Leeres Konto: ein Satz und drei Szenen aus dem Shop.
 
+### Chat der individuellen Aufträge
+
+- Konto und Admin zeigen dieselbe Nachrichtenliste (`components/custom-messages.tsx`), älteste zuerst, ohne eigenen Scrollbereich.
+- Eigene Nachrichten rechts auf `surface`, fremde links mit breiter schwarzer Kante. Autor und Zeit stehen als Text darüber, die Unterscheidung hängt nie nur an der Farbe.
+- Text bleibt Text: Zeilenumbrüche ja, keine Links, kein HTML.
+- Die offene Seite fragt alle 15 Sekunden nach, nur solange der Tab sichtbar ist. Neue Nachrichten werden Screenreadern angesagt.
+- In der Vorschau steht „I'm happy with it“ mit einem zweiten Klick zur Bestätigung.
+
 ### Anmeldeseiten
 
 Formular links, rechts ab 1024px eine eigene Szene in Farbe über die volle Höhe (54 %). Darunter steht das Bild oben und das Formular direkt darunter, ohne Lücke: bis zu 45svh hoch (höchstens 88vw), aber nur so hoch, dass der Absende-Knopf bei 390 × 844 ohne Scrollen sichtbar bleibt, deshalb bei „Sign up“ und im Code-Schritt kürzer. Im Hochformat bleibt es mindestens 28svh hoch, auch wenn der Knopf dann auf kleinen Telefonen oder unter den Leisten des Browsers erst nach kurzem Scrollen kommt. Im Querformat schrumpft es bis auf 72px. „Sign in“ und die Passwortseiten zeigen Northern Lights (`aurora`), „Sign up“ zeigt Sakura (`sakura`); der Code-Schritt behält das Bild seiner Seite. Überall läuft die quadratische Vorschau, beschnitten, nie verzerrt; die Kartenversion (768 × 432) wäre auf Telefonen mit dreifacher Pixeldichte unscharf. Unter 1024px liegt der Ausschnitt mittig (52 %): Polarlicht über den Bergen, Baumkrone mit Torii, das Wasserzeichen liegt außerhalb. Ab 1024px ist das Bild 8 % höher als sein Feld, so fällt das Wasserzeichen am unteren Rand der Vorschau heraus. Unten links der Name der Szene als Link zur Produktseite, das Bild selbst ist Dekoration. Ist die Szene nicht live, die Datenbank nicht erreichbar oder die Dateien laden nicht, steht dort die ASCII-Stadt.
