@@ -57,7 +57,7 @@ export default async function AdminCustomOrderPage({
   const { customer, user, order: payment } = order;
 
   return (
-    <main className="space-y-8">
+    <main className="@container space-y-8">
       <header className="space-y-2">
         <p className="font-mono text-sm text-ink-mute">
           &gt; admin /{" "}
@@ -71,9 +71,9 @@ export default async function AdminCustomOrderPage({
         </h1>
       </header>
 
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,48rem)_minmax(0,24rem)]">
+      <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_18rem] @5xl:grid-cols-[minmax(0,48rem)_minmax(0,24rem)]">
         {/* First in the source, so a phone shows it above the chat. */}
-        <div className="min-w-0 space-y-4 xl:col-start-2 xl:row-start-1">
+        <div className="min-w-0 space-y-4 @3xl:col-start-2 @3xl:row-start-1">
           <AdminPanel id="customer-title" title="Customer">
             <Facts
               rows={[
@@ -163,7 +163,7 @@ export default async function AdminCustomOrderPage({
             )}
           </AdminPanel>
         </div>
-        <div className="min-w-0 xl:col-start-1 xl:row-start-1">
+        <div className="min-w-0 @3xl:col-start-1 @3xl:row-start-1">
           <AdminChat id={order.id} initial={view} />
         </div>
       </div>
